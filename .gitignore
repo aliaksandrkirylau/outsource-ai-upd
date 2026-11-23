@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+
+# The product repository is a separate clone inside the working folder.
+product/
+
+# Customer files and local helpers never go into a repository by default.
+docs/**
+!docs/.gitkeep
+!docs/meetings/
+!docs/meetings/.gitkeep
+outbox/**
+!outbox/.gitkeep
+local/**
+!local/.gitkeep
+
+# Local Claude Code settings.
+.claude/settings.local.json
+CLAUDE.local.md
