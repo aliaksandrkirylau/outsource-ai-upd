@@ -1,7 +1,7 @@
 # File templates
 
 Purpose: the structure of the dated files that have no file of their own to copy on a new project: a worklog day, a meeting record, a source extract. Once real files exist, they follow the same structure.
-Written by: `/claude-setup` (structure only). Last updated: 2026-11-23.
+Written by: `/claude-setup` (structure only). Last updated: YYYY-MM-DD.
 
 Labels are grepped: keep them character-exact. The task card has its own template: `kb/tasks/_template.md`.
 

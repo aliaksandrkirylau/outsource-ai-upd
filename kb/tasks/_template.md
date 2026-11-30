@@ -3,22 +3,21 @@
 <!-- One file per task: kb/tasks/PROJ-NNN-<slug>.md. The task ID is the key of its Jira ticket. Created by the orchestrator (/task Step 1) from this template.
      One writer per header field. Orchestrator /task, alone: Status, Blocked from, Jira, Jira read, Jira updated, Sprint, Estimate, Base read at, Branch,
      Worktree, PR, Model, Created, Confirmed, Done. Planner: Repos, Requirements, Depends on, Decisions in force. Nobody else writes a header field.
-     Section owners: orchestrator /task (Ticket, Approval, the `Approved:` lines under Outgoing texts), planner (Card), coder (Implementation report),
-     reviewer (Review), tester (Test protocol), docs-keeper (Final report, the file list under Outgoing texts). Never edit another role's section or field.
-     Labels below are grepped: keep them character-exact. -->
+     Section owners: orchestrator /task (Ticket, Approval), planner (Card), coder (Implementation report), reviewer (Review), tester (Test protocol),
+     docs-keeper (Final report, Outgoing texts). Never edit another role's section or field. Labels below are grepped: keep them character-exact. -->
 
 - Status: DRAFT
 - Blocked from: 
-- Jira: PROJ-NNN, https://acme.atlassian.net/browse/PROJ-NNN
+- Jira: PROJ-NNN, https://{{JIRA_SITE}}/browse/PROJ-NNN
 - Jira read: YYYY-MM-DD HH:MM (when the Ticket section below was taken from Jira)
 - Jira updated: <the ticket's `updated` value at that read, as Jira returned it>
 - Repos: <short names from kb/repos/README.md, in the order their pull requests must merge>
-- Base read at: none yet (then one entry per repository, separated by `; `: `<repo short name> <short commit> of origin/<base>, YYYY-MM-DD HH:MM`, the code the Card was planned against)
-- Branch: `feature/PROJ-NNN-<kebab-description>` (the same name in every repository of the task)
-- Worktree: none yet (then one line per repository: `<repo short name> product/task-worktrees/<repo short name>-PROJ-NNN-<kebab-description>`)
-- PR: none yet (then every pull request of the card with its state, on one line: `<repo short name>#<number> open | merged | closed`, separated by commas)
+- Base read at: none yet (then one entry per repository, joined by `; `: `<repo> <short commit> of origin/<base>, YYYY-MM-DD HH:MM`, the code the Card was planned against)
+- Branch: <by the repository's convention; the same name in every repository of the task>
+- Worktree: none yet (then one line per repository: `<repo> product/task-worktrees/<repo>-PROJ-NNN-<kebab-description>`; after the cleanup `<repo> removed YYYY-MM-DD`)
+- PR: none yet (then every pull request of the card with its state, on one line, separated by commas: `<repo>#<number> <state>`; the state is `open`, `merged` or `closed`)
 - Model: none yet (then a model that is not the agent's default, for example `coder: opus from round 2`)
-- Sprint: <sprint number of kb/delivery-plan.md §Sprints> | none
+- Sprint: <sprint of kb/delivery-plan.md §Sprints> | none
 - Estimate: <Jira's Original estimate in hours> h | none
 - Requirements: NFR-NN
 - Depends on: PROJ-NNN
@@ -27,7 +26,8 @@
 - Confirmed: 
 - Done: 
 
-Status values: `DRAFT` (the card is being written) → `CONFIRMED` (developer approved at checkpoint 1; the worktrees exist) → `IN-PROGRESS` → `READY-FOR-CHECK` (checkpoint 2 report sent) → `IN-REVIEW` (developer accepted the result and approved the texts; the pull requests are open and marked ready after their draft round) → `DONE` (every pull request of the card merged). Also `BLOCKED: Q-NN` (a person must answer first): `Blocked from:` then holds the status the card had, and is empty otherwise. Only the orchestrator changes the status; how a card is resumed from each status: the task skill, §Resuming a task.
+Status values: `DRAFT` (the card is being written) → `CONFIRMED` (approved at checkpoint 1; the worktrees exist) → `IN-PROGRESS` → `READY-FOR-CHECK` (the checkpoint 2 report is out) → `IN-REVIEW` (the developer accepted the result and the texts; every pull request of the card is opened, not all are merged) → `DONE` (every pull request of the card is merged).
+Also `BLOCKED: Q-NN` (a person must answer first): `Blocked from:` then holds the status the card had, and is empty otherwise. Only the orchestrator changes the status; how a card is resumed from each status: the task skill, §Resuming a task.
 
 ## Ticket
 <!-- orchestrator /task, through the jira-intake skill: the ticket as it stood at the `Jira read` time. Type, parent, sprint, labels, estimate;
@@ -41,20 +41,19 @@ Status values: `DRAFT` (the card is being written) → `CONFIRMED` (developer ap
 
 ### In scope
 - ...
+- Docs: <files to update when the change alters how the product is run, configured, called or used; leave the bullet out otherwise>
 
 ### Out of scope
 - <tempting adjacent work, named explicitly, with the ticket or backlog ID that owns it>
 
 ### Acceptance criteria
-Every criterion names how it is verified. The tester runs exactly these.
-- [ ] AC-1: ... | verified by: <command, test, scenario, expected result>
+Every criterion names how it is verified. The tester runs exactly these. Error and edge cases are criteria only where the ticket, a constraint or a decision covers them; otherwise they are Open questions.
+- [ ] AC-1: ... | verified by: <command, test, scenario or manual check, with the expected result>
 - [ ] AC-2: ... | verified by: ...
 
 ### Approach
-<Planner's technical plan per repository: modules and functions touched, config keys, tests to add, what already exists in the code (cited as <repo>:<path>:<line>). For two repositories: the order in which their pull requests must merge. One commit per repository is the rule; more than one only when named here, with the files of each.>
-
-### Team plan file
-<Where the repository expects a plan with the change (`kb/repos/<name>.md` §Conventions): the path `docs/plans/PROJ-NNN_<slug>.md` and its text in the team's shape (Problem, Solution, decisions, checkbox Tasks, Notes), written in the team's words with nothing of this knowledge base in it. Otherwise: `none: <reason>`.>
+<The technical plan per repository: modules and functions touched, config keys, tests to add, what already exists in the code (cited as <repo>:<path>:<line>).
+The key technical choice with up to three options, the recommended one first, one line of trade-off each. For two repositories: the order in which their pull requests must merge. One commit per repository is the rule; more only when named here, with the files of each.>
 
 ### Risks and assumptions
 - Assumption: ... (source or reason)
@@ -63,29 +62,27 @@ Every criterion names how it is verified. The tester runs exactly these.
 - <question> | owner: developer | <person in the team> (Q-NN once logged)
 
 ## Approval
-<!-- orchestrator /task records checkpoint 1 here: date, "approved as is" or the corrections and grill answers,
-     and per repository: base branch, base commit (git -C <worktree> rev-parse HEAD right after the worktree was created),
-     pre-existing changes (git -C <worktree> status --porcelain after the install step, or "none").
-     Later: one dated line per change of the ticket that a re-read found (what changed, the developer's answer);
-     one dated block per round of the developer's remarks (`Remarks at checkpoint 2, YYYY-MM-DD HH:MM:`) and of review remarks
-     (`Review remarks, YYYY-MM-DD HH:MM:`, per remark its comment ID, its kind and the choice), written before the coder is launched. -->
+<!-- orchestrator /task. Checkpoint 1: date, "approved as is" or the corrections and grill answers, and per repository the base branch, the base commit
+     (git -C <worktree> rev-parse HEAD right after the worktree was created) and the pre-existing changes (git -C <worktree> status --porcelain, or "none").
+     Later, each as a dated line or block written before the next agent is launched: a change of the ticket that a re-read found and the developer's answer;
+     `Remarks at checkpoint 2, YYYY-MM-DD HH:MM:`; `Accepted, YYYY-MM-DD HH:MM: <the outgoing text files the developer saw>`, one per round;
+     `Review remarks, YYYY-MM-DD HH:MM:` with, per remark, its comment ID, its kind and the choice; `Published, YYYY-MM-DD HH:MM: round N` once a review round is out;
+     what the developer said about a publish. -->
 
 ## Implementation report
-<!-- coder: what changed per AC (files), commands run with results, assumptions taken, findings outside scope. Appended once per round: "Round 1", "Round 2". -->
+<!-- coder, one `### Round N` block per round: what changed per AC (files); commands run with results, for a new test the failing run before the passing one;
+     `Docs: updated <files>` or `Docs: none needed, <reason>`; assumptions taken; findings outside scope. -->
 
 ## Review
-<!-- reviewer: verdict CLEAN | RETURN, per round, with file:line evidence for every point. -->
+<!-- reviewer: verdict CLEAN | RETURN, per round, with <repo>:<file>:<line> evidence for every point. -->
 
 ## Test protocol
-<!-- tester: per AC: command or scenario, actual result, PASS | FAIL. Verdict PASS | DEFECT | MANUAL, per round. -->
+<!-- tester: per AC: command or scenario, actual result, PASS | FAIL | MANUAL; the baseline used. Verdict PASS | DEFECT | MANUAL, per round. -->
 
 ## Final report
-<!-- docs-keeper: summary for checkpoint 2, decisions proposed (D-NNN), manual checks for the developer, kb files updated, backlog items added. The orchestrator reads it to report in chat. -->
+<!-- docs-keeper: summary for checkpoint 2, decisions proposed (D-NNN), choices made, manual checks for the developer, kb files updated, backlog items added. -->
 
 ## Outgoing texts
-<!-- docs-keeper: the files in outbox/PROJ-NNN/ that hold what goes out, listed per round (round 1 is the first publish; a review round takes the next number):
-     <repo short name>-commit-r<round>.txt, <repo short name>-pr-title.txt, <repo short name>-pr-body.md,
-     <repo short name>-reply-r<round>-<n>.md (each with the comment it answers), jira-comment.md.
-     orchestrator: one line per round, `Approved: YYYY-MM-DD HH:MM, <file> sha256 <first 12 hex characters>, ...` (shasum -a 256 <file>), written only after the
-     developer approved the exact texts in the session that publishes. The guard refuses a commit, a pull request or a comment whose text file from
-     outbox/PROJ-NNN/ has no fingerprint in such a line: a text changed after the approval is shown and approved again. -->
+<!-- docs-keeper: the files in outbox/PROJ-NNN/ that hold what goes out, listed per round (`Round N:`; round 1 is the first publish, a review round takes the next number):
+     <repo>-commit-r<round>.txt, <repo>-pr-title.txt, <repo>-pr-body.md, <repo>-reply-r<round>-<n>.md (each with the comment it answers), jira-comment.md.
+     The developer sees every file word for word before it goes out; the orchestrator records that in Approval (`Accepted, ...`). -->

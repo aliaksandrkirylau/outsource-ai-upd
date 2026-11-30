@@ -1,23 +1,20 @@
 # People and teams
 
-Purpose: who is who around the developer's work: teams, people with their GitHub login, whom to ask about what, and the bots. A role cell holds what a source states; a role marked "(guess)" is inferred, and the cell says from what.
+Purpose: who is who around the developer's work: role, area, what to ask whom, and how to write to each person. Read before drafting any message to a person.
+Written by: docs-keeper, `/process-meeting`. Last updated: YYYY-MM-DD.
 
-Written by: docs-keeper, /process-meeting. Last updated: 2026-11-30.
+`Role`: what a source states; a role marked "(guess)" is inferred, and the cell says from what.
+`How to write`: one or two sentences taken from what the developer really sent to that person (`kb/sent-messages.md`): language, how formal, the usual channel, the opening. Blank until something was sent; then `kb/comms.md` §General style applies alone. Where a sent message differed from its draft, the difference goes here.
 
 ## Teams
 
-| Team | What it owns | Board or label | Source |
-|---|---|---|---|
+| Team | What it owns | Source |
+|---|---|---|
 
 ## People
 
-| Name | GitHub login | Team or side | Role | Owns, ask about | Source |
-|---|---|---|---|---|---|
-
-## Who to ask
-
-| Topic | First person | Second person | Source |
-|---|---|---|---|
+| Name | GitHub login | Team or side | Role | Area: owns, ask about | How to write | Source |
+|---|---|---|---|---|---|---|
 
 ## Bots and automation
 

@@ -1,0 +1,82 @@
+{
+  "about": "Project values of .claude/hooks/guard.py. Fill each {{PLACEHOLDER}} with the value of the same name in CLAUDE.md, section Project; while one is left, the guard asks wherever it would judge by it. Path patterns are shell globs: one without a slash is tried on the file name, one with a slash on the end of the path. task_branch is a glob of task branch names, {ticket} standing for ticket_key; a push of another branch is asked with a note, never refused. protected_branches must match the push deny rules of .claude/settings.json. internal_ids are regular expressions. connectors maps an MCP server name glob to extra read verbs or exact read-only tool names. modules lists the optional checks in .claude/hooks/modules/ to switch on (cloud, shell_deep). After a change: python3 -I .claude/hooks/test_guard.py",
+
+  "ticket_key": "{{JIRA_PROJECT_KEY}}",
+  "github_org": "{{GITHUB_ORG}}",
+  "protected_branches": ["main", "master", "develop", "release/*"],
+  "task_branch": "*{ticket}-*",
+
+  "repos_dir": "product",
+  "worktrees_dir": "product/task-worktrees",
+  "private_paths": ["kb", "outbox", "local", "docs", "guide", ".claude", "CLAUDE.md"],
+  "text_paths": ["kb", "outbox"],
+  "internal_ids": ["D-\\d{3}", "Q-\\d{2,}", "A-\\d{2,}", "BL-\\d+", "X-\\d+", "NFR-\\d+", "R-\\d{2}", "TD-\\d{2}", "CF-\\d{6,}"],
+
+  "secret_paths": [
+    ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.keystore", "*.jks", "*.tfstate", "*.tfstate.backup",
+    ".netrc", ".pypirc", ".git-credentials", ".claude.json", "id_rsa", "id_ed25519", "id_ecdsa",
+    ".aws/credentials", ".aws/sso/cache/*", ".aws/cli/cache/*", ".ssh/id_*", ".config/gh/hosts.yml",
+    ".config/gcloud/*", ".azure/*", ".docker/config.json", ".kube/config"
+  ],
+  "secret_exceptions": [".env.example", ".env.template", ".env.sample", ".env.dist", "*.pub"],
+
+  "team_files": [
+    "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "CODEOWNERS", ".pre-commit-config.yaml", ".gitlab-ci.yml",
+    "Jenkinsfile", "azure-pipelines.yml", "bitbucket-pipelines.yml", ".claude/*", ".agents/*", ".cursor/*",
+    ".github/*", ".circleci/*", ".husky/*"
+  ],
+
+  "read_verbs": ["get", "list", "search", "fetch", "read", "lookup", "find", "describe", "view", "count", "query", "show", "check", "status"],
+  "write_words": [
+    "create", "update", "delete", "remove", "send", "post", "add", "edit", "set", "move", "transition", "upload",
+    "comment", "write", "merge", "approve", "publish", "reply", "label", "mark", "trash", "archive", "share",
+    "forward", "invite", "cancel", "respond", "rename", "copy", "restore", "apply", "resolve", "assign"
+  ],
+  "connectors": {
+    "claude_ai_*": [],
+    "????????-????-????-????-????????????": []
+  },
+
+  "modules": [],
+
+  "cloud": {
+    "programs": {
+      "aws": {
+        "value_options": ["--profile", "--region", "--output", "--query", "--endpoint-url", "--color", "--ca-bundle", "--cli-read-timeout", "--cli-connect-timeout"],
+        "read": ["help", "* help", "* describe-*", "* list-*", "* get-*", "* batch-get-*", "* head-*", "* lookup-events", "* filter-log-events", "* tail", "* wait", "s3 ls", "sts get-caller-identity", "configure list*"],
+        "never": ["* get-secret-value", "* batch-get-secret-value", "* get-login-password", "* get-authorization-token", "* get-session-token", "* get-token", "* assume-role*", "* get-role-credentials", "configure export-credentials", "configure get", "* get-parameter* --with-decryption"]
+      },
+      "gcloud": {
+        "value_options": ["--project", "--account", "--configuration", "--format", "--filter", "--region", "--zone", "--limit"],
+        "read": ["version", "info", "help", "config list", "auth list", "* list", "* * list", "* * * list", "* describe", "* * describe", "* * * describe", "logging read"],
+        "never": ["auth print-access-token", "auth print-identity-token", "auth application-default print-access-token", "secrets versions access"]
+      },
+      "az": {
+        "value_options": ["--subscription", "--output", "-o", "--query", "--resource-group", "-g", "--name", "-n"],
+        "read": ["version", "account show", "account list", "* list", "* * list", "* show", "* * show"],
+        "never": ["account get-access-token", "keyvault secret show", "keyvault secret download"]
+      },
+      "terraform": {
+        "value_options": [],
+        "read": ["version", "fmt", "validate", "providers", "init -backend=false", "show", "output", "state list"]
+      },
+      "kubectl": {
+        "value_options": ["-n", "--namespace", "--context", "--cluster", "--kubeconfig", "-l", "--selector", "-o", "--output", "-c", "--container", "--tail", "--since"],
+        "read": ["version", "get", "describe", "logs", "top", "explain", "api-resources", "api-versions", "cluster-info", "diff", "auth can-i", "config current-context", "config get-contexts", "rollout status", "rollout history"],
+        "never": ["get secret*", "describe secret*", "config view"]
+      },
+      "helm": {
+        "value_options": ["-n", "--namespace", "--kube-context", "--kubeconfig", "-o", "--output"],
+        "read": ["version", "list", "ls", "status", "history", "show *", "search *", "template", "lint", "repo list", "dependency list", "get manifest", "get notes"]
+      },
+      "docker": {
+        "value_options": ["-H", "--host", "--context", "--config"],
+        "never": ["push", "login", "image push", "compose push", "manifest push", "buildx build --push", "build --push"]
+      }
+    },
+    "runners": ["make", "gmake", "just", "task"],
+    "deploy_targets": ["deploy*", "release*", "publish*", "push*", "rollback*", "destroy*", "apply*"],
+    "deploy_scripts": ["deploy*", "rollback*", "release*", "publish*"],
+    "refuse_env": []
+  }
+}

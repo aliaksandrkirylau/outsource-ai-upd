@@ -10,7 +10,10 @@ product/
 !.env.template
 !.env.example
 *.pem
+*.key
 *.p12
+*.pfx
+*.tfstate*
 
 # Received documents, drafts for sending and local helpers stay on this machine.
 docs/**

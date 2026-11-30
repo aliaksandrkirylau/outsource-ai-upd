@@ -1,7 +1,7 @@
 # Action items
 
 Purpose: who promised what and by when: the developer's to-dos towards teammates and what teammates promised the developer. `/daily-prep` reads the open rows.
-Written by: `/process-meeting` (new items from meetings and messages, items shown as done), docs-keeper. Last updated: 2026-11-30.
+Written by: `/process-meeting` (new items from meetings and messages, items shown as done), docs-keeper. Last updated: YYYY-MM-DD.
 
 Status: `open`, `done` (with the date in `Note`), `dropped` (with the reason in `Note`).
 `Due`: a date (YYYY-MM-DD), or blank when none was given. `Owner`: one person, or two when both must act.

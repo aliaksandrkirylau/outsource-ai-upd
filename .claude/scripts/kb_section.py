@@ -2,9 +2,9 @@
 """Print named sections of a knowledge base file, so that an agent reads what its role needs
 instead of the whole file.
 
-  python3 -I .claude/scripts/kb_section.py kb/repos/voice-gw.md                 lists the sections with their sizes
-  python3 -I .claude/scripts/kb_section.py kb/repos/voice-gw.md Commands Baseline
-  python3 -I .claude/scripts/kb_section.py kb/tasks/PROJ-123-x.md Card "Test protocol"
+  python3 -I .claude/scripts/kb_section.py kb/repos/README.md                  lists the sections with their sizes
+  python3 -I .claude/scripts/kb_section.py kb/repos/README.md Cloned "Not cloned"
+  python3 -I .claude/scripts/kb_section.py kb/tasks/PROJ-NNN-slug.md Card "Test protocol"
 
 A section is a `## ` heading and everything up to the next one; a name matches the start of the heading,
 whatever the case. The text before the first heading (title, header lines) is always printed first.

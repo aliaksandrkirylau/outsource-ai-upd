@@ -1,17 +1,17 @@
 # Project overview
 
-Purpose: what the project is, where the developer's area stands, what the developer is here to do, the working rhythm and the links. Read this first in a new context.
+Purpose: what the project is, what the developer is here to do, where the developer's area stands, and the links. Read this first in a new context.
+Written by: docs-keeper, `/process-meeting`. Last updated: YYYY-MM-DD.
 
-Written by: docs-keeper, /process-meeting. Last updated: 2026-11-30.
+Not here: people (`kb/people.md`), tickets and sprint (`kb/delivery-plan.md`), the daily and the sprint review (`CLAUDE.md` §Project), accounts and systems (`kb/environments.md`).
 
 ## Summary
 
-## My role and area
+<!-- Three to five sentences with sources: what the product does and for whom, what the team is building now, why. -->
 
-| Ticket | Summary | Sprint | Estimate |
-|---|---|---|---|
+## The developer's role and scope
 
-## Scope of my work
+<!-- What the developer was brought in for (the area named in CLAUDE.md §Project), what is inside that scope and what belongs to other people, each with its source. -->
 
 ## Current state
 
@@ -20,6 +20,8 @@ Written by: docs-keeper, /process-meeting. Last updated: 2026-11-30.
 
 ## Working rhythm
 
+Meetings and recurring events beyond the daily and the sprint review.
+
 | Item | Value | Source |
 |---|---|---|
 
@@ -27,5 +29,3 @@ Written by: docs-keeper, /process-meeting. Last updated: 2026-11-30.
 
 | What | URL | Access | Source |
 |---|---|---|---|
-
-## Where the rest lives

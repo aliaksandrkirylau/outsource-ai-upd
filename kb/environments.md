@@ -1,47 +1,39 @@
 # Environments
 
-Purpose: which environments, accounts and outside systems exist, what runs where, where to look when something is wrong, how access is obtained, and what Claude may read. Branching, releases and deploy paths: `kb/process.md`.
+Purpose: which environments, accounts and outside systems exist, where to look when something is wrong, how access is obtained, and what Claude may read. Releases and deploys: `kb/process.md`.
+Written by: docs-keeper, `/process-meeting`, `/checkup`. Last updated: YYYY-MM-DD.
 
-Written by: docs-keeper, /process-meeting, /checkup. Last updated: 2026-11-30.
+Names of accounts, hosts, parameters and secrets are fine here; a secret value never is.
 
 ## Environments
 
-| Environment | AWS account ID | Account names in the sources | Region | Profile the repositories expect | Profile on this machine | How it is deployed | Source |
-|---|---|---|---|---|---|---|---|
-
-## Other accounts and systems
-
-| System | Identifier | What it is | Source |
+| Environment | What it is for | How it is deployed | Source |
 |---|---|---|---|
 
-## What runs where
+## Accounts and outside systems
 
-| Component | Name or pattern | dev | stage | prod | Source |
-|---|---|---|---|---|---|
+| System | Identifier | What it is | How access is obtained | Source |
+|---|---|---|---|---|
 
-## LiveKit Cloud
+## Where to look
 
-| Object | Name | ID | State |
-|---|---|---|---|
-
-## Observability endpoints
-
-| Question | Where | Join key or note | Source |
-|---|---|---|---|
-
-## Access
-
-| Access | How it is obtained | Source |
+| Question | Where | Source |
 |---|---|---|
 
 ## What Claude may read, and how
+
+The only reads of deployed systems an agent may run (`CLAUDE.md` §Hard limits). `Needs`: `offline`, `network`, a sign-in the developer makes, or `not verified`.
 
 | Command | What it shows | Needs |
 |---|---|---|
 
 ## This machine
 
+Tools installed, sign-ins and local configuration that a check depends on.
+
 | Item | State | Source |
 |---|---|---|
 
 ## Not verified
+
+<!-- What this file claims without a check run on this machine. -->

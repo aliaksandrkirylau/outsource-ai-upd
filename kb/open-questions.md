@@ -1,7 +1,7 @@
 # Open questions to the team
 
 Purpose: everything we need from a person in the team or around it, with status, so nothing is asked twice or forgotten.
-Written by: /process-meeting (answers, sent confirmations), /daily-prep (marks questions as sent), docs-keeper (new questions from tasks). Last updated: 2026-11-30.
+Written by: /process-meeting (answers, sent confirmations), /daily-prep (marks questions as sent), docs-keeper (new questions from tasks). Last updated: YYYY-MM-DD.
 
 Status: `open` (not asked yet), `sent` (asked, waiting), `deferred` (asked; cannot be answered yet: ask again on `Send on`), `answered` (answer recorded and applied to every affected file), `closed` (settled without an answer: who and why is in `Answer`).
 Priority: `P0` blocks a ticket of the current sprint; `P1` affects the design or the order of work, needed within about a week; `P2` can wait, work goes on with a documented assumption.

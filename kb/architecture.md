@@ -1,45 +1,31 @@
 # Architecture
 
-Purpose: how the platform is built: components, channels, main flows, contracts between components, configuration and observability, each fact with its source. Voice detail lives in `kb/voice.md`, accounts and environments in `kb/environments.md`.
-
-Written by: docs-keeper, /process-meeting. Last updated: 2026-11-30.
+Purpose: how the product is built today: components, main flows, contracts between components, where data and configuration live, each fact with its source. The code is right where this file and the code disagree. Environments and where to look: `kb/environments.md`. Per repository: `kb/repos/<repo>.md`. The developer's own area in depth, when it needs it: `kb/areas/<name>.md`.
+Written by: docs-keeper, `/process-meeting`. Last updated: YYYY-MM-DD.
 
 ## Components
 
-| Component | Repository or owner | Runtime | What it does | Source |
-|---|---|---|---|---|
+| Component | Repository or owner | What it does | Source |
+|---|---|---|---|
 
-## Channels
+## Flows
 
-| Channel | Entry point | Path to the orchestrator | State | Source |
-|---|---|---|---|---|
-
-## Flow: a messaging turn
-
-## Flow: a voice call
-
-## Flow: handover to a human
-
-## Authentication of the customer
-
-## Sessions, memory and state
-
-| What | Where | Key | Retention | Source |
-|---|---|---|---|---|
+<!-- One sub-heading per flow that tasks keep touching (`### Flow: <name>`): a numbered list of hops, a source per hop. -->
 
 ## Contracts between components
 
-| Caller | Callee | Protocol and endpoint or action | Auth | Defined in | Source |
-|---|---|---|---|---|---|
+| From | To | Protocol and endpoint | Defined in | Source |
+|---|---|---|---|---|
 
-## Configuration model
+## Data and state
 
-| Service | Chain, later wins | Source |
+| What | Where | Source |
 |---|---|---|
 
-## Observability
+## Configuration
 
-| Component | Logs | Traces | Metrics and dashboards | Alerts | Source |
-|---|---|---|---|---|---|
+<!-- Where each service takes its configuration from and which source wins, with sources. -->
 
 ## What is changing
+
+<!-- Migrations and redesigns in flight that a task must know about: what moves from where to where, the source, the date of the statement. -->

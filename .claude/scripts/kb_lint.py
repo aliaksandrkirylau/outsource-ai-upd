@@ -7,7 +7,7 @@ Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 Checks:
   - every row of a status table has as many cells as its header;
   - status words are the ones listed in .claude/rules/kb-conventions.md;
-  - every referenced ID is defined in its home file or in kb/archive/ (task IDs are Jira keys and
+  - every referenced ID is defined in its home file or in kb/archive/ (task IDs are ticket keys and
     are checked only where the plan depends on them);
   - no em dash or en dash (kb/sent-messages.md is verbatim and exempt);
   - every Confluence citation (CF-<ID>) has a row in kb/sources/confluence-index.md, and the item was
@@ -17,9 +17,10 @@ Checks:
     kb/sources/README.md, section How to cite;
   - a task card carries every header field of kb/tasks/_template.md, its status agrees with its row
     in the Tasks table, and `Blocked from:` is filled exactly while the card is BLOCKED;
-  - root kb files carry the Purpose and Last updated header;
-  - the Tasks table keeps `Depends on` to Jira keys that are tasks or watched tickets of the plan,
-    and `Needs` to question IDs; every task card has a row in the Tasks table;
+  - root kb files carry the Purpose and Last updated header (a date, or YYYY-MM-DD in the empty skeleton);
+  - every notes file that kb/repos/README.md names exists;
+  - the Tasks table keeps `Depends on` to ticket keys that are tasks or watched tickets of the plan,
+    and `Needs` to question IDs; every task card has a row in the Tasks table (WARN for a DRAFT card);
   - WARN: a cell of open-questions, actions or the plan that grew past 500 characters.
 """
 from __future__ import annotations
@@ -40,11 +41,10 @@ STATUS_TABLES = {
     "delivery-plan.md": {"todo", "in-progress", "in-review", "blocked", "done", "dropped"},
     "requirements.md": {"in-force", "proposed", "dropped"},
 }
-# Tables checked for their cell count only. Add project-specific kb files here.
+# Tables checked for their cell count only, besides every file in kb/repos/ and kb/areas/.
 CELL_COUNT_ONLY = [
-    "sources/README.md", "sources/confluence-index.md", "overview.md", "people.md", "glossary.md", "architecture.md",
-    "voice.md", "environments.md", "process.md", "repos/README.md", "repos/orchestrator.md", "repos/voice-gw.md",
-    "repos/backend.md", "repos/infra.md", "repos/team-skills.md",
+    "sources/README.md", "sources/confluence-index.md", "overview.md", "people.md", "comms.md", "glossary.md",
+    "architecture.md", "environments.md", "process.md",
 ]
 # A Confluence item is cited as CF-<content ID>; its row lives in sources/confluence-index.md.
 CONFLUENCE_INDEX = "sources/confluence-index.md"
@@ -56,8 +56,8 @@ PLAN_STATUS = {
     "DRAFT": "todo", "CONFIRMED": "todo", "IN-PROGRESS": "in-progress", "READY-FOR-CHECK": "in-progress",
     "IN-REVIEW": "in-review", "DONE": "done", "BLOCKED": "blocked",
 }
-# A task ID is the key of its Jira ticket. Other PROJ keys in the text are outside references: Jira is their register.
-TASK_KEY = r"PROJ-\d+"
+# A task ID is the key of its ticket (CLAUDE.md, Project). Other ticket keys in the text are outside references.
+TASK_KEY = r"[A-Z][A-Z0-9]{1,9}-\d+"
 DASHES = "\u2013\u2014"
 
 # prefix -> (reference pattern, definition pattern, home files relative to kb/)
@@ -166,7 +166,7 @@ def check_plan() -> None:
                     continue
                 key = row[header.index("ID")]
                 if not re.fullmatch(TASK_KEY, key):
-                    errors.append(f"{rel(plan)}:{number} task ID '{key[:30]}' is not a Jira key (PROJ-<number>)")
+                    errors.append(f"{rel(plan)}:{number} task ID '{key[:30]}' is not a ticket key (KEY-<number>)")
                     continue
                 tasks.add(key)
                 if "Status" in header:
@@ -178,19 +178,40 @@ def check_plan() -> None:
                 if re.fullmatch(TASK_KEY, row[0]):
                     watched.add(row[0])
                 else:
-                    errors.append(f"{rel(plan)}:{number} watched ticket '{row[0][:30]}' is not a Jira key")
+                    errors.append(f"{rel(plan)}:{number} watched ticket '{row[0][:30]}' is not a ticket key")
     for number, key, dependency in depends:
         if dependency not in tasks | watched:
             errors.append(
                 f"{rel(plan)}:{number} row {key} depends on {dependency}, which is neither a task "
                 "nor a watched ticket of the plan"
             )
-    for path in sorted((KB / "tasks").glob("PROJ-*.md")):
+    for path in cards():
         key = re.match(TASK_KEY, path.name)
         if key and key.group(0) not in tasks:
-            errors.append(f"{rel(path)}:1 the card has no row in the Tasks table of delivery-plan.md")
+            # /task adds the row of a ticket the board did not list right after it created the DRAFT card.
+            draft = header_fields(path).get("Status", (0, ""))[1] == "DRAFT"
+            (warnings if draft else errors).append(f"{rel(path)}:1 the card has no row in the Tasks table of delivery-plan.md")
         elif key:
             check_card(path, status.get(key.group(0), ""))
+
+
+def cards() -> list[Path]:
+    return [p for p in sorted((KB / "tasks").glob("*.md")) if re.match(TASK_KEY + "-", p.name)]
+
+
+def check_repo_notes() -> None:
+    """Every notes file named in the Cloned table of kb/repos/README.md exists."""
+    readme = KB / "repos" / "README.md"
+    if not readme.exists():
+        return
+    for header, rows in tables(readme):
+        if "Notes file" not in header:
+            continue
+        for number, row in rows:
+            name = row[header.index("Notes file")].strip("` ") if len(row) == len(header) else ""
+            missing = not (ROOT / name).exists() and not (KB / "repos" / name).exists()
+            if name and not re.search(r"[<>]|none", name) and missing:
+                errors.append(f"{rel(readme)}:{number} names the notes file '{name}', which does not exist")
 
 
 def header_fields(path: Path) -> dict[str, tuple[int, str]]:
@@ -235,7 +256,7 @@ def check_card(path: Path, row_status: str) -> None:
 def check_headers() -> None:
     for path in sorted(KB.glob("*.md")) + sorted((KB / "archive").glob("*.md")):
         head = "\n".join(path.read_text().split("\n")[:6])
-        if "Purpose:" not in head or not re.search(r"Last updated: \d{4}-\d{2}-\d{2}", head):
+        if "Purpose:" not in head or not re.search(r"Last updated: (\d{4}-\d{2}-\d{2}|YYYY-MM-DD)", head):
             errors.append(f"{rel(path)}:1 header needs 'Purpose:' and 'Last updated: YYYY-MM-DD'")
 
 
@@ -251,7 +272,7 @@ def check_statuses_in_entries() -> None:
             value = line[len("- Status:"):].strip()
             if value not in ("proposed", "accepted") and not re.fullmatch(r"superseded by D-\d{3}", value):
                 errors.append(f"{rel(decisions)}:{number} decision status '{value}'")
-    for path in sorted((KB / "tasks").glob("PROJ-*.md")):
+    for path in cards():
         for number, line in enumerate(path.read_text().split("\n")[:20], 1):
             if line.startswith("- Status:"):
                 word = line[len("- Status:"):].strip().split(" ")[0].rstrip(":")
@@ -350,9 +371,11 @@ def main() -> int:
         for path in (KB / name, KB / "archive" / name):
             if path.exists():
                 check_tables(path, allowed)
-    for name in CELL_COUNT_ONLY:
-        if (KB / name).exists():
-            check_tables(KB / name, None)
+    extra = sorted((KB / "repos").glob("*.md")) + sorted((KB / "areas").glob("*.md"))
+    for path in [KB / n for n in CELL_COUNT_ONLY] + extra:
+        if path.exists():
+            check_tables(path, None)
+    check_repo_notes()
     check_headers()
     check_plan()
     check_statuses_in_entries()
