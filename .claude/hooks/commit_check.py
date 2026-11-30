@@ -9,6 +9,7 @@ deny  an AI mark in the command or the message (a co-author trailer naming an AI
       another repository; a force push; a push with --no-verify.
 ask   an internal ID of the knowledge base in the message of a commit outside the working folder's own
       repository (prefixes: kb/README.md, section IDs); a message or a repository the check cannot read.
+      The working folder's own repository includes its linked worktrees; a separate clone is another one.
 Every other command leaves at once, without output. An internal error blocks a commit or a push (exit 2).
 
 Limits. The line is split with shlex, not by a shell parser. A git call inside `sh -c`, `eval`, an alias,
@@ -113,6 +114,16 @@ def git(folder, *args):
     return done.stdout
 
 
+def own_repository(top):  # the working folder itself, or a linked worktree of its repository (same git store)
+    if top == ROOT:
+        return True
+    try:
+        mine, theirs = (Path(folder, git(folder, "rev-parse", "--git-common-dir").strip()).resolve() for folder in (ROOT, top))
+    except OSError:
+        return False  # the working folder is not a repository: every other repository is another one
+    return mine == theirs
+
+
 def check_commit(args, folder, override, command, deny, ask):
     flags, messages, files, paths = commit_arguments(args)
     if flags & {"--no-verify", "-n"}:
@@ -139,7 +150,8 @@ def check_commit(args, folder, override, command, deny, ask):
     except OSError:
         ask.append("the check cannot find the repository of this commit, so the staged files are not checked")
         return
-    if top != ROOT:  # the working folder's own history may name its IDs
+    own = own_repository(top)
+    if not own:  # the working folder's own history may name its IDs
         rules = ROOT / "kb" / "README.md"
         names = (rules.read_text() if rules.is_file() else "") + " " + FALLBACK_IDS
         forms = sorted({r"%s-\d{%d,}" % (prefix, len(n)) for prefix, n in re.findall(r"\b([A-Z]{1,3})-(N{2,})\b", names)})
@@ -153,7 +165,7 @@ def check_commit(args, folder, override, command, deny, ask):
             first = path.split("/", 1)[0]
             if SECRET_FILE.search(path):
                 deny.append("a secrets file is staged: " + path)
-            if top != ROOT and first in PRIVATE and (first in ("kb", "outbox") or (ROOT / path).exists()):
+            if not own and first in PRIVATE and (first in ("kb", "outbox") or (ROOT / path).exists()):
                 deny.append("a file of the working folder is staged in another repository: " + path)
         path = "?"
         for line in git(top, "diff", "-U0", "--no-color", "--no-ext-diff", *extra).splitlines():

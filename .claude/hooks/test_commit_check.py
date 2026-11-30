@@ -90,6 +90,10 @@ CASES = [
     ("staged copy of a customer document", "git commit -m 'Add spec'", "deny", "working folder", {"stage": {"docs/spec.md": "x\n"}}),
     ("the product's own docs", "git commit -m 'Add api notes'", "pass", "", {"stage": {"docs/api.md": "x\n", "src/kb/index.py": "x\n"}}),
     ("kb file in the working folder's own repository", "git commit -m 'Update the router'", "pass", "", {"cwd": "work", "stage": {"kb/README.md": "| T-NNN | Task |\n"}}),
+    ("kb file and an ID in a linked worktree of the working folder", "git commit -m 'Update the router, see T-012'", "pass", "",
+     {"cwd": "linked", "stage": {"kb/README.md": "| T-NNN | Task |\n| Q-NN | Question |\n"}}),
+    ("kb file in a separate clone of the working folder", "git commit -m 'Add notes'", "deny", "working folder",
+     {"cwd": "clone", "stage": {"kb/notes.md": "x\n"}}),
     ("plain push", "git push origin main", "pass", ""),
     ("push -u", "git push -u origin feature-fix", "pass", ""),
     ("push dry run", "git push -n origin main", "pass", ""),
@@ -142,6 +146,9 @@ def main():
             run(["git", "config", "user.email", "test@example.com"], folder, env)
             run(["git", "add", "-A"], folder, env)
             run(["git", "commit", "-q", "-m", "Start"], folder, env)
+        folders["linked"], folders["clone"] = Path(temp).resolve() / "linked", Path(temp).resolve() / "clone"
+        run(["git", "worktree", "add", "-q", "-b", "side", str(folders["linked"])], work, env)
+        run(["git", "clone", "-q", str(work), str(folders["clone"])], work, env)
         for name, command, expected, why, *rest in CASES:
             options = rest[0] if rest else {}
             folder = folders[options.get("cwd", "product")]
