@@ -80,11 +80,11 @@ guide/                        cheat sheet, adaptation guide, lessons, examples, 
 
 ## Start
 
-1. Clone the branch `variant/existing-team` into the project's working folder and remove its `.git`.
-2. Fill the §Project table of `CLAUDE.md` and `.claude/hooks/guard_config.json`.
-3. Run `python3 -I .claude/scripts/setup_check.py` until it is clean: it lists the placeholders left and checks the hook wiring, the git identity and the kb.
-4. Clone the team repositories into `product/<repo>/` and list them in `kb/repos/README.md`.
-5. Go on with the remaining steps of [guide/adapting.md](guide/adapting.md) §First setup (the notes per repository, the first fill of the kb, your sent messages), then type `/task` in a new session.
+1. Take this variant's branch, not `main`: `git clone -b variant/existing-team <url of this repository> <working folder>`, then remove its `.git` (or start the optional local history: [guide/adapting.md](guide/adapting.md)).
+2. Fill the values, in an editor: every `{{...}}` in `CLAUDE.md` and in `.claude/hooks/guard_config.json` (`python3 -I .claude/scripts/setup_check.py` lists them), then delete the template comment at the top of `CLAUDE.md` and check the default lists of `guard_config.json` (`protected_branches`, `team_files`, `task_branch`: [guide/adapting.md](guide/adapting.md) §First setup, step 2). A value you do not know yet: write `unknown` and have it logged as a question in the first session; never a guess.
+3. By hand, in your own terminal, per team repository: `git clone <url> product/<repo>`, then set its repo-local identity to the §Project values (`git -C product/<repo> config user.name "<name>"`, the same for `user.email`). Then `python3 -I .claude/scripts/sync_clone_settings.py`. The settings and the guard refuse identity and remote changes to Claude on purpose.
+4. Run `python3 -I .claude/scripts/setup_check.py` until it shows no `ERROR` line (a `WARN` for the optional `ui-kit` skill may stay). It checks the placeholders, the template comment, the hook wiring, the identity and the settings of every clone, and the kb lint.
+5. Go on with [guide/adapting.md](guide/adapting.md) §First setup from step 5 (the repository map and notes, the first fill of the kb, your sent messages), then type `/task` in a new session.
 
 Checks at any time:
 

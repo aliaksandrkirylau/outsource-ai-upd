@@ -30,7 +30,8 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 
 - Every fact cites where it comes from, in the forms of `kb/sources/README.md` §How to cite: a file of a team repository, a pull request, a Jira key, a Confluence item, a source extract, a meeting file, a task file or a decision ID.
 - A Jira ticket is a claim, not a specification: its acceptance criteria are the ask, its description may be behind the code. Thin or contradictory spots become questions, never guesses.
-- A standing constraint (`kb/requirements.md`) without a source is not allowed, and neither is an acceptance criterion that no ticket, constraint or decision backs. Unclear items become a question (`Q-NN`).
+- A standing constraint (`kb/requirements.md`) without a source is not allowed, and neither is an acceptance criterion that no ticket, constraint or decision backs, except one marked `(assumed)` whose question is logged. Unclear items become a question (`Q-NN`).
+- A value not known yet (a date, an owner, a URL) is written `unknown (Q-NN)` with its question logged: never left as a placeholder, never guessed.
 - A request from a teammate or a stakeholder for something a ticket does not ask (heard in a meeting, a chat or a review) is a `scope-request` in `kb/backlog.md` until the developer decides. It never goes straight into a card, into requirements or into the plan; the ticket itself is changed in Jira by its owner.
 - `docs/` holds documents as received. `/process-meeting` may add a new file there and converts documents into `kb/sources/`; it never edits one. Moves, renames and deletions in `docs/`: only a full `/checkup` or the developer (`CLAUDE.md` §Permissions).
 
@@ -81,7 +82,7 @@ The orchestrator sets the card, the docs-keeper sets the row in the same step an
 
 | Writer | Writes |
 |---|---|
-| orchestrator (`/task`), alone | Creates the card from `kb/tasks/_template.md`. Every header field except the planner's four; the sections `## Ticket` and `## Approval` |
+| orchestrator (`/task`), alone | Creates the card from `kb/tasks/_template.md`. Every header field except the planner's four; the sections `## Ticket` and `## Approval`; in `## Card` only a criterion that a remark at checkpoint 2 or in review changes or adds |
 | planner | `## Card` and the header fields `Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:` |
 | coder, reviewer, tester | Their own report section only (`## Implementation report`, `## Review`, `## Test protocol`) |
 | docs-keeper | `## Final report` and `## Outgoing texts`; no header field |

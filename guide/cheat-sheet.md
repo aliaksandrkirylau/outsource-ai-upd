@@ -43,6 +43,7 @@ Commands with run examples, the task pipeline, where facts live and what Claude 
 | Prepare the sprint review | `/checkup`, then `/demo-prep`: a run sheet in `kb/prep/review.md` |
 | Check the kb tables | `python3 -I .claude/scripts/kb_lint.py` |
 | Check the setup | `python3 -I .claude/scripts/setup_check.py` and `python3 -I .claude/hooks/test_guard.py` |
+| Add a team repository (also on day one) | By hand in your terminal: `git clone <url> product/<repo>`, its repo-local `user.name` and `user.email` as in `CLAUDE.md` §Project, then `python3 -I .claude/scripts/sync_clone_settings.py`. Claude may not set an identity or a remote. Then a row in `kb/repos/README.md`, ask Claude for `kb/repos/<repo>.md`, and `setup_check.py` |
 | Fill the guard's project values | `.claude/hooks/guard_config.json`: each `{{...}}` takes the value of the same name in `CLAUDE.md` §Project; then check `protected_branches`, `task_branch`, `team_files` (`guide/adapting.md` §First setup) |
 | Turn a guard module on (`cloud`, `shell_deep`) | Add its name to `modules` in `guard_config.json`, run `python3 -I .claude/hooks/test_guard.py`, start a new session |
 | Every call is refused with a hook error | The guard is broken. In a terminal in the working folder: `python3 -I .claude/hooks/test_guard.py`, fix what it names in `.claude/hooks/` (or `git restore .claude/hooks/` with the optional local history). Never set `disableAllHooks` |
@@ -109,7 +110,7 @@ You get, short: what was settled, what waits for your decision, your new to-dos,
 
 ### `/worklog [YYYY-MM-DD] [day off]`
 
-Writes `kb/worklog/<date>.md`: the day's hours, a table by ticket with hours, a few plain bullets, a Refs line. You get the table and one paste line per ticket for the Jira worklog. Hours you did not give are marked `proposed`. Meetings, reviews and reading leave no file: tell it about them. Where the folder keeps a local history, it offers a one-line commit.
+Writes `kb/worklog/<date>.md`: the day's hours, a table by ticket with hours, a few plain bullets, a Refs line. Each ticket is said as it stands: in your check, in review, merged. You get the table and one paste line per ticket for the Jira worklog. Hours you did not give are marked `proposed`. Meetings, reviews and reading leave no file: tell it about them. Where the folder keeps a local history, it offers a one-line commit.
 
 ### `/demo-prep [YYYY-MM-DD]`
 
@@ -131,11 +132,11 @@ Steps marked YOU need you.
 | Step | What happens | Card status |
 |---|---|---|
 | Intake and select | `jira-intake` first. Then the first `todo` row of `kb/delivery-plan.md` whose `Depends on` tickets are done and whose `Needs` questions are answered or closed; your argument overrides. The ticket is written into the card, and each clone is fetched and fast-forwarded to its base branch | `DRAFT` |
-| Card | The planner writes the card from the ticket and the code: goal, scope in and out, criteria with how each is checked, the approach per repository, open questions | `DRAFT` |
-| YOU: checkpoint 1 | Approve or correct (a short grill with recommended answers). On approval: one branch and one worktree per repository, each `git worktree add` with its permission prompt. You are told the Jira move that is due | `CONFIRMED` |
+| Card | The planner writes the card from the ticket and the code: goal, scope in and out, criteria with how each is checked, the approach per repository, open questions. A gap the code must handle that no source covers is a criterion marked `(assumed)` with its question | `DRAFT` |
+| YOU: checkpoint 1 | Approve or correct (a short grill with recommended answers). On approval: one branch and one worktree per repository, each `git worktree add` with its permission prompt; the card's open questions go into `kb/open-questions.md` for you to raise. You are told the Jira move that is due | `CONFIRMED` |
 | Build | coder, then reviewer (RETURN at most 2 times), then tester (DEFECT at most 2 times; MANUAL becomes a check for you), all in the worktree. Nothing is committed | `IN-PROGRESS` |
-| kb | The docs-keeper writes the final report, `proposed` decisions, findings, the worklog bullet and the outgoing texts in `outbox/PROJ-NNN/` | `READY-FOR-CHECK` |
-| YOU: checkpoint 2 | The ticket is re-read first. Then: each criterion PASS or MANUAL, new decisions, checks run, steps to check by hand, findings, and every outgoing text word for word (commit message, pull request title and body). Accept, or give remarks: they send the card back to `IN-PROGRESS` for a new build round (no limit on remarks rounds) | `READY-FOR-CHECK` |
+| kb | The docs-keeper writes the final report, `proposed` decisions, findings and the outgoing texts in `outbox/PROJ-NNN/` | `READY-FOR-CHECK` |
+| YOU: checkpoint 2 | The ticket is re-read first. Then: each criterion PASS or MANUAL, new decisions, checks run, steps to check by hand, findings, and every outgoing text word for word (commit message, pull request title and body). Accept, or give remarks: they send the card back to `IN-PROGRESS` for a new build round (no limit on remarks rounds), and a criterion a remark changes or adds is rewritten in the card | `READY-FOR-CHECK` |
 | YOU: publish | Per repository: stage, commit, push of the task branch, `gh pr create`, from the accepted files. Each command shows the normal permission prompt: read what it sends. You are told the Jira move that is due | `IN-REVIEW` |
 | YOU and the team: review | `/task review PROJ-NNN` reads remarks and checks of every pull request. Fixes go coder, reviewer, tester; the fix commit and every reply are shown to you before they go out, and each push asks | `IN-REVIEW` |
 | Done | Every pull request of the card is merged. You get the Jira move and the offer to remove the worktree and the local branch. Claude never merges, approves or resolves a thread | `DONE` |
@@ -161,7 +162,7 @@ Launched by `/task`; you never call them.
 | verification-before-completion | No "done" or "works" without a check run in this session; a merged change is not a deployed one |
 | systematic-debugging | Root cause before a fix; the repository's known traps first |
 | jira-intake | Jira to the plan, one way; never writes to Jira |
-| ui-kit | Optional template for interface work: points coder and reviewer to the team's design system. Fill it once the kit is known, or delete the folder |
+| ui-kit | Optional template for interface work: points coder and reviewer to the team's design system. Fill it once the kit is known and add it under `skills:` of both agents, or delete the folder and this row |
 
 ## Where what lives
 

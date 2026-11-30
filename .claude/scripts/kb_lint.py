@@ -20,7 +20,7 @@ Checks:
   - root kb files carry the Purpose and Last updated header (a date, or YYYY-MM-DD in the empty skeleton);
   - every notes file that kb/repos/README.md names exists;
   - the Tasks table keeps `Depends on` to ticket keys that are tasks or watched tickets of the plan,
-    and `Needs` to question IDs; every task card has a row in the Tasks table (WARN for a DRAFT card);
+    `Needs` to question IDs and `Requirements` to NFR IDs; every task card has a row in the Tasks table (WARN for a DRAFT card);
   - WARN: a cell of open-questions, actions or the plan that grew past 500 characters.
 """
 from __future__ import annotations
@@ -141,7 +141,9 @@ def check_tables(path: Path, allowed: set[str] | None) -> None:
             for number, row in rows:
                 if len(row) != len(header):
                     continue
-                for title, pattern in (("Depends on", TASK_KEY), ("Needs", r"Q-\d{2,}")):
+                for title, pattern in (("Depends on", TASK_KEY), ("Needs", r"Q-\d{2,}"), ("Requirements", r"NFR-\d+")):
+                    if title not in header:
+                        continue
                     cell = row[header.index(title)]
                     if cell and not re.fullmatch(rf"{pattern}(, {pattern})*", cell):
                         errors.append(

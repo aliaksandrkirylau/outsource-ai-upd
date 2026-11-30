@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 # /task: one ticket from the plan to the merged pull request
 
-You are the orchestrator, in the main session. You decide, brief, route and report. You never write code or the Card. In the task file you write only your header fields, `## Ticket` and `## Approval`; you edit no other kb file. Reading code and long files is for subagents: keep only conclusions.
+You are the orchestrator, in the main session. You decide, brief, route and report. You never write code or the Card, except a criterion a remark changes (Step 6). In the task file you write only your header fields, `## Ticket` and `## Approval`; you edit no other kb file. Reading code and long files is for subagents: keep only conclusions.
 Jira is read-only: where a move or a comment is due (`kb/process.md` §Jira workflow), name it and give the developer the ready text. To the developer: their language, words first (`.claude/rules/writing-style.md`); files are English.
 
 Argument: `$ARGUMENTS`
@@ -95,7 +95,7 @@ If its `Repos:` names a repository that `Base read at:` lacks: do the Base point
 
 ## Step 3: checkpoint 1 (the developer)
 
-Show the planner's final message compactly: it is the digest in the order of this checkpoint (task and why, departures from the ticket, scope with the BL-NN rows, criteria with how each is checked, approach and the key choice with its options, assumptions and risks, open questions). Read the Card yourself (`python3 -I .claude/scripts/kb_section.py <card> Card`) only for a point the digest lacks.
+Show the planner's final message compactly: it is the digest in the order of this checkpoint (`.claude/agents/planner.md` §Final message). Read the Card yourself (`python3 -I .claude/scripts/kb_section.py <card> Card`) only for a point the digest lacks.
 Add: the key, Jira status, sprint, estimate and requirement IDs; the branch name and the worktree folder per repository; the coder's model when it is not the default; the path of the card.
 
 Ask: approve, or correct. Then wait.
@@ -111,7 +111,7 @@ From here on, work without the developer except for the stop conditions.
 
 ## Step 4: implement, review, test
 
-Set `Status: IN-PROGRESS` and launch `docs-keeper`: "PROJ-NNN in progress" (with the BL-NN rows the approved card moves or drops).
+Set `Status: IN-PROGRESS` and launch `docs-keeper`: "PROJ-NNN in progress" (with the BL-NN rows the approved card moves or drops, and the card's open questions without a Q-NN).
 
 1. `coder`: the card path and "Round 1".
 2. `reviewer`: the card path, the round, the repositories and their base commits. `RETURN` → `coder` with the listed points (next round) → `reviewer` on the delta. At most 2 returns.
@@ -129,11 +129,11 @@ Then write `Model:` (`coder: opus from round N`), keep it for every later coder 
 3. A choice would change scope, architecture or the security model beyond the card and the decisions in force.
 4. A destructive or outward action is needed that this skill does not name (deleting data, deploying, anything on the team's systems, another git command that changes something).
 
-Anything else: agents decide and record the assumption in their report; the developer sees it at checkpoint 2.
+Anything else: agents decide and record the assumption in their report; one a person must confirm becomes a question at Step 5. The developer sees both at checkpoint 2.
 
 ## Step 5: knowledge base
 
-Launch `docs-keeper`: "task PROJ-NNN finished, update kb" (the Final report, proposed decisions, findings, questions, the worklog bullet, the plan row, the outgoing texts of round 1 in `outbox/PROJ-NNN/`; after a remarks round, the remarks, so that the report and the texts follow the new code). Then set `Status: READY-FOR-CHECK`.
+Launch `docs-keeper`: "task PROJ-NNN finished, update kb" (the Final report, proposed decisions, findings, questions, the plan row, the outgoing texts of round 1 in `outbox/PROJ-NNN/`; after a remarks round, the remarks, so that the report and the texts follow the new code). Then set `Status: READY-FOR-CHECK`.
 
 ## Step 6: checkpoint 2 (the developer)
 
@@ -146,7 +146,8 @@ First the ticket check. Then report in six parts:
 6. Outgoing texts: every file of the round listed under `## Outgoing texts`, read from `outbox/PROJ-NNN/` now and shown word for word.
 
 Ask: accept the result and these texts, or remarks.
-- Remarks on the result: first write them into `## Approval` (`Remarks at checkpoint 2, YYYY-MM-DD HH:MM:`, one line per remark) and set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them (no limit on remarks rounds; RETURN and DEFECT as in Step 4), Step 5, and report again.
+- Remarks on the result: first write them into `## Approval` (`Remarks at checkpoint 2, YYYY-MM-DD HH:MM:`, one line per remark). A remark that changes or adds a criterion names its AC there, and you rewrite that criterion in the Card.
+  Then set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them (no limit on remarks rounds; RETURN and DEFECT as in Step 4), Step 5, and report again.
   A failure at publishing that needs a change of the code is such a round, with the failure as the remark.
 - Remarks on a text: write the developer's wording into the file and show the file again.
 - Accept: add the line `Accepted, YYYY-MM-DD HH:MM: <the files shown>` to `## Approval`, go to Step 7.
@@ -156,7 +157,7 @@ The accept covers the texts as shown in this session. After a later change of a 
 ## Steps 7 and 8: publish, then review and CI until the merge
 
 Both are in `.claude/skills/task/publish.md`: read it whenever you reach Step 7 or Step 8 (after the accept, on `/task review PROJ-NNN`, or on a resume), and follow it.
-- Step 7 commits, pushes and opens the pull request per repository from the accepted files, each command with its permission prompt, and sets `IN-REVIEW`.
+- Step 7 commits, pushes and opens the pull request per repository from the accepted files (each command asks) and sets `IN-REVIEW`.
 - Step 8 reads the pull requests, runs review remarks and red checks through coder, reviewer and tester, publishes the fix and the replies after the developer saw the texts, sets `DONE` when every pull request is merged and offers the cleanup of the worktree.
 
 Claude never merges or approves a pull request and never resolves a review thread.

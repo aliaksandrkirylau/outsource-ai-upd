@@ -68,7 +68,7 @@ None of these IDs except the ticket key ever leaves this folder.
 | `prep/` | `/daily-prep` (`daily.md`), `/demo-prep` (`review.md`) |
 | `sent-messages.md` | `/process-meeting`, `/daily-prep` (after the developer confirms sending) |
 | `actions.md` | `/process-meeting` (new and closed items), docs-keeper |
-| `worklog/` | docs-keeper (a bullet per task), `/process-meeting` (a bullet per meeting), `/worklog` (end of day: hours by ticket) |
+| `worklog/` | docs-keeper (a bullet when a task's pull requests open, one when they merge), `/process-meeting` (a bullet per meeting), `/worklog` (end of day: hours by ticket) |
 | `tasks/PROJ-NNN-*.md` | orchestrator `/task` (creates the file; its header fields, the Ticket and Approval sections), planner (Card and its header fields), coder, reviewer and tester (their own sections only), docs-keeper (Final report, the file list under Outgoing texts). Field by field: `.claude/rules/kb-conventions.md` §Task card |
 | `open-questions.md` | docs-keeper, `/process-meeting` (answers, `sent` confirmations for messages sent outside the daily), `/daily-prep` (sets `sent` after the developer confirms sending) |
 | `delivery-plan.md` | docs-keeper (on a `jira-intake` brief and after tasks), `/process-meeting` (dates, unblocked tasks) |

@@ -3,12 +3,12 @@
 <!-- One file per task: kb/tasks/PROJ-NNN-<slug>.md. The task ID is the key of its Jira ticket. Created by the orchestrator (/task Step 1) from this template.
      One writer per header field. Orchestrator /task, alone: Status, Blocked from, Jira, Jira read, Jira updated, Sprint, Estimate, Base read at, Branch,
      Worktree, PR, Model, Created, Confirmed, Done. Planner: Repos, Requirements, Depends on, Decisions in force. Nobody else writes a header field.
-     Section owners: orchestrator /task (Ticket, Approval), planner (Card), coder (Implementation report), reviewer (Review), tester (Test protocol),
+     Section owners: orchestrator /task (Ticket, Approval, and in the Card only a criterion a remark changes or adds), planner (Card), coder (Implementation report), reviewer (Review), tester (Test protocol),
      docs-keeper (Final report, Outgoing texts). Never edit another role's section or field. Labels below are grepped: keep them character-exact. -->
 
 - Status: DRAFT
 - Blocked from: 
-- Jira: PROJ-NNN, https://{{JIRA_SITE}}/browse/PROJ-NNN
+- Jira: PROJ-NNN, https://<Jira site of CLAUDE.md §Project>/browse/PROJ-NNN
 - Jira read: YYYY-MM-DD HH:MM (when the Ticket section below was taken from Jira)
 - Jira updated: <the ticket's `updated` value at that read, as Jira returned it>
 - Repos: <short names from kb/repos/README.md, in the order their pull requests must merge>
@@ -47,9 +47,9 @@ Also `BLOCKED: Q-NN` (a person must answer first): `Blocked from:` then holds th
 - <tempting adjacent work, named explicitly, with the ticket or backlog ID that owns it>
 
 ### Acceptance criteria
-Every criterion names how it is verified. The tester runs exactly these. Error and edge cases are criteria only where the ticket, a constraint or a decision covers them; otherwise they are Open questions.
+Every criterion names how it is verified. The tester runs exactly these, in their current wording. Error and edge cases are criteria where the ticket, a constraint or a decision covers them. One the code must still handle without such a source ends in `(assumed)` and has its question under Open questions; any other is an Open question only.
 - [ ] AC-1: ... | verified by: <command, test, scenario or manual check, with the expected result>
-- [ ] AC-2: ... | verified by: ...
+- [ ] AC-2: ... (assumed) | verified by: ...
 
 ### Approach
 <The technical plan per repository: modules and functions touched, config keys, tests to add, what already exists in the code (cited as <repo>:<path>:<line>).
@@ -59,6 +59,7 @@ The key technical choice with up to three options, the recommended one first, on
 - Assumption: ... (source or reason)
 
 ### Open questions
+- AC-2 (assumed): <question> | working assumption: <behaviour built> | owner: <person in the team>, P2
 - <question> | owner: developer | <person in the team> (Q-NN once logged)
 
 ## Approval

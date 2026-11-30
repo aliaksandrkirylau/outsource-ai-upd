@@ -17,6 +17,7 @@ Written by: `/process-meeting` (new documents), `/checkup` (dates). Last updated
 | Decision | `D-NNN` | |
 
 `<repo>` is the short name of `kb/repos/README.md`.
+Index cells: `Source` the document's path in `docs/` or the family it names (a Markdown or text original has no extract: the row points to it), `Read on` the date the source was read, `State when read` its version or its own date as the document states it, else `undated`.
 Originals in `docs/` are read-only. Files here are text extracts for agents; if one conflicts with its original, the original wins. Extract header: `kb/templates.md`.
 
 ## Priority when sources conflict

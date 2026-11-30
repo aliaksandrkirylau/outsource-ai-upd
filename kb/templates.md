@@ -10,7 +10,7 @@ Labels are grepped: keep them character-exact. The task card has its own templat
 ```
 # YYYY-MM-DD
 
-- Hours: <the day's total: the working-day value in CLAUDE.md §Project, the developer's number, or 0>
+- Hours: <the day's total as the developer gave it; else the working-day value in CLAUDE.md §Project with `proposed` after it; 0 on a day off; empty until /worklog runs>
 - Day: <weekday>, working day | day off
 
 ## By ticket

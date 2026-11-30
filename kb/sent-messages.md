@@ -5,4 +5,4 @@ Written by: `/process-meeting` (every message the developer confirms as sent, pa
 
 Append-only, newest at the bottom. Text is verbatim: never corrected, never reworded, the dash ban does not apply here. Only a text the developer confirmed as sent is recorded; a draft is never an entry. If the developer confirms a message without giving its text, add the entry with "text not given".
 Entry: `### YYYY-MM-DD: <to whom>, <channel>`, an optional `Questions:` line with the Q-NN it covers, then the text in a code block.
-Read for tone: the last 5 entries, and the entries to the same person (`grep -n "^### .*<name>" kb/sent-messages.md`). Seed this file on day one with a few real messages of the developer, so the first drafts already sound right.
+Read for tone: the last 5 entries, and the entries to the same person (`grep -n "^### .*<name>" kb/sent-messages.md`). Seed this file on day one with a few real messages of the developer, so the first drafts already sound right. Empty is normal on a new team: drafts then follow `.claude/rules/writing-style.md` §Text for the team and say that no reference exists yet.

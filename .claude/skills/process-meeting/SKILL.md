@@ -53,7 +53,8 @@ Then list:
 
 Follow `.claude/rules/kb-conventions.md`.
 - Meeting file (structure: `kb/templates.md` §Meeting record): write `## Notes` with the lists above (decisions, answers with Q IDs, facts, scope requests, action items). The file holds the record only: no Prep, no drafts.
-- `open-questions.md`: Answer (with the meeting file as source), Answered date, Status `answered`; then update every file in the row's `Affects`. Deferred and closed questions: `.claude/rules/kb-conventions.md` §Changing things.
+- `open-questions.md`: Answer (with the meeting file as source), Answered date, Status `answered`; then update every file in the row's `Affects`.
+  A task card is never edited here: an answer that settles an assumed criterion (`Affects` names `PROJ-NNN AC-n`) goes into your report as a remark for that task (`/task PROJ-NNN` before its accept, `/task review PROJ-NNN` in review), or as a scope request once the task is done. Deferred and closed questions: `.claude/rules/kb-conventions.md` §Changing things.
 - `sent-messages.md`: every message the developer confirms as sent, appended verbatim with its date, addressee, channel and the Q-NN it covers. The text is what really went out, as the developer pasted it. Never record a draft as sent. If the text was not given, ask for it once; without it write "text not given".
 - `people.md`: when the text as sent differs from its draft, put what the developer changed into the recipient's `How to write` cell (the current state, two sentences at most). The same change for a second person goes into `kb/comms.md` §General style.
 - `actions.md`: every action item as a row (owner, action, due date, source). An action that the input shows as done: Status `done`. An existing open row that this input repeats is updated, not duplicated.

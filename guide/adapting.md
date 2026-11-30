@@ -18,14 +18,17 @@ This variant is for one engineer inside an existing team. Working alone for a cu
 
 ## First setup
 
-1. Fill the §Project table of `CLAUDE.md`: every `{{...}}`. Delete the template comment at the top.
+Steps 1 to 4 are yours, in an editor and a terminal: in a session, every edit of `CLAUDE.md` and `.claude/` asks, and the settings and the guard refuse identity and remote changes to Claude on purpose.
+
+1. Fill `CLAUDE.md`: every `{{...}}` (the title, the first line, §Project, §Always). Delete the template comment at the top. A value not known yet: `unknown`, and in the first session ask Claude to log the question in `kb/open-questions.md` and write `unknown (Q-NN)`.
 2. Fill `.claude/hooks/guard_config.json`: every `{{...}}` takes the value of the same name in §Project (the ticket key, the GitHub organisation). Then correct the lists that ship with defaults: `protected_branches` (with the matching deny rules in `.claude/settings.json`), `team_files`, and `task_branch`, a glob of the task branch names in which `{ticket}` stands for the key. The default `*{ticket}-*` lets any branch that carries the key pass, whatever the convention of `kb/repos/<repo>.md`; a push of another branch is still only asked, with a note.
-3. Run `python3 -I .claude/scripts/setup_check.py`. It lists the placeholders still unfilled, checks the hook wiring and the git identity and runs the kb lint. Repeat until it is clean.
-4. Clone the team repositories into `product/<repo>/`. Give each a row in `kb/repos/README.md` (short name, path, GitHub name, base branch, pull request target, protected branches), then ask Claude to read the clone and write `kb/repos/<repo>.md` from `kb/repos/_template.md`.
-5. If the repositories ship agent skills: one row per skill in `kb/repos/team-skills.md`, after reading the skill. Skills that write to the tracker or to GitHub, publish or deploy are `never`.
-6. Fill the knowledge base from what you may read: `kb/overview.md`, `kb/people.md`, `kb/comms.md`, `kb/environments.md` (above all §What Claude may read, and how), `kb/process.md` (correct the status names in §Jira workflow against the board), the first rows of `kb/sources/confluence-index.md` (ask Claude to list the pages under the team root page). Then say "sync with Jira": `jira-intake` fills `kb/delivery-plan.md`.
-7. Paste a few real messages of yours into `kb/sent-messages.md`, so the first drafts sound like you.
-8. Start a new session and type `/task`.
+3. Clone each team repository into `product/<repo>/` (`git clone <url> product/<repo>`; the clone brings its `origin`), set its repo-local identity to the §Project values (`git -C product/<repo> config user.name "<name>"` and `user.email`), then run `python3 -I .claude/scripts/sync_clone_settings.py`. The same three for every clone added later.
+4. Run `python3 -I .claude/scripts/setup_check.py` until it shows no `ERROR` line. It lists the placeholders and the template comment still there, checks the hook wiring, the identity and the local settings of every clone, and runs the kb lint. A `WARN` for `ui-kit` stays until you fill or delete that skill.
+5. Give each clone a row in `kb/repos/README.md` (cell formats in its header), then ask Claude to read the clone and write `kb/repos/<repo>.md` from `kb/repos/_template.md`.
+6. If the repositories ship agent skills: one row per skill in `kb/repos/team-skills.md`, after reading the skill (a `/claude-setup` session). Skills that write to the tracker or to GitHub, publish or deploy are `never`.
+7. Fill the knowledge base from what you may read: `kb/overview.md`, `kb/people.md`, `kb/comms.md`, `kb/environments.md` (above all §What Claude may read, and how), `kb/process.md` (correct the status names in §Jira workflow against the board), the first rows of `kb/sources/confluence-index.md` (ask Claude to list the pages under the team root page). Then say "sync with Jira": `jira-intake` fills `kb/delivery-plan.md`. A fact nobody has given yet is `unknown (Q-NN)` with its question, never a guess.
+8. Paste a few real messages of yours into `kb/sent-messages.md` (entry format in its header), so the first drafts sound like you. None yet on a new team: leave it empty; drafts then use the default style of `.claude/rules/writing-style.md` §Text for the team and say so.
+9. Start a new session and type `/task`.
 
 ## The guard
 

@@ -6,7 +6,9 @@ Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 It only reports: it changes nothing and reads nothing outside this folder (never ~/.claude/).
 
 Checks:
-  - `{{PLACEHOLDER}}` tokens left in CLAUDE.md, kb/ and .claude/ (guard_config.json included);
+  - `{{PLACEHOLDER}}` tokens left in CLAUDE.md, kb/ and .claude/ (guard_config.json included), and the TEMPLATE
+    comment at the top of CLAUDE.md;
+  - every skill an agent lists under `skills:` exists in .claude/skills/, and no `skills:` key is empty;
   - .claude/settings.json parses, every permission rule has the form Tool or Tool(content), bypass mode is
     disabled, attribution is off, and no settings file of this folder switches the hooks off;
   - the guard is wired (a PreToolUse hook that runs $CLAUDE_PROJECT_DIR/.claude/hooks/guard.py and turns a
@@ -63,6 +65,25 @@ def check_placeholders():
                 f"{rel(path)}: {len(found)} placeholders left: {listing}" + (f". Not urgent: {note}" if note else ""))
     if not left:
         passed.append("no placeholder left in CLAUDE.md, kb/ and .claude/")
+    claude_md = ROOT / "CLAUDE.md"
+    if claude_md.is_file() and "<!-- TEMPLATE" in claude_md.read_text(errors="replace"):
+        errors.append("CLAUDE.md: the TEMPLATE comment at the top is still there: delete it once the values are filled")
+
+
+def check_agent_skills():
+    before = len(errors)
+    for path in sorted((CLAUDE / "agents").glob("*.md")):
+        text = path.read_text(errors="replace")
+        head = text.split("---")[1] if text.startswith("---") else ""
+        block = re.search(r"^skills:[ \t]*\n((?:[ \t]+-[^\n]*\n?)*)", head, re.M)
+        if re.search(r"^skills:", head, re.M) and not (block and block.group(1).strip()):
+            errors.append(f"{rel(path)}: the `skills:` key is empty: remove the key")
+            continue
+        for name in re.findall(r"^[ \t]+-[ \t]*(\S+)", block.group(1) if block else "", re.M):
+            if not (CLAUDE / "skills" / name / "SKILL.md").is_file():
+                errors.append(f"{rel(path)}: `skills:` lists {name}, and .claude/skills/{name}/SKILL.md does not exist")
+    if len(errors) == before:
+        passed.append("every skill the agents list exists")
 
 
 def check_settings():
@@ -177,6 +198,7 @@ def check_kb_lint():
 
 def main():
     check_placeholders()
+    check_agent_skills()
     check_guard(check_settings())
     check_clones()
     check_kb_lint()

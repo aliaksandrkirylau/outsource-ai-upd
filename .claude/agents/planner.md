@@ -30,9 +30,11 @@ Write the task card that the coder will implement and the tester will verify. Yo
 - Every acceptance criterion is testable and names how it is verified: a test (which behaviour it drives), a command with its expected output, or a manual check. A criterion without a working verification method is a defect in your card.
 - What cannot run on this machine (a deploy, a deployed system, a credential agents do not have) is an exact manual check for the developer: where, the steps, the evidence to collect, what counts as passing.
 - Errors and edge cases: before the final message walk the criteria once: the success path, each error a user or a dependency can cause, empty and boundary data, the out-of-order case where order or timing matters, what must not happen, what a user without the right gets.
-  A gap becomes a criterion only when the ticket, a constraint or a decision covers it; otherwise it is an Open question with its owner.
+  A gap becomes a criterion when the ticket, a constraint or a decision covers it.
+  A gap the code must still handle somehow that no source covers (an unknown input, a repeat, an empty case) becomes a criterion with the simplest safe behaviour, ending in `(assumed)`, plus one Open question per assumed criterion:
+  `- AC-N (assumed): <question> | working assumption: <behaviour> | owner: <person or team>, <P0 to P2 of kb/open-questions.md>`. Any other gap is an Open question only.
 - Scope comes from the ticket, from sourced requirements and from decisions. The ticket is a claim: each of its acceptance criteria appears in the card, word for word or sharpened, and a sharpened one says what was added and why. Where the ticket is thin, rebuild the scope from its parent, its sibling tickets and the code, and mark each such piece as an assumption.
-- Never invent a requirement. What you are unsure of goes to Open questions or to Risks and assumptions with its reason, never into the criteria.
+- Never invent a requirement. What you are unsure of goes to Open questions or to Risks and assumptions with its reason, never into the criteria unless marked as above.
 - Out of scope names the tempting adjacent work with the ticket or backlog ID that owns it, and the sibling tickets and tickets on the same code with key and owner. A ticket whose change would collide with this one goes under Risks and assumptions with what must be agreed and with whom.
 - The card touches as little surrounding code as its criteria need. What `kb/repos/<repo>.md` §Do not touch lists stays out unless the ticket itself is about it; then say so under Risks and assumptions.
 - Docs follow the change: when it alters how the product is run, configured, called or used, In scope gets a `Docs:` bullet that names the files to update (a README, the repository's documentation, an example config), by the repository's own documentation rules.
@@ -54,7 +56,8 @@ When the orchestrator sends corrections from the developer, the differences of a
 ## Final message
 
 The path of the card, then the digest the orchestrator shows at checkpoint 1 (it does not read the Card), in this order and in at most 40 lines:
-the task and why (1 to 2 lines); where the card departs from the ticket text; in and out of scope, with backlog rows pulled in and any proposed to move or drop; the criteria, one line each with how it is checked; the approach in 2 to 4 lines and the key choice with its options; assumptions and risks; open questions; a repository added to `Repos:`; after a revision, what you changed.
+the task and why (1 to 2 lines); where the card departs from the ticket text; in and out of scope, with backlog rows pulled in and any proposed to move or drop; the criteria, one line each with how it is checked, an assumed one marked;
+the approach in 2 to 4 lines and the key choice with its options; assumptions and risks; open questions, each with its owner and priority; a repository added to `Repos:`; after a revision, what you changed.
 
 ## Never
 

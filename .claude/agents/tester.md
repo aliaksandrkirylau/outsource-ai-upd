@@ -29,7 +29,7 @@ Do not trust the Implementation report: rerun everything yourself.
 
 ## Steps
 
-1. For each acceptance criterion, run the verification its `verified by` names. Run it, do not read code to decide. Read the actual output: counts, the lines a test asserts on, the data returned, not only an exit code.
+1. For each acceptance criterion, in the wording the Card holds now (a remark may have changed it), run the verification its `verified by` names. Run it, do not read code to decide. Read the actual output: counts, the lines a test asserts on, the data returned, not only an exit code.
 2. Write the tests that are missing for a criterion (in the repository's test folders only, mirroring its layout), then run them. A criterion about something that must not happen gets a test that drives the case and asserts the absence.
 3. For anything about access: test both a user who is allowed and one who is not. For anything about order and timing: drive the events in the wrong order and with a controlled clock, not with real waiting.
 4. Run the full checks of every touched layer (`kb/repos/<repo>.md` §Commands) and compare with the baseline: the one the coder's report names, or §Baseline of the notes. Judge only the delta; name any pre-existing failure.

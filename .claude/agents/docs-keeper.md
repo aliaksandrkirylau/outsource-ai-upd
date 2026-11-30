@@ -24,25 +24,25 @@ The orchestrator alone writes the `Status:` line of a task card and every other 
 
 | Brief | Plan row |
 |---|---|
-| "PROJ-NNN in progress" | `in-progress`; also the BL-NN rows the brief lists as moved or dropped (`Task` or Status) |
+| "PROJ-NNN in progress" | `in-progress`; also the BL-NN rows the brief lists as moved or dropped (`Task` or Status), and one `kb/open-questions.md` row per open question of the card without a Q-NN (`open`, its owner in `To`, its priority, `Send on` the next working day, the working assumption in `Why it matters`, `Affects` `PROJ-NNN AC-n` for an assumed criterion); return the IDs |
 | "PROJ-NNN blocked", with a question and the person it goes to | Log the question in `kb/open-questions.md` (next free Q-NN, who it goes to) and return its ID; the row `blocked`, with the question named in `Notes` |
 | "PROJ-NNN status <STATUS>" (a block was lifted) | The value `.claude/rules/kb-conventions.md` §Status words gives for that card status |
 | "task PROJ-NNN finished, update kb" | `in-progress` (the orchestrator then sets the card to `READY-FOR-CHECK`) |
-| "PROJ-NNN in review, <repo>#<number>" | `in-review`, with every pull request of the brief in `Notes`; one plain bullet in today's worklog; the task's `proposed` decisions become `accepted` (edit only their Status line: the one allowed edit of an entry) |
+| "PROJ-NNN in review, <repo>#<number>" | `in-review`, with every pull request of the brief in `Notes`; a bullet in today's worklog that the change is up for review (new file: `kb/templates.md` §Worklog day, `Hours:` empty; the task file into `Refs:`); the task's `proposed` decisions become `accepted` (edit only their Status line: the one allowed edit of an entry) |
 | "add PROJ-NNN to the plan" | A new `todo` row from the ticket snapshot the brief gives, after the last row of its sprint |
-| "PROJ-NNN merged" | `done (YYYY-MM-DD)`; every BL-NN of the card's In scope becomes `done` in `kb/backlog.md` with `Done in PROJ-NNN.` added to its Item cell, except a row whose criteria did not pass: it stays `open` and goes into your final message |
+| "PROJ-NNN merged" | `done (YYYY-MM-DD)`; one plain bullet in today's worklog that it was merged; every BL-NN of the card's In scope becomes `done` in `kb/backlog.md` with `Done in PROJ-NNN.` added to its Item cell, except a row whose criteria did not pass: it stays `open` and goes into your final message |
 
 ## After a task (brief: "task PROJ-NNN finished, update kb")
 
 Read the task file (Card, Implementation report, Review, Test protocol). Then:
 
-1. Task file: write `## Final report`: what was done per criterion, test evidence summary, decisions taken (with the new D-NNN IDs), manual checks for the developer, findings logged, kb files you changed.
+1. Task file: write `## Final report` (one line per point; it cites the reports above, never copies them): what was done per criterion, test evidence summary, decisions taken (with the new D-NNN IDs), manual checks for the developer, findings logged, kb files you changed.
 2. `kb/decisions.md`: append one `proposed` entry only for a decision that `.claude/rules/kb-conventions.md` §Changing things calls one. Everything else (a timing value, where a helper lives, a library internal, a test detail) goes into the Final report under `### Choices made`, one line each, without an ID. When unsure, it is a choice.
 3. `kb/delivery-plan.md`: the task row as the table above says. If the task revealed that a later task changes, put it in that row's `Notes` in one sentence. `Depends on` holds ticket keys only and `Needs` only questions the task cannot start without; never prose in either. `Jira status` is written only on a `jira-intake` brief.
 4. `kb/requirements.md`: a task never changes a row's status. Add or change a row only when the task found a rule of the team that is stated in a source and that other tasks must respect; cite the source.
 5. `kb/backlog.md`: one `finding` row per finding outside scope. `kb/open-questions.md`, `kb/risks.md`: rows for new questions to a person in the team (with who it goes to) and for risks the task surfaced.
 6. `kb/repos/<repo>.md`: what the task taught about the repository: a new trap (one line: symptom, real cause, how to check), a command that changed, a fresh baseline with its commit and date when the reports hold one. Never a copy of the team's own files.
-7. `kb/worklog/<today>.md`: create it from `kb/templates.md` §Worklog day if missing (`Hours:` the working-day value in `CLAUDE.md` §Project). Add one plain bullet under `## Summary` that a teammate understands (what the change does for a user or for the code): one sentence, two at most, with the ticket key. Add the task file to the `Refs:` line. Hours are written only by `/worklog`.
+7. `kb/worklog/`: no bullet yet, since nothing is out; the briefs "in review" and "merged" add one each (the table above), so that every bullet is true when written.
 8. The outgoing texts of round 1 (next section). A brief after remarks at checkpoint 2: bring the Final report and those texts in line with the new rounds, and name what you changed.
 
 ## Outgoing texts (in "task PROJ-NNN finished", and brief: "PROJ-NNN review round N")

@@ -7,7 +7,7 @@ user-invocable: false
 # UI kit for the product
 
 <!-- TEMPLATE, optional. Replace every {{...}} and delete this comment, then add `ui-kit` under `skills:` in the frontmatter of
-     `.claude/agents/coder.md` and `.claude/agents/reviewer.md`. No user interface or no design system: delete this folder. -->
+     `.claude/agents/coder.md` and `.claude/agents/reviewer.md`. No user interface or no design system: delete this folder and its row in guide/cheat-sheet.md (once enabled, also its `skills:` entries, and a key left empty). setup_check.py reports a skill listed but missing. -->
 
 The design system is the team's own kit ({{KIT_SOURCE}}: where it lives and who owns it). Read it, do not copy it:
 1. `{{KIT_ROOT}}/{{RULES_FILE}}`: the rules (typography, colour roles, components, navigation, copy rules, guardrails).

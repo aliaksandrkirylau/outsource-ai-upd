@@ -14,7 +14,7 @@ Date: from `$ARGUMENTS`, or today. If the arguments say the day is off, write `H
 
 ## Gather
 
-- `kb/worklog/<date>.md` if it exists (the docs-keeper adds a bullet per task during the day).
+- `kb/worklog/<date>.md` if it exists (the docs-keeper adds a bullet when a task's pull requests open and when they merge).
 - Task files in `kb/tasks/` whose Approval, rounds or Final report carry this date: `grep -l "<date>" kb/tasks/*.md`.
 - Git, read-only, per repository of `kb/repos/README.md`: my commits of the day (`git -C product/<repo> log --all --since=<date> --until=<next day> --author=<the email in CLAUDE.md §Project> --oneline`).
 - My pull requests touched that day, per repository (`gh pr list --repo <org>/<repo> --author @me --state all --search "updated:<date>" --json number,title,state,url`).
@@ -26,8 +26,9 @@ Date: from `$ARGUMENTS`, or today. If the arguments say the day is off, write `H
 ## Write
 
 `kb/worklog/<date>.md`, in the structure of `kb/templates.md` §Worklog day:
-- `Hours:` the day's total (the working-day value in `CLAUDE.md` §Project unless the developer says otherwise), `Day:` weekday and "working day".
+- `Hours:` the day's total the developer gave; until then the working-day value in `CLAUDE.md` §Project with `proposed` after it. `Day:` weekday and "working day".
 - `## By ticket`: one row per ticket with its hours and what was done, in a few words an engineer of the team understands. Work without a ticket (meetings, onboarding, reviews for others) is a row `no ticket`.
+  Say each ticket as its card stands now (`grep -n "^- Status:" kb/tasks/PROJ-*.md`): built and waiting for the developer's check before the accept, in review once its pull requests are open, merged only when they are. Never "done" before the merge.
   The hours are the developer's. When the developer gave none, propose a split of the day's total by the traces of the day and write `proposed` in the `Hours` cell after the number until the developer confirms.
 - `## Summary`: 3 to 6 bullets, each one sentence (two at most), plain English for a teammate: what moved, what was found, what is blocked and on whom. Ticket keys are fine. No ID of this knowledge base, no mention of agents or of this setup, no em or en dashes. Merge bullets that say the same thing.
 - `## Refs`: one line `Refs:` with task files, meeting files and pull requests, for agents only.
