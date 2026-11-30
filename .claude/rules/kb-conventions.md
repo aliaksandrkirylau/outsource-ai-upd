@@ -22,29 +22,33 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 ## IDs
 
 - Prefixes and homes: `kb/README.md` §IDs. Take the next free number, counting `kb/archive/` too; never reuse or renumber.
+- A task has no number of ours: its ID is the key of its Jira ticket (`PROJ-123`), and Jira is the register. Another ticket is named by its key too; it is an outside reference, not an item of this knowledge base.
 - A removed item keeps its row with a status (`dropped`, `superseded by ...`). Closed rows and superseded decisions may later be moved verbatim to `kb/archive/<same file name>` by `/checkup`, with an `Archived` date; nothing is ever deleted.
 - Every reference to another item uses its ID. This holds for files written for agents; anything the developer reads puts the words first and the ID in brackets (`.claude/rules/writing-style.md` §Text the developer reads).
 
 ## Sources
 
-- Every fact cites where it comes from: `S-NN §Section`, `S-NN HH:MM:SS` for a transcript, a meeting file, a task file or a decision ID.
-- A requirement without a source is not allowed. Unclear items become a question (`Q-NN`).
-- A customer request for something new is a `scope-request` in `kb/backlog.md` until the developer decides. It never goes straight into requirements or the plan.
-- `docs/` holds customer originals as received. `/process-meeting` may add a new file there (a customer document, a raw meeting transcript in `docs/meetings/`) and converts documents into `kb/sources/`; it never edits one. Moves, renames and deletions in `docs/`: only a full `/checkup` or the developer (`CLAUDE.md` §Permissions).
+- Every fact cites where it comes from, in the forms of `kb/sources/README.md` §How to cite: a file of a team repository, a pull request, a Jira key, a Confluence item (`CF-<ID>`), `S-NN §Section`, `S-NN HH:MM:SS` for a transcript, a meeting file, a task file or a decision ID.
+- A Jira ticket is a claim, not a specification: its acceptance criteria are the ask, its description may be behind the code. Thin or contradictory spots become questions, never guesses.
+- A standing constraint (`kb/requirements.md`) without a source is not allowed, and so is an acceptance criterion that neither the ticket nor a constraint nor a decision backs. Unclear items become a question (`Q-NN`).
+- A request from a teammate or a stakeholder for something a ticket does not ask (heard in a meeting, a chat or a review) is a `scope-request` in `kb/backlog.md` until the developer decides. It never goes straight into a card, into requirements or into the plan; the ticket itself is changed in Jira by its owner.
+- `docs/` holds documents as received. `/process-meeting` may add a new file there (a document, a raw meeting transcript in `docs/meetings/`) and converts documents into `kb/sources/`; it never edits one. Moves, renames and deletions in `docs/`: only a full `/checkup` or the developer (`CLAUDE.md` §Permissions).
 
 ## Changing things
 
 - Append-only: `decisions.md`, `worklog/`, `meetings/`, `sent-messages.md` (add, never rewrite; a changed decision gets a new entry and the old one `Status: superseded by D-NNN`; the one exception: the verbatim archive move of a superseded decision, see IDs).
 - `meetings/` holds the record only: what was said, answered, decided and promised (`## Notes`). Drafts and briefings never go there. Something learned later the same day is added to that day's file under a new dated sub-heading, not put in a new file.
-- `prep/` holds the developer's briefings (`daily.md`, `demo.md`). Each run overwrites the file. Nothing there is a source of facts: never cite it, never read it for history.
+- `prep/` holds the developer's briefings (`daily.md`, `review.md`). Each run overwrites the file. Nothing there is a source of facts: never cite it, never read it for history.
 - Stale content inside an append-only file is never edited or annotated. `/checkup` flags it (file §Section, what is stale, where the current fact lives) and the developer decides whether anything is done.
 - Status tables (`open-questions.md`, `actions.md`, `risks.md`, `discrepancies.md`, `backlog.md`, `delivery-plan.md`, `requirements.md`): edit the row in place.
 - A status-table cell holds the current state: at most two sentences plus the source (a meeting file, a decision ID). Never append a dated history to a cell: the history is already in `meetings/`. When the state changes, replace the cell text.
 - No running notes above a table: a file header explains the columns and nothing else.
+- A number (a latency, a count, a threshold) is written with its date and how it was obtained, or marked as a target.
+- Nothing secret and nothing personal about a caller goes into `kb/`: no tokens, keys or passwords, no caller phone numbers, no call transcripts with personal details. Names of secrets and parameters, account IDs and hostnames are fine.
 - One fact lives in one place. When a fact changes, update that place and every row that lists it in `Affects` or references its ID.
 - When a question is answered: fill `Answer` and `Answered`, set `answered`, then apply the answer to every file in its `Affects` column, and say which files changed.
-- A question the customer cannot answer yet: Status `deferred`, the reason in `Answer`, a new date in `Send on`. A question settled without the customer's answer (the developer decided, or it no longer matters): Status `closed`, with who settled it and why in `Answer`.
-- A decision gets a D-NNN only when someone may want to reopen it later, when another task must respect it, or when it changes scope, security, what the customer sees, or how we work. Implementation details (a timing value, a helper's place, a library internal) stay in the task file's reports.
+- A question the person asked cannot answer yet: Status `deferred`, the reason in `Answer`, a new date in `Send on`. A question settled without an answer (the developer decided, the code settled it, or it no longer matters): Status `closed`, with who settled it and why in `Answer`.
+- A decision gets a D-NNN only when someone may want to reopen it later, when another task must respect it, or when it changes scope, security, what a caller hears or how we work. Implementation details (a timing value, a helper's place, a library internal) stay in the task file's reports. A decision of the team (an ADR, a rule in a repository) is a source, cited as such, not a D-NNN.
 - After any change to a status table run `python3 -I .claude/scripts/kb_lint.py` from the working folder and fix what it reports.
 
 ## Status words
@@ -56,6 +60,20 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 | `risks.md` | open, watching, closed |
 | `discrepancies.md` | open, resolved, noted |
 | `backlog.md` | open, planned, done, dropped |
-| `delivery-plan.md`, `requirements.md` | todo, in-progress, blocked, done, dropped (requirements with priority `out` have no status) |
+| `delivery-plan.md` | todo, in-progress, in-review, blocked, done, dropped |
+| `requirements.md` | in-force, proposed, dropped |
 | `decisions.md` | proposed, accepted, superseded by D-NNN |
-| `tasks/T-NNN-*.md` | DRAFT, CONFIRMED, IN-PROGRESS, READY-FOR-CHECK, DONE, BLOCKED |
+| `tasks/PROJ-NNN-*.md` | DRAFT, CONFIRMED, IN-PROGRESS, READY-FOR-CHECK, IN-REVIEW, DONE, BLOCKED |
+
+Card status against the plan row: `DRAFT` and `CONFIRMED` are `todo`; `IN-PROGRESS` and `READY-FOR-CHECK` are `in-progress`; `IN-REVIEW` (the pull requests of the card are open and marked ready after their draft round; it stays until every one of them is merged) is `in-review`; `DONE` (every pull request of the card merged) is `done`; `BLOCKED` is `blocked`. The orchestrator sets the card, the docs-keeper sets the row in the same step and reports it; the docs-keeper never writes a card's `Status:`.
+
+## Task card: one writer per header field
+
+| Writer | Writes |
+|---|---|
+| orchestrator (`/task`), alone | Creates the card from `kb/tasks/_template.md`. Header fields `Status:`, `Blocked from:`, `Jira:`, `Jira read:`, `Jira updated:`, `Sprint:`, `Estimate:`, `Base read at:`, `Branch:`, `Worktree:`, `PR:`, `Model:`, `Created:`, `Confirmed:`, `Done:`; the sections `## Ticket` and `## Approval`; the `Approved:` lines under `## Outgoing texts` (the guard refuses such a line from any agent) |
+| planner | `## Card` and the header fields `Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:` |
+| coder, reviewer, tester | Their own report section only (`## Implementation report`, `## Review`, `## Test protocol`) |
+| docs-keeper | `## Final report` and the file list under `## Outgoing texts`; no header field |
+
+`Jira read:` holds date and time (`YYYY-MM-DD HH:MM`), `Jira updated:` the ticket's `updated` value at that read. `Blocked from:` holds the status a `BLOCKED` card had and is empty otherwise. `PR:` lists every pull request of the card with its state (`voice-gw#12 open, orchestrator#34 merged`). How a card is resumed from each status: the task skill, §Resuming a task.

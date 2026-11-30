@@ -1,10 +1,18 @@
 .DS_Store
 __pycache__/
 
-# The product repository is a separate clone inside the working folder.
+# The team repositories are separate clones inside the working folder.
 product/
 
-# Customer files and local helpers never go into a repository by default.
+# Secrets never go into a repository.
+.env
+.env.*
+!.env.template
+!.env.example
+*.pem
+*.p12
+
+# Received documents, drafts for sending and local helpers stay on this machine.
 docs/**
 !docs/.gitkeep
 !docs/meetings/

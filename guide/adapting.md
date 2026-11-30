@@ -1,6 +1,21 @@
 # Adapting the setup to another project
 
-The setup was shaped by one kind of project (the conditions table in `README.md`). This guide says what to change when your project differs. Nothing below was run on a real project: these are the places that must change and the questions to settle, not tested recipes.
+The setup was shaped by one kind of project (the conditions table in `README.md`). This guide says what to change when your project differs.
+
+It was written for the first variant (the `main` branch: one developer, a customer, no tracker, direct commits), and its sections still describe the way from there. This branch is where that way led on a second project. The table says which sections were applied here, so you read them as a record of what was done, and which were not, so you read them as untested notes.
+
+| Section | On this branch | Where to see it |
+|---|---|---|
+| A tracker | Applied, option A: the tracker owns the task list, the ticket key is the task ID. Jira only, read-only: status moves and comments are drafted, the developer makes them | `.claude/skills/jira-intake/`, `CLAUDE.md` §Jira, `kb/delivery-plan.md`, `kb_lint.py` (`TASK_KEY`) |
+| A team instead of one developer | Not applied. Still one developer in the folder. What changed is the other side: a team of colleagues instead of a customer (wording, the communication profiles in `kb/comms/`, the inbox monitor) | `.claude/rules/writing-style.md` §Text for the team, `.claude/agents/inbox-monitor.md` |
+| Pull requests and CI | Applied, and taken further: a worktree per task and repository, outgoing texts approved with a fingerprint, a draft round with the team's review bot, review and CI rounds until the merge, a new status `IN-REVIEW` | `.claude/skills/task/SKILL.md` Steps 3, 7 and 8, `CLAUDE.md` §Git |
+| An existing codebase | Applied, for several repositories that belong to the team: the notes live in `kb/repos/<short name>.md`, never inside a repository; `guide/product-CLAUDE.template.md` is not used here | `kb/repos/_template.md`, `kb/repos/team-skills.md` |
+| Fixed price, sprints, estimates that matter | Applied for sprints: estimates and sprint dates come from the tracker and belong to the team; facts are reported, scope is never changed on their account | `.claude/rules/writing-style.md` §Time and scope |
+| A different rhythm with the customer | Applied: a daily stand-up and a sprint review inside a team; the day report became a worklog per ticket | `daily-prep`, `demo-prep`, `worklog` |
+| The product is not a web application with sign-in | Applied: realtime voice code, a Java backend, Terraform. No user interface, so the `ui-kit` skill is gone. Your product needs its own rewrite of the same four places | `.claude/agents/reviewer.md`, `planner.md`, `/task` Step 4, the proof table |
+| Not in this guide before | Enforcement by a guard hook with a test table; the working folder as a local git repository; read-only channels to the wiki, the chats, the cloud and LiveKit Cloud | `.claude/hooks/`, `guide/upgrade-notes.md` |
+
+Two things to rename when your project is not this one: the tracker key, organisation and repository names that stand in the files as examples (`README.md`, Start a project), and `kb/voice.md`, the file for the developer's own area, with its headings.
 
 ## How to make a change
 

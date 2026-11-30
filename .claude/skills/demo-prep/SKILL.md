@@ -1,49 +1,52 @@
 ---
 name: demo-prep
 description: >-
-  Prepares the regular demo for the customer as a run sheet: the commands to
-  start, the steps to click through with what to say at each, and the commands to
-  stop. Use the day before or on the day of the demo, or when the developer asks,
-  in any language, to prepare the demo.
-argument-hint: "[YYYY-MM-DD of the demo, default the next demo in the plan]"
+  Prepares the developer's part of the sprint review as a run sheet: what of the
+  developer's tickets was finished in the sprint, what to show for each (a call
+  scenario, a log query, a dashboard, a test run) with one line to say, and what is
+  not done. Use the day before or on the day of the sprint review, or when the
+  developer asks, in any language, to prepare the sprint review or the demo.
+argument-hint: "[YYYY-MM-DD of the review, default the next review in the plan]"
 ---
 
-# /demo-prep
+# /demo-prep: the sprint review
 
-Demo date: `$ARGUMENTS`, or the next date in the `Demo` column of `kb/delivery-plan.md` §Weeks and demos that is not marked held. Files in English; reply in the developer's language (`CLAUDE.md` §Always).
+Review date: `$ARGUMENTS`, or the next date in the `Review` column of `kb/delivery-plan.md` §Sprints that is not marked held. Until the team's review day is known, that is the last day of the sprint. Files in English; reply in the developer's language (`CLAUDE.md` §Always).
 
-The developer runs the demo alone and wants a run sheet to follow: what to type, what to click, one line on what to say. No background, no analysis. The developer asks when more is needed. Follow `.claude/rules/writing-style.md` (§Text the developer reads).
+The developer shows their own tickets in their own words and wants a run sheet to follow: what to do, what to open, one line on what to say. No background, no analysis. The developer asks when more is needed. Follow `.claude/rules/writing-style.md` (§Text the developer reads, §Text for the team).
 
 ## Gather
 
-- `kb/delivery-plan.md`: this week's row ("What the demo shows"), tasks `done` since the previous demo.
-- Final reports of those tasks (`kb/tasks/`): what works, the manual checks, what is not built.
-- `kb/prep/demo.md` from the previous demo, if it exists: reuse the start, sign-in and stop commands that still hold. Check each reused command against `product/CLAUDE.md` §Commands and `local/`; never copy one blindly.
-- `kb/open-questions.md`: `open`, `sent` or `deferred` rows that the demo is a good moment to settle.
+- Jira: run the `jira-intake` skill for the whole board: the sprint (name, dates, goal), my tickets and their Jira status.
+- `kb/delivery-plan.md`: my tasks `done` or `in-review` in this sprint.
+- Final reports of those tasks (`kb/tasks/`): what works, which manual checks were done, what is not built.
+- The pull requests of those tasks: merged or open (`gh pr view`). A merged pull request is not a deployed change: ask the developer which environment runs it; never assume.
+- `kb/voice.md` and `kb/environments.md`: how a change can be shown (which environment runs which voice mode, the log group, the dashboard, how a test call is placed).
+- `kb/prep/review.md` from the previous review, if it exists: reuse the commands that still hold. Check each reused command against `kb/repos/<name>.md` §Commands and `kb/environments.md`; never copy one blindly.
+- `kb/open-questions.md`: `open`, `sent` or `deferred` rows that the review is a good moment to settle, because the people who can answer are in the room.
 
-## Produce `kb/prep/demo.md` (overwrite)
+## Produce `kb/prep/review.md` (overwrite)
 
-Header `# Demo <date>`, then only these parts:
+Header `# Sprint review <date>: <sprint name>`, then only these parts:
 
-1. **Before**: numbered, one command per code block, in order: start the stack, seed data, the check that it is ready. Then the browser setup in one line.
-2. **Show**: numbered steps. Each step is one line: who is signed in, what to open or click, then `Say:` with one short phrase. Anything to paste (test user data, a link) sits in a code block right under its step. Include one step that shows a refusal for anything about access. A step that depends on something not ready is marked `(skip if ...)`.
-3. **Live part** (only if the customer's people try the product themselves during the demo, for example through a tunnel to the local stack): the commands to switch, the link and the message to paste into the meeting chat, the commands to give access. Same shape as part 2.
-4. **After**: the commands to stop whatever was started for the demo (a tunnel, a demo mode) and return the stack to its normal mode.
-5. **If asked**: at most 5 bullets on what is not built yet and when it comes.
-6. **Ask the customer**: at most 3 questions worth settling at the demo, words first, the ID in brackets.
+1. **In one breath**: two or three lines: the sprint goal and what of mine moved it.
+2. **Before**: numbered, one command per code block, in order: what must be ready before the meeting (the developer's `aws sso login`, a deploy to dev by the developer, the browser tabs to open, a test number at hand) and the check that it is ready.
+3. **Show**: per ticket, in the order of the story: `<title> (PROJ-NNN)` and its state (merged and running on dev, merged and not deployed, in review, not finished). Then numbered steps, one line each: what to do or open, then `Say:` with one short phrase. Anything to paste (a log query, a phone number, a test sentence) sits in a code block right under its step. Where the change is something that no longer happens (no second filler, no silence, no language switch), show the evidence before and after (log lines, a metric, a test). A step that depends on something not ready is marked `(skip if ...)`. Where a live call is too risky for the room, name the recorded evidence to show instead.
+4. **Not done**: at most 5 bullets: what is not finished or not deployed, and what it waits for.
+5. **Ask**: at most 3 questions for the people in the room, words first, the ID in brackets.
 
-Nothing else goes into the file. Only on the developer's request: lists of what works and what is next, a week summary for the chat, a comparison with a customer document, a table of decisions needed.
+Nothing else goes into the file. Only on the developer's request: a list of everything merged in the sprint, a summary for the chat, a comparison with the sprint goal line by line.
 
-Target size: one page for parts 2, 5 and 6 together. Commands are exact and copy-paste ready: no placeholders except a person's email.
+Target size: one page for parts 3 to 5 together. Commands are exact and copy-paste ready: no placeholders except a phone number or a person's name.
 
 ## Dry run (only when the developer asks)
 
-Run parts 1 and 2 against the local stack. Fix the run sheet where a step or command is wrong. Report in the reply which steps passed and which changed; do not write results into the file.
+Run what can run locally and read-only: the tests, the log queries, the pages to open. Never place a call, never deploy, never start a worker. Fix the run sheet where a step or command is wrong. Report in the reply which steps passed, which changed and which only the developer can try; do not write results into the file.
 
 ## Reply (the developer's language, short)
 
-The path of the run sheet, what the demo shows in 2 to 3 lines, and anything that can break it, each with what to do. If `/checkup` has not run this week, say so in one line.
+The path of the run sheet, what the review shows in 2 to 3 lines, and anything that can break it, each with what to do. If `/checkup` has not run in this sprint, say so in one line.
 
 ## Never
 
-Promise features that are not done; send anything to the customer; write a Prep section into `kb/meetings/`.
+Present as done what is not merged, or as live what is not deployed; deploy, place a call or start a worker yourself; send anything to anybody; write to Jira; write a Prep section into `kb/meetings/`.

@@ -1,9 +1,9 @@
 # Risks, blockers and tech debt
 
-Purpose: what can stop or hurt the delivery, with owner and next action. `/daily-prep` reads open blockers every day.
-Written by: docs-keeper, `/process-meeting`. Last updated: 2026-11-23.
+Purpose: what can stop or hurt the work, with owner and next action. /daily-prep reads open blockers every day.
+Written by: docs-keeper, /process-meeting. Last updated: 2026-11-30.
 
-Status: `open`, `watching`, `closed`. Close a row only with a reason in "Next action" (for example "closed 2026-11-06: Q-01 answered").
+Status: `open`, `watching`, `closed`. Close a row only with a reason in "Next action".
 Severity: `high`, `medium`, `low`.
 
 ## Blockers (needed this week)

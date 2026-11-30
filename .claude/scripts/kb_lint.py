@@ -7,10 +7,19 @@ Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 Checks:
   - every row of a status table has as many cells as its header;
   - status words are the ones listed in .claude/rules/kb-conventions.md;
-  - every referenced ID is defined in its home file or in kb/archive/;
+  - every referenced ID is defined in its home file or in kb/archive/ (task IDs are Jira keys and
+    are checked only where the plan depends on them);
   - no em dash or en dash (kb/sent-messages.md is verbatim and exempt);
+  - every Confluence citation (CF-<ID>) has a row in kb/sources/confluence-index.md, and the item was
+    read (`Read` is not `no`) unless the citation says `CF-<ID> (excerpt)`; WARN when a cited item
+    changed after it was read;
+  - no citation of a research digest (`digest §N`): a fact cites its real source, in a form of
+    kb/sources/README.md, section How to cite;
+  - a task card carries every header field of kb/tasks/_template.md, its status agrees with its row
+    in the Tasks table, and `Blocked from:` is filled exactly while the card is BLOCKED;
   - root kb files carry the Purpose and Last updated header;
-  - the Tasks table keeps `Depends on` to task IDs and `Needs` to question IDs;
+  - the Tasks table keeps `Depends on` to Jira keys that are tasks or watched tickets of the plan,
+    and `Needs` to question IDs; every task card has a row in the Tasks table;
   - WARN: a cell of open-questions, actions or the plan that grew past 500 characters.
 """
 from __future__ import annotations
@@ -28,14 +37,27 @@ STATUS_TABLES = {
     "risks.md": {"open", "watching", "closed"},
     "discrepancies.md": {"open", "resolved", "noted"},
     "backlog.md": {"open", "planned", "done", "dropped"},
-    "delivery-plan.md": {"todo", "in-progress", "blocked", "done", "dropped"},
-    "requirements.md": {"todo", "in-progress", "blocked", "done", "dropped", ""},
+    "delivery-plan.md": {"todo", "in-progress", "in-review", "blocked", "done", "dropped"},
+    "requirements.md": {"in-force", "proposed", "dropped"},
 }
-# Tables checked for their cell count only. Add project-specific kb files here (a domain or access model).
-CELL_COUNT_ONLY = ["sources/README.md"]
+# Tables checked for their cell count only. Add project-specific kb files here.
+CELL_COUNT_ONLY = [
+    "sources/README.md", "sources/confluence-index.md", "overview.md", "people.md", "glossary.md", "architecture.md",
+    "voice.md", "environments.md", "process.md", "repos/README.md", "repos/orchestrator.md", "repos/voice-gw.md",
+    "repos/backend.md", "repos/infra.md", "repos/team-skills.md",
+]
+# A Confluence item is cited as CF-<content ID>; its row lives in sources/confluence-index.md.
+CONFLUENCE_INDEX = "sources/confluence-index.md"
 LONG_CELL_FILES = {"open-questions.md", "actions.md", "delivery-plan.md"}
 LONG_CELL = 500
-TASK_STATUS = {"DRAFT", "CONFIRMED", "IN-PROGRESS", "READY-FOR-CHECK", "DONE", "BLOCKED"}
+TASK_STATUS = {"DRAFT", "CONFIRMED", "IN-PROGRESS", "READY-FOR-CHECK", "IN-REVIEW", "DONE", "BLOCKED"}
+# Card status -> status of its row in the Tasks table (.claude/rules/kb-conventions.md, section Status words).
+PLAN_STATUS = {
+    "DRAFT": "todo", "CONFIRMED": "todo", "IN-PROGRESS": "in-progress", "READY-FOR-CHECK": "in-progress",
+    "IN-REVIEW": "in-review", "DONE": "done", "BLOCKED": "blocked",
+}
+# A task ID is the key of its Jira ticket. Other PROJ keys in the text are outside references: Jira is their register.
+TASK_KEY = r"PROJ-\d+"
 DASHES = "\u2013\u2014"
 
 # prefix -> (reference pattern, definition pattern, home files relative to kb/)
@@ -46,8 +68,7 @@ IDS = {
     "BL": (r"\bBL-\d+\b", r"^\| (BL-\d+) ", ["backlog.md"]),
     "X": (r"\bX-\d+\b", r"^\| (X-\d+) ", ["discrepancies.md"]),
     "R": (r"\b(?:R|B|TD)-\d{2}\b", r"^\| ((?:R|B|TD)-\d+) ", ["risks.md"]),
-    "T": (r"\bT-\d{3}\b", r"^\| (T-\d{3}) ", ["delivery-plan.md"]),
-    "FR": (r"\b(?:FR|NFR)-\d+\b", r"^\| ((?:FR|NFR)-\d+) ", ["requirements.md"]),
+    "NFR": (r"\bNFR-\d+\b", r"^\| (NFR-\d+) ", ["requirements.md"]),
     "S": (r"\bS-\d{2}\b", r"^\| (S-\d+) ", ["sources/README.md"]),
 }
 
@@ -120,13 +141,95 @@ def check_tables(path: Path, allowed: set[str] | None) -> None:
             for number, row in rows:
                 if len(row) != len(header):
                     continue
-                for title, pattern in (("Depends on", r"T-\d{3}"), ("Needs", r"Q-\d{2,}")):
+                for title, pattern in (("Depends on", TASK_KEY), ("Needs", r"Q-\d{2,}")):
                     cell = row[header.index(title)]
                     if cell and not re.fullmatch(rf"{pattern}(, {pattern})*", cell):
                         errors.append(
                             f"{rel(path)}:{number} row {row[0]}, cell '{title}' must hold only IDs "
                             f"separated by ', ' (prose goes to Notes): '{cell[:50]}'"
                         )
+
+
+def check_plan() -> None:
+    """Tasks and watched tickets of the plan: dependencies point inside the plan, every card has a row."""
+    plan = KB / "delivery-plan.md"
+    if not plan.exists():
+        return
+    tasks: set[str] = set()
+    status: dict[str, str] = {}
+    watched: set[str] = set()
+    depends: list[tuple[int, str, str]] = []
+    for header, rows in tables(plan):
+        if "Depends on" in header and "ID" in header:
+            for number, row in rows:
+                if len(row) != len(header):
+                    continue
+                key = row[header.index("ID")]
+                if not re.fullmatch(TASK_KEY, key):
+                    errors.append(f"{rel(plan)}:{number} task ID '{key[:30]}' is not a Jira key (PROJ-<number>)")
+                    continue
+                tasks.add(key)
+                if "Status" in header:
+                    status[key] = re.match(r"[a-z-]*", row[header.index("Status")]).group(0)
+                for dependency in re.findall(TASK_KEY, row[header.index("Depends on")]):
+                    depends.append((number, key, dependency))
+        elif header and header[0] == "Key":
+            for number, row in rows:
+                if re.fullmatch(TASK_KEY, row[0]):
+                    watched.add(row[0])
+                else:
+                    errors.append(f"{rel(plan)}:{number} watched ticket '{row[0][:30]}' is not a Jira key")
+    for number, key, dependency in depends:
+        if dependency not in tasks | watched:
+            errors.append(
+                f"{rel(plan)}:{number} row {key} depends on {dependency}, which is neither a task "
+                "nor a watched ticket of the plan"
+            )
+    for path in sorted((KB / "tasks").glob("PROJ-*.md")):
+        key = re.match(TASK_KEY, path.name)
+        if key and key.group(0) not in tasks:
+            errors.append(f"{rel(path)}:1 the card has no row in the Tasks table of delivery-plan.md")
+        elif key:
+            check_card(path, status.get(key.group(0), ""))
+
+
+def header_fields(path: Path) -> dict[str, tuple[int, str]]:
+    """The `- Label: value` lines of a card before its first section."""
+    fields: dict[str, tuple[int, str]] = {}
+    for number, line in enumerate(path.read_text().split("\n"), 1):
+        if line.startswith("## "):
+            break
+        match = re.match(r"^- ([A-Z][A-Za-z ]*):(.*)$", line)
+        if match and match.group(1) not in fields:
+            fields[match.group(1)] = (number, match.group(2).strip())
+    return fields
+
+
+def check_card(path: Path, row_status: str) -> None:
+    """A card against the template's header, against its plan row and against itself."""
+    template = KB / "tasks" / "_template.md"
+    fields = header_fields(path)
+    if template.exists():
+        for label in header_fields(template):
+            if label not in fields:
+                errors.append(f"{rel(path)}:1 the card has no header field '{label}:' (kb/tasks/_template.md)")
+    if "Status" not in fields:
+        return
+    number, value = fields["Status"]
+    word = value.split(" ")[0].rstrip(":")
+    expected = PLAN_STATUS.get(word)
+    if expected and row_status and row_status not in (expected, "dropped"):
+        line = f"{rel(path)}:{number} the card is {word}, its row in delivery-plan.md is '{row_status}' (expected '{expected}')"
+        # The row is set to blocked one step before the card: the question needs its ID first.
+        (warnings if row_status == "blocked" else errors).append(line)
+    blocked_from = fields.get("Blocked from", (number, ""))[1]
+    if word == "BLOCKED":
+        if not re.search(r"\bQ-\d{2,}\b", value):
+            errors.append(f"{rel(path)}:{number} a BLOCKED card names its question: 'BLOCKED: Q-NN'")
+        if blocked_from not in TASK_STATUS - {"BLOCKED"}:
+            errors.append(f"{rel(path)}:{number} a BLOCKED card needs 'Blocked from:' with the status it had")
+    elif blocked_from:
+        errors.append(f"{rel(path)}:{number} 'Blocked from:' is filled, the card is not BLOCKED")
 
 
 def check_headers() -> None:
@@ -148,7 +251,7 @@ def check_statuses_in_entries() -> None:
             value = line[len("- Status:"):].strip()
             if value not in ("proposed", "accepted") and not re.fullmatch(r"superseded by D-\d{3}", value):
                 errors.append(f"{rel(decisions)}:{number} decision status '{value}'")
-    for path in sorted((KB / "tasks").glob("T-*.md")):
+    for path in sorted((KB / "tasks").glob("PROJ-*.md")):
         for number, line in enumerate(path.read_text().split("\n")[:20], 1):
             if line.startswith("- Status:"):
                 word = line[len("- Status:"):].strip().split(" ")[0].rstrip(":")
@@ -173,13 +276,69 @@ def check_ids(files: list[Path]) -> None:
             for path in (KB / home, KB / "archive" / Path(home).name):
                 if path.exists():
                     defined |= set(re.findall(definition, path.read_text(), re.M))
-        if not defined:
-            continue
         for path, text in texts.items():
             for number, line in enumerate(text.split("\n"), 1):
                 for found in re.findall(ref, line):
                     if found not in defined:
                         errors.append(f"{rel(path)}:{number} {found} is not defined in {' or '.join(homes)}")
+
+
+def check_confluence_refs(files: list[Path]) -> None:
+    """Every CF-<ID> cited in kb/ has a row in the Confluence index."""
+    index = KB / CONFLUENCE_INDEX
+    if not index.exists():
+        return
+    known: dict[str, tuple[str, str]] = {}  # content ID -> (Modified, Read)
+    for header, rows in tables(index):
+        if "ID" not in header or "Read" not in header:
+            continue
+        for _, row in rows:
+            if len(row) == len(header) and re.fullmatch(r"\d{6,}", row[header.index("ID")]):
+                modified = row[header.index("Modified")] if "Modified" in header else ""
+                known[row[header.index("ID")]] = (modified, row[header.index("Read")])
+    stamp = re.compile(r"(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?")
+    changed: set[str] = set()
+    for path in files:
+        if path == index:
+            continue
+        for number, line in enumerate(path.read_text().split("\n"), 1):
+            for found, tail in re.findall(r"\bCF-(\d+)\b((?: §[^\s,;)]+)?(?: \(excerpt\))?)", line):
+                if found not in known:
+                    errors.append(f"{rel(path)}:{number} CF-{found} has no row in {CONFLUENCE_INDEX}")
+                    continue
+                modified, read = known[found]
+                excerpt = "(excerpt)" in tail
+                if read.strip().lower().startswith("no") and not excerpt:
+                    errors.append(
+                        f"{rel(path)}:{number} CF-{found} is cited and was never read (Read = no in {CONFLUENCE_INDEX}): "
+                        "read the page, or write the citation as 'CF-<ID> (excerpt)'"
+                    )
+                elif excerpt and not read.strip().lower().startswith("no"):
+                    warnings.append(f"{rel(path)}:{number} CF-{found} is marked (excerpt), the index says it was read: drop the mark")
+                was_modified, was_read = stamp.search(modified), stamp.search(read)
+                if was_modified and was_read and found not in changed:
+                    both_timed = was_modified.group(2) and was_read.group(2)
+                    later = (
+                        was_modified.group(0) > was_read.group(0) if both_timed
+                        else was_modified.group(1) > was_read.group(1)
+                    )
+                    if later:
+                        changed.add(found)
+                        warnings.append(
+                            f"{rel(path)}:{number} CF-{found} changed ({modified}) after it was read ({read}): "
+                            "read it again and check the facts that cite it"
+                        )
+
+
+def check_citation_forms(files: list[Path]) -> None:
+    """A research digest in local/ is raw material, never a source."""
+    for path in files:
+        for number, line in enumerate(path.read_text().split("\n"), 1):
+            if re.search(r"\bdigest §", line):
+                errors.append(
+                    f"{rel(path)}:{number} cites a research digest ('digest §'): cite the real source "
+                    "(kb/sources/README.md, section How to cite)"
+                )
 
 
 def main() -> int:
@@ -195,9 +354,12 @@ def main() -> int:
         if (KB / name).exists():
             check_tables(KB / name, None)
     check_headers()
+    check_plan()
     check_statuses_in_entries()
     check_dashes(files)
     check_ids(files)
+    check_confluence_refs(files)
+    check_citation_forms(files)
     for line in errors:
         print("ERROR", line)
     for line in warnings:

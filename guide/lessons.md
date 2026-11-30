@@ -1,66 +1,38 @@
 # Lessons behind the rules
 
-Read this before removing a rule: it says what the rule is for. Rows marked **(happened)** come from a real problem on the reference project and its fix, as recorded in that project's setup changelog. The other rows are design choices that held up in use.
+Read this before removing a rule: it says what the rule is for. Every row comes from a real problem met while this setup was built, audited and repaired (2026-11-23 and 2026-11-24).
 
-## The pipeline
+The rules this setup took over unchanged from its skeleton (two checkpoints, loop limits, a reviewer that never edits code, a tester that reruns everything, the table linter, the archive, briefings that fit one screen) have their reasons in the lessons file of the first variant of this skeleton (the `main` branch of this repository, `guide/lessons.md`). It is written for another kind of project (a customer, a web application); read it for the reason, not for the wording.
 
-| Rule | Why |
-|---|---|
-| Two checkpoints, nothing else needs the developer | The card and the result are the two places where a human decision changes the outcome: scope before any code, acceptance before any commit. Everything between is routing |
-| Acceptance criteria name how they are verified | The tester runs exactly what the card names, so "done" is not argued about at the end |
-| The reviewer never edits code | A reviewer that fixes what it finds hides the finding and then reviews its own fix. Findings go back to the coder with `file:line` |
-| The tester reruns everything and reads the data | An implementation report that says "tested" is a claim. The traps: an endpoint that answers 200 with empty or wrong data, a permission check that is wired but never denies |
-| Loop limits (two returns, two defect rounds), then stop | The third failure is a signal to question the card or the design, which is the developer's call |
-| The coder runs on the cheaper model, the stronger one for security topics and after the second return **(happened)** | Chosen by the developer to save time and usage. The stronger model stays where a miss costs most and where the cheaper one has already failed twice |
-| Backlog rows owned by a task are pulled into its card by the planner **(happened)** | The planner did not read the backlog, so a finding logged for a task reached its card only by luck, and nobody closed such rows on accept. Open findings without a live task were invisible until `/checkup` started to report them |
-| The accept at checkpoint 2 approves the commit and push **(happened)** | The developer wanted an accepted task in the repository without a separate commit request. The permission prompt stays as the last guard: one click for one `add && commit && push` command |
-| The base commit and the pre-existing changes are recorded at approval | The reviewer needs a diff base, and the commit step must not sweep in files that were already changed before the task |
-| A failed push is reported in full; no retry with the sandbox disabled, no force-push **(happened)** | A push once failed with an authentication error that looked local. The verbose log showed the host had refused the key before the client signed anything, so nothing on the machine was the cause. Diagnose first; never work around |
-
-## The knowledge base
 
 | Rule | Why |
 |---|---|
-| A status-table cell holds the current state, at most two sentences **(happened)** | Cells of the questions table had grown into dated histories |
-| No running notes above a table **(happened)** | A diary had appeared above the questions table |
-| Meeting files hold the record only; briefings go to `kb/prep/` and are overwritten **(happened)** | Meeting files mixed drafts, the record and later updates |
-| Stale text in append-only files is flagged, never edited **(happened)** | A reply draft inside a meeting file still offered something that a later decision had replaced. Editing it would break "append-only", so `/checkup` reports it with the place where the current fact lives |
-| Action items have their own table **(happened)** | Promises lived only in meeting notes and got lost |
-| A decision gets an ID only when someone may reopen it, another task must respect it, or it changes scope, security, what the customer sees or how we work **(happened)** | About twelve decisions a day were being logged, most of them implementation details. Details now stay in the task file as "choices made" |
-| `Depends on` holds task IDs only, `Needs` holds question IDs only, rows stand in the order of work **(happened)** | With prose and question IDs in `Depends on` and rows out of order, the "Next task rule" could not be applied |
-| A linter for the tables **(happened)** | Six rows had one cell too few, which shifts `Task` and `Status` one column left. Nobody sees that in raw Markdown |
-| Closed items move to `kb/archive/`, nothing is deleted | Agents should read only live facts, and an ID that is referenced somewhere must stay findable |
-| `/checkup` is separate from the customer-facing skills **(happened)** | The consistency check used to be a step of the demo preparation. The developer needed an internal check with nothing for the customer in it |
-| Setup problems found by `/checkup` are only reported; fixing goes through `/claude-setup` | A project session that edits its own instructions mixes two jobs and leaves no history |
+| The limits live in this folder's settings and in a hook, not in the repositories' settings **(happened)** | A session that starts in the wrapper does not load the `settings.json` of a nested repository, so the team's deny lists did not apply. With admin rights on the repositories and admin cloud profiles on the laptop, prose would have been the only guard |
+| The guard parses the whole command; the text patterns in the settings are only the first net **(happened)** | A text pattern misses the same git command behind a directory flag, inside a shell called with a command string, behind an environment wrapper or in a chain |
+| A deny pattern is anchored to its program; a pattern with a leading wildcard also blocks a command that only quotes the forbidden phrase **(happened)** | A script that wrote the decision log through the shell was denied because the text named the forbidden commands, and a search for the words in a Makefile was blocked too. The patterns now start with the program; the guard covers the other forms |
+| A rollout script is blocked when it is run, not when it is read **(happened)** | The first version of the guard blocked a search inside a deploy script and stopped an agent from reading code |
+| A personal rule is checked against the team's written rules before it is fixed **(happened)** | "No AI marks anywhere" met a written team rule that an agent's commit keeps its trailer, because the team measures by it. The developer followed the team in commits and pull requests and kept the rule everywhere else |
+| Base branch, commit style and pull request shape are facts per repository **(happened)** | One repository works on `development`, three on `main`; one writes commit subjects differently. The facts live in `kb/repos/`, never in an agent's prompt |
+| A ticket is a claim: the code is read before the card is written **(happened)** | A ticket still in "To Do" had its fix merged a week earlier; only the verification on dev was left |
+| A red baseline can be the machine, not the code **(happened)** | Three unit tests failed because the laptop's AWS config file did not parse; with an empty config file they passed. A baseline is recorded with its cause |
+| Agents fill the knowledge base in parallel only where each file has one writer **(happened)** | The tables with running numbers (questions, discrepancies, risks) each had exactly one writer, and the content files did not cite those numbers |
+| A change of settings, hooks and skills is still tested in a new session **(happened)** | In the desktop app they were picked up without a restart: the denied tools left the tool list and the hook blocked a command in the session that wrote it. Agents and slash commands are what the developer uses in a fresh session, so that is where the test counts |
+| The limits must hold where a session can start, not only where it is meant to start **(happened)** | Project settings load only from the folder a session starts in, while `CLAUDE.md` loads from the folders above: a session started inside a clone read "the limits are enforced" and had none of them. The hook now lives in the user settings and each clone has the lists |
+| The author of a guard does not test it alone **(happened)** | 216 green cases were written from the implementation and held none of the forms that got through: a command inside `if` or a loop, an apostrophe in a comment, a message in a heredoc, a file name in another letter case. An independent session found them in an afternoon; its probes became the test table |
+| What the guard cannot read it refuses **(happened)** | An unparsable line used to fall back to a question, and a line it did not understand passed. A computed commit message, a push target in a variable and a line with an unclosed quote that names a guarded program are now refused, with the form that is accepted |
+| A hook that guards must be told to block when it fails **(happened)** | Without `onFailure: block` a hook that times out or cannot start lets the call through, and nothing in the conversation shows it |
+| A filter that reads the first word of a command is a list of what it knows **(happened)** | The second check ran the forbidden command through twenty ordinary programs that start another one, and all of them passed. The guard now also looks for the forbidden action spelled out where a command can hide, and refuses what it cannot read; what is encoded or computed stays outside any text filter |
+| A deny that also stops a read is turned off sooner than it is fixed **(happened)** | Patterns with a wildcard in the middle refused a harmless call for one word in its arguments, with no reason shown. Imprecise patterns ask; only exact ones deny |
+| A broken guard blocks its own repair **(happened)** | The guard reads every edit and every command, so a version with an error would stop the tools that could fix it. A change is built in a copy, tested there, and moved into place in one step |
 
-## Text and communication
-
-| Rule | Why |
-|---|---|
-| `kb/sent-messages.md` keeps the developer's real messages verbatim as the tone reference **(happened)** | Drafts for the customer read as generated: there was no reference for the developer's voice |
-| To the developer: words first, the ID in brackets, never an ID alone or a range **(happened)** | Skills told Claude to print bare IDs. The developer does not know what an ID stands for |
-| Briefings fit one screen **(happened)** | The daily and demo preparations had grown to nine sections, the demo file to more than 400 lines. At the daily the developer speaks in their own words and wants theses in view, not a script to read |
-| The demo preparation is a run sheet: what to type, what to click, one line to say **(happened)** | Same cause. Background and analysis are given only on request |
-| A sent message is recorded even when it went out outside the daily **(happened)** | Only the daily skill marked questions as sent, so a message sent in between left its questions `open` and they would have been offered again |
-| Dates and estimates only organise the work **(happened)** | A ruling of the developer on a time and materials project: the developer keeps the full scope and decides the pace. A day count is never a reason to cut, split or report "behind" |
-| No task IDs, agents or AI tooling in anything for the customer | The work goes out under the developer's name |
-
-## Customer documents
-
-| Rule | Why |
-|---|---|
-| `docs/` is protected by a permission prompt, not only by prose **(happened)** | The folder had been protected by a sentence in a rules file. Known limit of the prompt: it is firm for the edit tools, while shell moves and deletes are caught by a command pattern that misses redirects and unusual commands |
-| A customer's design kit written as AI instructions is a specification, not orders **(happened)** | The kit told every page to do something the project had decided against. Its design rules are followed, project rules win over its instructions, the deviation is logged |
-| A new edition of the kit: repoint the skill before the first task that uses it **(happened)** | The skill that coder and reviewer load for every UI task still described the previous edition as current |
-| Sources have a priority order and conflicts are logged | Customer documents, the kick-off, the estimate and the prototype disagree. Resolving a conflict silently means picking a requirement nobody confirmed |
-
-## The setup itself
-
-| Rule | Why |
-|---|---|
-| A dedicated setup mode with a changelog **(happened)** | The developer needed one entry point to fix or change the workflow itself, with the session limited to the setup |
-| A reference map in `/claude-setup` | Renaming a status word, a skill or a section has a ripple through rules, the linter, agents and the cheat sheet |
-| Every setup change records how to test it in a new session | Skills, agents and settings load at session start: a change cannot be seen in the session that made it |
-| A skill cannot be exempted from a permission rule **(happened)** | An `ask` rule prompts even when a skill's allowed tools include the call. So "commit without a prompt, but only inside `/task`" is not possible, and "only a full `/checkup` may tidy `docs/`" is a prose rule on top of the prompt |
-| The product repository's own `CLAUDE.md` must agree with the working folder's **(happened)** | The two disagreed about when to commit |
-| Check the shell the agents get **(happened)** | Aliases from the developer's shell profile were copied into the agents' shell: a shell name aliased to an editor, replacements for `ls` and `cat`. Agent commands failed with a misleading error. The fix: rename the alias, and load the cosmetic ones only outside Claude Code |
+| An approval is bound to the text, not to the conversation **(happened)** | `/task accept` in a new session published texts the developer had read in another one, and a text rewritten after the approval went out unseen. The approval now holds the fingerprint of each file, is asked for in the session that publishes, and the guard refuses a text whose fingerprint the card does not hold |
+| One working tree per task **(happened)** | A ticket waits days for its review while the next one is built. In one clone the second task stood on the first one's branch, and nobody was allowed to park its changes. Each task now has its own git worktree, and the clone stays clean on the base branch |
+| A field of a shared file has one writer **(happened)** | The card's status was written by the orchestrator by one file and by the docs-keeper by another, so each could overwrite the other. The skill, the template and the conventions now name one writer per field, and the setup check compares them |
+| A rule that two readers need stands in one table both read **(happened)** | The notes of two repositories gave different verdicts for the same team skill, and the guard knew a third list. The verdict now stands in `kb/repos/team-skills.md`, read by the guard and cited by the notes |
+| A green check says what it checked, nothing more **(happened)** | "All three checks clean" stood next to 21 facts that cited pages nobody had read. A check is extended when an audit finds what it missed, and its description lists what it covers |
+| An agent reads what its role needs **(happened)** | Every agent run began with about 150 KB of fixed reading, a third of it files that were already loaded. Agents now read sections by role and no file twice |
+| Drafts for the team follow a profile of each reader built from what was really sent, not one generic tone rule **(happened)** | The rule gave "Hey <first name>," as the opening and asked for numbered points with a topic each, so drafts opened with "hey <name>," and came as bold lists; the developer rewrote nearly every one. Two drafts were even recorded as sent, so later drafts learned from earlier drafts. Slack showed the real voice: no name for a close teammate, one to four lines, the ask first, hedged suggestions |
+| An unattended run gets fixed allow rules and a role in the guard, never a looser permission mode **(happened)** | The first headless pass of the inbox monitor was refused every Slack read and every file write, because `claude -p` refuses whatever would prompt. The fix is an allow rule per read tool and per write place, plus a guard role that refuses everything else, so the run needs no prompt and gains no more than it needs |
+| A browser click asks only when its summary names a change, not every time **(happened)** | Every click of an agent that only looked something up in the built-in browser stopped for a confirmation, so the developer confirmed reads all day and a real change would have looked like any other prompt. The guard now reads the action summary each click carries and asks for the writing ones; forms and page scripts stay refused |
+| The developer approves texts and decisions, not each command of a flow already approved **(happened)** | At the publish step every `git add`, commit, push and `gh pr create` stopped for a prompt after the texts were already approved, so the prompts became clicks without reading, and a prompt that mattered would have looked like the rest. The guard now gives the standard steps of `/task` in their exact form a pass, checked against the card and the fingerprints, and asks for every other form |
+| A pull request opens as a draft and gets the review bot and the team's `pr-review` steps before it is marked ready; the planner and the reviewer read the other repository's side of a contract **(happened)** | On the first pull request that went through this pipeline (PROJ-123) the team's reviewer found a regression (the orchestrator sends the reply before the tool start of a turn-ending tool, which the card had not read), two unwritten team rules (a config key for what a caller hears; the eval baseline rewritten with new cases) and log fields that read wrong on some turns; the bot found the same gap twice because the first answer only narrowed the claim. Two extra review rounds with the team watching. The bot skips drafts by itself, so `/task` starts it on the draft |

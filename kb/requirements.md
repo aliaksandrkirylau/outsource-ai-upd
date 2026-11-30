@@ -1,18 +1,10 @@
-# Requirements
+# Standing constraints
 
-Purpose: every requirement with its source and priority. Planner builds acceptance criteria from here; nothing is a requirement unless it has a source.
-Written by: docs-keeper, `/process-meeting`. Last updated: 2026-11-23.
+Purpose: the rules every task must respect whatever its ticket says: the team's gates, the privacy and safety rules of the product, measured targets. What one ticket must deliver is in Jira and in its card; this file holds only what is true across tickets. Nothing is a constraint unless it has a source.
+Written by: docs-keeper, `/process-meeting`. Last updated: 2026-11-30.
 
-Priority: `core` must ship in this phase; `stretch` is taken in the listed order when time allows (`kb/backlog.md` order); `out` is not built in this phase. A requirement without a source is not allowed: unclear items go to `kb/open-questions.md`.
-Status: `todo`, `in-progress`, `blocked`, `done`, `dropped`. Rows with priority `out` have no status. Tasks reference requirements by ID.
-Notes `operational` or `process`: the requirement is met by how we work, not by a build task (the coverage check of `/checkup` skips these rows).
+Status: `in-force`, `proposed` (stated in a source that is itself a proposal or a draft), `dropped`.
+The planner cites the rows that apply to a card under `Requirements:`; the reviewer checks them. The rules of a repository in full are in its own `CLAUDE.md` or `AGENTS.md`; a row here is a pointer to the ones a task most often meets, not a copy.
 
-## Functional
-
-| ID | Requirement | Source | Priority | Status | Notes |
-|---|---|---|---|---|---|
-
-## Non-functional
-
-| ID | Requirement | Source | Priority | Status | Notes |
+| ID | Constraint | Applies to | Source | Status | Notes |
 |---|---|---|---|---|---|

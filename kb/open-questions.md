@@ -1,12 +1,12 @@
-# Open questions to the customer
+# Open questions to the team
 
-Purpose: everything we need from the customer, with status, so nothing is asked twice or forgotten.
-Written by: `/process-meeting` (answers, sent confirmations), `/daily-prep` (marks questions as sent), docs-keeper (new questions from tasks). Last updated: 2026-11-23.
+Purpose: everything we need from a person in the team or around it, with status, so nothing is asked twice or forgotten.
+Written by: /process-meeting (answers, sent confirmations), /daily-prep (marks questions as sent), docs-keeper (new questions from tasks). Last updated: 2026-11-30.
 
-Status: `open` (not sent yet), `sent` (asked, waiting), `deferred` (asked; the customer cannot answer yet: ask again on `Send on`), `answered` (answer recorded and applied to every affected file), `closed` (settled without the customer's answer: who and why is in `Answer`).
-Priority: `P0` blocks work this week; `P1` affects design or scope, needed within about a week; `P2` can wait, work goes on with a documented assumption.
-`Send on`: always a date (YYYY-MM-DD), the planned day to ask or to ask again; `/daily-prep` picks up `open` and `deferred` rows whose date is today or earlier.
-Cells hold the current state in at most two sentences plus the source. The history of a question lives in `kb/meetings/`; what was sent, word for word, in `kb/sent-messages.md`. No notes above the table.
+Status: `open` (not asked yet), `sent` (asked, waiting), `deferred` (asked; cannot be answered yet: ask again on `Send on`), `answered` (answer recorded and applied to every affected file), `closed` (settled without an answer: who and why is in `Answer`).
+Priority: `P0` blocks a ticket of the current sprint; `P1` affects the design or the order of work, needed within about a week; `P2` can wait, work goes on with a documented assumption.
+`To`: one person by name, or `team` when the owner is not known. `Send on`: always a date (YYYY-MM-DD); `/daily-prep` picks up `open` and `deferred` rows whose date is today or earlier.
+Cells hold the current state in at most two sentences plus the source. What was sent, word for word, lives in kb/sent-messages.md. No notes above the table.
 
 ## Questions
 

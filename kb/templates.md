@@ -10,26 +10,33 @@ Labels are grepped: keep them character-exact. The task card has its own templat
 ```
 # YYYY-MM-DD
 
-- Hours: <the working-day value in CLAUDE.md §Project, or 0>
+- Hours: <the day's total: the working-day value in CLAUDE.md §Project, the developer's number, or 0>
 - Day: <weekday>, working day | day off
 
-## For the customer
+## By ticket
 
-- <one plain sentence per piece of work: what users can now do, what was prepared, which meeting took place>
+| Ticket | Hours | What was done |
+|---|---|---|
+| PROJ-NNN | <hours, with `proposed` after the number until the developer confirmed it> | <a few words> |
+| no ticket | | <meetings, reviews for others, onboarding> |
+
+## Summary
+
+- <one plain sentence per piece of work, for a teammate: what moved, what was found, what is blocked and on whom>
 
 ## Refs
 
-Refs: <task IDs, meeting files, decision IDs: for agents only>
+Refs: <task files, meeting files, pull requests: for agents only>
 ```
 
 ## Meeting record: `kb/meetings/YYYY-MM-DD-<type>.md`
 
-`<type>`: `daily`, `demo`, `kickoff`, `answers` (customer answers on a day without a meeting file), or a short word for another call.
+`<type>`: `daily`, `refinement`, `review`, `retro`, `answers` (answers from teammates on a day without a meeting file), or a short word for another call.
 
 ```
-# YYYY-MM-DD: <Daily | Demo | title>
+# YYYY-MM-DD: <Daily | Sprint review | title>
 
-- Type: <daily | demo | answers | ...>
+- Type: <daily | refinement | review | retro | answers | ...>
 - Time: <start, time zone, length>
 - Attendees: <names>
 
@@ -46,7 +53,7 @@ Processed: YYYY-MM-DD. Inputs: <the transcript or notes, copied as received to d
 | Q | Answer | Source |
 |---|---|---|
 
-### Customer decisions
+### Team decisions
 
 ### New facts
 
@@ -69,7 +76,7 @@ Something learned later the same day goes under a new dated sub-heading of the s
 
 - Source ID: S-NN
 - Original: `docs/<path as received>`
-- Kind: <customer document | our estimate | prototype | ...>, <format>, <version and date>
+- Kind: <team document | export | meeting material | ...>, <format>, <version and date>
 - Authoritative for: <which facts this source decides>
 - Extracted: YYYY-MM-DD with `.claude/skills/process-meeting/scripts/extract.py`. Generated text: if it conflicts with the original, the original wins.
 
