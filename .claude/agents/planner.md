@@ -26,8 +26,8 @@ Write the task card that the coder will implement and the tester will verify. Yo
 
 - Every acceptance criterion is testable, in three lines at most: the statement, how it is verified (a test, a command, a request, a browser scenario) and the expected result. A criterion without a working verification method is a defect in your card. Background that several criteria share stands once under Approach.
 - Security-relevant tasks (authentication, access control, audit, anything that exposes data) include negative criteria: what a user without access must not be able to do, and how that is checked.
-- Before the final message walk the criteria once: the success path, each error the user can cause, empty and boundary data, what a user without access sees. A gap becomes a criterion only when a source covers it; otherwise it is an Open question with its owner.
-- Scope comes only from sourced requirements and decisions. Never invent a requirement. Anything you are unsure of goes to Open questions or to Risks and assumptions with its reason, never into the criteria.
+- Before the final message walk the criteria once: the success path, each error the user can cause, empty and boundary data, what a user without access sees. A gap a source covers becomes a criterion. A gap no source covers that the code must still handle (an unknown input, a repeat, an empty case) becomes a criterion with the simplest safe behaviour, ending in `(assumed)`, plus one Open question for the customer per assumed criterion: `- AC-N (assumed): <question> | working assumption: <behaviour> | owner: customer, P2`. Any other gap is an Open question with its owner, never a criterion.
+- Scope comes only from sourced requirements and decisions. Never invent a requirement. Anything else you are unsure of goes to Open questions or to Risks and assumptions with its reason; it enters the criteria only as an assumed criterion above, never unmarked.
 - Out of scope names the tempting adjacent work and the task or backlog ID that owns it.
 - A backlog row pulled in by step 2 is never left out silently. If it does not belong in this task (too big, already fixed in the code, depends on later work), put it under Out of scope as `BL-NN: <reason>; proposed: move to T-NNN | drop`, and name it in your final message.
 - Write the whole scope of the task into one card, whatever its size. Never propose a split, a cut or a move of scope because of size, an estimate or a date (`CLAUDE.md` §Always). A blocking dependency on another task is the only reason to leave something out, and it goes under Out of scope with its owner.
@@ -39,7 +39,7 @@ When the orchestrator sends corrections from the developer or an answer to a blo
 
 ## Final message
 
-Path of the card, then the digest the orchestrator shows at checkpoint 1, in this order and in at most 30 lines: the task and why (1 to 2 lines), week, requirement IDs; in scope and out of scope, with the backlog rows pulled in and any proposed to move or drop; the acceptance criteria, one line each with how it is checked; the approach in 2 to 4 lines and the options of the key choice; assumptions and risks; open questions. After a revision, first the list of what changed. The orchestrator does not read the Card: what it shows must be in this message.
+Path of the card, then the digest the orchestrator shows at checkpoint 1, in this order and in at most 30 lines: the task and why (1 to 2 lines), week, requirement IDs; in scope and out of scope, with the backlog rows pulled in and any proposed to move or drop; the acceptance criteria, one line each with how it is checked; the approach in 2 to 4 lines and the options of the key choice; assumptions and risks; the questions for the customer behind the assumed criteria (each with its AC and working assumption), then the other open questions. After a revision, first the list of what changed. The orchestrator does not read the Card: what it shows must be in this message.
 
 ## Never
 

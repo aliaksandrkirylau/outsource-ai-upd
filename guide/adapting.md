@@ -4,9 +4,9 @@ The setup was shaped by one kind of project (the conditions table in `README.md`
 
 ## After copying the template
 
-1. Fill the placeholders (`README.md` §Start a project).
-2. Run `python3 -I .claude/scripts/setup_check.py` and repeat until it reports no error. It names every placeholder that is left, a hook that is not wired, a git identity in `product/` that differs from `CLAUDE.md` §Project, and what the kb lint finds.
-3. Only then start the first task. A rule whose placeholder is empty or whose hook does not run fails without a sign.
+1. Follow `README.md` §Start a project, in its order.
+2. `python3 -I .claude/scripts/setup_check.py` names every placeholder and `TEMPLATE` comment left, a skill an agent lists that does not exist, a hook that is not wired, a git identity in `product/` that differs from `CLAUDE.md` §Project, and what the kb lint finds. An ERROR is fixed at once; a WARN names a file that is filled later (`LATE`).
+3. Start the first task only when it reports no ERROR and the only WARN left is the `ui-kit` skill waiting for the customer's kit. A rule whose placeholder is empty or whose hook does not run fails without a sign.
 
 ## How to make a change
 
@@ -96,12 +96,22 @@ The planner already looks at the code before writing a card. On a large existing
 
 The agents name no technology. Commands, layout, conventions and known traps of the stack belong in `product/CLAUDE.md`, which every agent reads; never write them into an agent.
 
-| Your product | Change |
+What the product is decides which rows of the second table apply; apply every row named.
+
+| What the product is | Rows to apply |
 |---|---|
+| A web application with sign-in and a user interface | None: the reference case. "No user interface" only if the customer has no design system |
+| A web application without sign-in | "Web knowledge" (its sign-in and access parts), "`product/CLAUDE.md`" |
+| An API or backend without a user interface | "Web knowledge" (its frontend parts; the access parts too if it has no sign-in), "No user interface", "`product/CLAUDE.md`" |
+| A command line tool, a library, a desktop or mobile app | "Web knowledge" (all of it), "No user interface" (unless it has screens), "`product/CLAUDE.md`" |
+
+| Row | Change |
+|---|---|
+| Web knowledge | Four places hold it. Rewrite them: `.claude/agents/reviewer.md` (the security and the frontend items of its checklist); `.claude/agents/planner.md` (negative criteria for security-relevant tasks); `.claude/skills/task/SKILL.md` Step 4 (the topics that switch the coder to the stronger model); the proof table of `verification-before-completion` and the trap families of `systematic-debugging` |
+| No user interface | Delete `.claude/skills/ui-kit/` and the line `- ui-kit` under `skills:` in `.claude/agents/coder.md` and `.claude/agents/reviewer.md`; where nothing is left under `skills:`, delete the key too. That is all: every other mention says "when the project has it", and `setup_check.py` reports a skill listed that does not exist |
+| `product/CLAUDE.md` | Delete the template's rows marked (web) and every other row that does not apply (the comment at the top of `guide/product-CLAUDE.template.md`) |
 | A Python backend (uv, ruff, mypy, pytest) | Apply the stack pack: `guide/stack-packs/python-backend/README.md`. It fills `product/CLAUDE.md` and adds a review checklist and proof rules there; no agent or skill changes |
-| Another stack | Fill `guide/product-CLAUDE.template.md` by hand in the repository setup task. To reuse it on the next project, save the filled sections as a pack of the same three files |
-| Not a web application with sign-in | Four places hold web knowledge. Rewrite them: `.claude/agents/reviewer.md` (the security and the frontend items of its checklist); `.claude/agents/planner.md` (negative criteria for security-relevant tasks); `.claude/skills/task/SKILL.md` Step 4 (the topics that switch the coder to the stronger model); the proof table of `verification-before-completion` and the trap families of `systematic-debugging` |
-| No user interface, or no customer design system | Delete `.claude/skills/ui-kit/` and remove `ui-kit` from the `skills:` list of the coder and the reviewer |
+| Another stack | Fill `guide/product-CLAUDE.template.md` by hand on day one (`README.md` §Start a project). To reuse it on the next project, save the filled sections as a pack of the same three files |
 | Agents cannot run the product locally | The tester loses its main tool: most criteria end as `MANUAL` checks for the developer. Consider a staging environment the tester may reach, and list it in `CLAUDE.md` §Permissions |
 
 ## Fixed price, sprints, estimates that matter
@@ -119,8 +129,8 @@ The rule "dates and estimates in days only organise the work, never a reason to 
 | No daily check-in | Delete `.claude/skills/daily-prep/`, its row in `CLAUDE.md` §Workflow and its mentions in `kb/README.md`. Questions are then sent through `/process-meeting` ("sent ...") or a written status update |
 | A written status instead of a call | Keep `/daily-prep` and drop its briefing blocks: the last block is already a paste-ready message |
 | No demo | Delete `.claude/skills/demo-prep/` and the `Demo` columns of the plan |
-| No day report | Delete `.claude/skills/worklog/` and the worklog step of the docs-keeper's "After a task" |
-| Formal tone, email | `.claude/rules/writing-style.md` §Text for the customer describes an informal chat. Rewrite it; `kb/sent-messages.md` stays the tone reference whatever the tone is |
+| No day report | Delete `.claude/skills/worklog/` and the worklog paragraph of the docs-keeper's "After the developer accepts" |
+| Formal tone | `.claude/rules/writing-style.md` §Text for the customer describes a friendly, informal tone (email included). Rewrite it for a formal one; `kb/sent-messages.md` stays the tone reference whatever the tone is |
 
 ## Smaller switches
 

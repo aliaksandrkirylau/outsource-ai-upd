@@ -37,7 +37,7 @@ Applies to every chat reply, every question to the developer (AskUserQuestion in
 
 ## Text for the customer
 
-A draft must read as if the developer typed it. The tone is the one `kb/sent-messages.md` shows; until it has entries, assume friendly and informal.
+A draft must read as if the developer typed it. The tone is the one `kb/sent-messages.md` shows; until it has entries (an empty file is normal on day one), assume friendly and informal.
 
 - Before drafting any message, read `kb/sent-messages.md`: the developer's real sent messages are the reference for tone, length and structure. Match them.
 - Open the way the developer does (for example "Hey Sam!" or "Hi @channel,"). No "I hope this finds you well", no closing formula.
@@ -49,3 +49,4 @@ A draft must read as if the developer typed it. The tone is the one `kb/sent-mes
 - Non-technical when the reader is business (worklog, status, demo summary): say what the user can now do, not which library was used.
 - Never mention task IDs, agents, Claude, AI tooling or internal file names.
 - Claude drafts; the developer sends. Claude never posts to a chat, a tracker or email.
+- Channel email (`CLAUDE.md` §Project): the same rules; a draft is one email with a short subject line, opens with the addressee's name and ends with the developer's first name, unless the sent emails show another habit.

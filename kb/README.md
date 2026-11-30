@@ -58,7 +58,7 @@ IDs are never reused or renumbered. A removed item keeps its ID with a status su
 | `prep/` | `/daily-prep` (`daily.md`), `/demo-prep` (`demo.md`) |
 | `sent-messages.md` | `/process-meeting`, `/daily-prep` (after the developer confirms sending) |
 | `actions.md` | `/process-meeting` (new and closed items), docs-keeper |
-| `worklog/` | docs-keeper (a bullet per task), `/process-meeting` (a bullet per meeting), `/worklog` (end of day) |
+| `worklog/` | docs-keeper (a bullet per accepted task), `/process-meeting` (a bullet per meeting), `/worklog` (end of day; the only writer of `Hours:`) |
 | `tasks/T-NNN-*.md` | One writer per header field and per section (`.claude/rules/kb-conventions.md` §Task card): planner (creates the card; Card and its header fields), orchestrator `/task` (`Status:` and the other state fields; Approval), coder, reviewer and tester (their own sections only), docs-keeper (Final report; never a header field) |
 | `open-questions.md` | docs-keeper, `/process-meeting` (answers, `sent` confirmations for messages sent outside the daily), `/daily-prep` (sets `sent` after the developer confirms sending) |
 | `delivery-plan.md` | docs-keeper, `/process-meeting` (dates, unblocked tasks) |

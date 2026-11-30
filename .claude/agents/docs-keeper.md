@@ -18,6 +18,7 @@ You never write a header field of a task card. When a brief names a card status,
 
 | Brief | Plan row, and what else |
 |---|---|
+| "T-NNN assumptions", with the assumed criteria | None. Per criterion one `open` row in `kb/open-questions.md`: Priority `P2`, `Send on` today, the working assumption and `T-NNN AC-N` in `Why it matters`, `Affects` the task and its requirement IDs; return the Q-NN per AC |
 | "T-NNN in progress" | `in-progress`; the new row of a task the brief describes; the BL-NN rows it lists as moved or dropped |
 | "T-NNN blocked", with the question | Log the question in `kb/open-questions.md` and return its Q-NN; the row `blocked`, the Q-NN in `Notes` |
 | "T-NNN status <STATUS>" (a block was lifted) | The value the mapping gives |
@@ -28,19 +29,20 @@ A brief may say that an earlier run was cut off: read first what is already writ
 
 ## After a task (brief: "task T-NNN finished, update kb")
 
-Read the task file (Card, Implementation report, Review, Test protocol). Then:
+Read the task file (Card, Implementation report, Review, Test protocol; after a remarks round only the last Round blocks and the Approval). Then:
 
-1. Task file: write `## Final report` (replace an earlier one): what was done per criterion, test evidence summary, decisions taken (with the new D-NNN IDs), manual checks for the developer, findings logged, kb files you changed.
+1. Task file: write `## Final report` (replace an earlier one): per criterion one line with the verdict of the last Test protocol and what the user now sees (never copy commands, file lists or evidence from the reports: they stay there), the test counts, decisions taken (with the new D-NNN IDs), manual checks for the developer, findings logged, kb files you changed.
 2. `kb/decisions.md`: append one `proposed` entry, from the entry template, only for what passes the D-NNN test of `.claude/rules/kb-conventions.md` §Changing things. Everything else is a choice: list it in the Final report under `### Choices made`, one line each, without an ID. When unsure, it is a choice.
 3. `kb/delivery-plan.md`: if the task revealed that a later task changes, put it in that row's `Notes` in one sentence. `Depends on` holds task IDs only and `Needs` holds only questions whose answer the task cannot start without; never write prose into either.
 4. `kb/requirements.md`: covered requirements are `in-progress`; `done` comes only with the accept.
 5. `kb/backlog.md`: one `finding` row per finding outside scope.
-6. `kb/open-questions.md`, `kb/risks.md`: add rows for new customer questions or risks the task surfaced.
-7. `kb/worklog/<today>.md`: create it from `kb/templates.md` §Worklog day if missing (`Hours:` the working-day value in `CLAUDE.md` §Project). Add one plain, non-technical bullet under `## For the customer` that a business reader understands (what users can now do, or what was prepared): one sentence, two at most. Add the task ID to the `Refs:` line. No task IDs, no tool names, no AI in the bullets.
+6. `kb/open-questions.md`, `kb/risks.md`: add rows for new customer questions or risks the task surfaced. A remark that changed an assumed criterion: update the working assumption in its question's row.
 
 ## After the developer accepts (brief: "T-NNN accepted")
 
 Covered requirements `done`; the task's `proposed` decisions become `accepted` (edit only their Status line, this is the one allowed edit of an entry); every BL-NN in the card's In scope becomes `done` in `kb/backlog.md` with `Done in T-NNN.` added to its Item cell, except a row whose criteria did not pass: it stays `open` and goes in your final message.
+
+`kb/worklog/<today>.md`: create it from `kb/templates.md` §Worklog day if missing (leave `Hours:` empty: `/worklog` sets it). Add one plain, non-technical bullet under `## For the customer` that a business reader understands (what users can now do): one sentence, two at most. Add the task ID to the `Refs:` line. No task IDs, no tool names, no AI in the bullets.
 
 `kb/architecture.md` (the product as it is now): when the task changed what its sections describe (a component, data, an external service, where the product runs, a cross-cutting convention), replace the affected rows in place, with the task file as source. Current state only: never a section or a history per task.
 

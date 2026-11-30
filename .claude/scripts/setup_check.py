@@ -6,7 +6,9 @@ Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 It only reports: it changes nothing and reads nothing outside this folder (never ~/.claude/).
 
 Checks:
-  - `{{PLACEHOLDER}}` tokens left in CLAUDE.md, kb/ and .claude/ (left out on purpose: see KEEP and LATE);
+  - `{{PLACEHOLDER}}` tokens and `<!-- TEMPLATE` comments left in CLAUDE.md, kb/, .claude/ and product/CLAUDE.md
+    (left out on purpose: KEEP; filled later, reported as a warning: LATE);
+  - every skill an agent lists under `skills:` exists in .claude/skills/, and no `skills:` key is empty;
   - .claude/settings.json parses, every permission rule has the form Tool or Tool(content), bypass mode is
     disabled, attribution is off, and no settings file of this folder switches the hooks off;
   - the commit check is wired, every hook file the settings name exists, and python3 runs the commit
@@ -25,11 +27,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CLAUDE = ROOT / ".claude"
 PLACEHOLDER = re.compile(r"\{\{[A-Z][A-Z0-9_]*\}\}")
-# Placeholders are looked for in CLAUDE.md, kb/ and .claude/ only. Never scanned: guide/ (the manual, the
-# template of the product's CLAUDE.md and the stack packs keep their placeholders), README.md, docs/,
-# outbox/, local/, product/.
+# Placeholders are looked for in CLAUDE.md, kb/, .claude/ and product/CLAUDE.md only. Never scanned: guide/ (the
+# manual, the template of the product's CLAUDE.md and the stack packs keep their placeholders), README.md, docs/,
+# outbox/, local/, the rest of product/.
 KEEP = (".claude/scripts/setup_check.py", ".claude/CHANGELOG.md")  # they name placeholders, they hold none
-LATE = {".claude/skills/ui-kit/SKILL.md": "fill it when the customer's design system arrives, or delete the skill"}
+LATE = {
+    ".claude/skills/ui-kit/SKILL.md": "fill it when the customer's design system arrives, or delete the skill",
+    "kb/overview.md": "filled from the customer's documents (/process-meeting); an unknown value is `unknown (Q-NN)`",
+    "kb/delivery-plan.md": "filled when the plan is built, before the first /task",
+}
+TEMPLATE_COMMENT = re.compile(r"<!--\s*TEMPLATE\b")
 NOTATION = {"{{PLACEHOLDER}}", "{{UPPER_SNAKE}}", "{{LIKE_THIS}}"}
 TEXT = {".md", ".json", ".py", ".sh", ".txt", ".yml", ".yaml"}
 SAMPLES = (  # (command, expected decision of the commit check; "" is no output)
@@ -47,25 +54,47 @@ def rel(path: Path) -> str:
 
 
 def check_placeholders() -> None:
-    files = [ROOT / "CLAUDE.md"] + sorted((ROOT / "kb").rglob("*.md"))
+    files = [ROOT / "CLAUDE.md", ROOT / "product" / "CLAUDE.md"] + sorted((ROOT / "kb").rglob("*.md"))
     files += sorted(p for p in CLAUDE.rglob("*") if p.suffix in TEXT and "__pycache__" not in p.parts)
     left = 0
     for path in files:
         if not path.is_file() or rel(path) in KEEP:
             continue
         found: dict[str, int] = {}
+        comment = 0
         for number, line in enumerate(path.read_text(errors="replace").split("\n"), 1):
             for token in PLACEHOLDER.findall(line):
                 if token not in NOTATION:
                     found.setdefault(token, number)
+            if not comment and TEMPLATE_COMMENT.search(line):
+                comment = number
+        note = LATE.get(rel(path))
+        report = warnings if note else errors
+        tail = f". Not urgent: {note}" if note else ""
         if found:
             left += 1
             listing = ", ".join(f"{token} (line {number})" for token, number in found.items())
-            note = LATE.get(rel(path))
-            (warnings if note else errors).append(
-                f"{rel(path)}: {len(found)} placeholders left: {listing}" + (f". Not urgent: {note}" if note else ""))
+            report.append(f"{rel(path)}: {len(found)} placeholders left: {listing}{tail}")
+        if comment:
+            left += 1
+            report.append(f"{rel(path)}: the TEMPLATE comment at line {comment} is still there: delete it once the file is filled{tail}")
     if not left:
-        passed.append("no placeholder left in CLAUDE.md, kb/ and .claude/")
+        passed.append("no placeholder and no TEMPLATE comment left in CLAUDE.md, kb/, .claude/ and product/CLAUDE.md")
+
+
+def check_agent_skills() -> None:
+    before = len(errors)
+    for path in sorted((CLAUDE / "agents").glob("*.md")):
+        head = path.read_text().split("---")[1] if path.read_text().startswith("---") else ""
+        block = re.search(r"^skills:[ \t]*\n((?:[ \t]+-[^\n]*\n?)*)", head, re.M)
+        if re.search(r"^skills:", head, re.M) and not (block and block.group(1).strip()):
+            errors.append(f"{rel(path)}: the `skills:` key is empty: remove the key")
+            continue
+        for name in re.findall(r"^[ \t]+-[ \t]*(\S+)", block.group(1) if block else "", re.M):
+            if not (CLAUDE / "skills" / name / "SKILL.md").is_file():
+                errors.append(f"{rel(path)}: `skills:` lists {name}, and .claude/skills/{name}/SKILL.md does not exist")
+    if len(errors) == before:
+        passed.append("every skill the agents list exists")
 
 
 def check_settings() -> list[Path]:
@@ -167,6 +196,7 @@ def check_kb_lint() -> None:
 
 def main() -> int:
     check_placeholders()
+    check_agent_skills()
     check_hooks(check_settings())
     check_identity()
     check_kb_lint()

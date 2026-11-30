@@ -17,7 +17,7 @@ This order decides what the product should do. For what it does today the code i
 
 ## Index
 
-`Date`: the date or version of the document itself. `Read on`: the day its extract was made or last refreshed. An original in `docs/` that is newer than `Read on` is stale here: run `/process-meeting` on it again.
+`Date`: the date or version the document itself states; if it states none, `undated, received YYYY-MM-DD`. `Read on`: the day its extract was made or last refreshed (for a text original, the day it was read). `Extract`: the path of the extract in `kb/sources/`; for a Markdown or plain text original, `none (text original)`: agents read the file in `docs/`. An original in `docs/` that is newer than `Read on` is stale here: run `/process-meeting` on it again.
 
 | ID | Source | Kind | Date | Read on | Extract | Authoritative for |
 |---|---|---|---|---|---|---|

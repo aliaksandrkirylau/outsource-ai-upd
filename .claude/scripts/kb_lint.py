@@ -10,7 +10,10 @@ Checks:
   - every referenced ID is defined in its home file or in kb/archive/ (a task ID also by its card file);
   - no em dash or en dash (kb/sent-messages.md is verbatim and exempt);
   - root kb files carry the Purpose and Last updated header;
-  - the Tasks table keeps `Depends on` to task IDs and `Needs` to question IDs;
+  - the Tasks table keeps `Depends on` to task IDs, `Needs` to question IDs, `Requirements` to FR and NFR IDs
+    and `Week` to `Week <n>`;
+  - a task card criterion marked `(assumed)` has its `- AC-N (assumed):` question under Open questions and,
+    from CONFIRMED on, its Q-NN in the `- Assumptions logged:` line of Approval;
   - WARN: a cell of open-questions, actions or the plan that grew past 500 characters.
 """
 from __future__ import annotations
@@ -120,12 +123,16 @@ def check_tables(path: Path, allowed: set[str] | None) -> None:
             for number, row in rows:
                 if len(row) != len(header):
                     continue
-                for title, pattern in (("Depends on", r"T-\d{3}"), ("Needs", r"Q-\d{2,}")):
+                for title, pattern in (("Depends on", r"T-\d{3}"), ("Needs", r"Q-\d{2,}"),
+                                       ("Requirements", r"(?:FR|NFR)-\d+"), ("Week", r"Week \d+")):
+                    if title not in header:
+                        continue
                     cell = row[header.index(title)]
                     if cell and not re.fullmatch(rf"{pattern}(, {pattern})*", cell):
+                        shape = "`Week <n>`" if title == "Week" else "IDs separated by ', '"
                         errors.append(
-                            f"{rel(path)}:{number} row {row[0]}, cell '{title}' must hold only IDs "
-                            f"separated by ', ' (prose goes to Notes): '{cell[:50]}'"
+                            f"{rel(path)}:{number} row {row[0]}, cell '{title}' must hold only {shape} "
+                            f"(prose goes to Notes): '{cell[:50]}'"
                         )
 
 
@@ -154,6 +161,33 @@ def check_statuses_in_entries() -> None:
                 word = line[len("- Status:"):].strip().split(" ")[0].rstrip(":")
                 if word not in TASK_STATUS:
                     errors.append(f"{rel(path)}:{number} task status '{word}'")
+
+
+def section(text: str, heading: str) -> str:
+    """The text under a Markdown heading (any level) up to the next heading of the same or a higher level."""
+    match = re.search(rf"^(#+) {re.escape(heading)}\s*$", text, re.M)
+    if not match:
+        return ""
+    rest = text[match.end():]
+    end = re.search(rf"^#{{1,{len(match.group(1))}}} ", rest, re.M)
+    return rest[:end.start()] if end else rest
+
+
+def check_assumptions() -> None:
+    for path in sorted((KB / "tasks").glob("T-*.md")):
+        text = path.read_text()
+        assumed = re.findall(r"^- \[[ x]\] (AC-\d+):[^\n]*\(assumed\)", section(text, "Acceptance criteria"), re.M)
+        if not assumed:
+            continue
+        questions = section(text, "Open questions")
+        status = re.search(r"^- Status: ([A-Z-]+)", text, re.M)
+        logged = re.search(r"^- Assumptions logged:(.*)$", section(text, "Approval"), re.M)
+        for ac in assumed:
+            if not re.search(rf"^- {ac} \(assumed\):", questions, re.M):
+                errors.append(f"{rel(path)}: {ac} is marked (assumed), and no `- {ac} (assumed): ...` stands under Open questions")
+            if status and status.group(1) in ("CONFIRMED", "IN-PROGRESS", "READY-FOR-CHECK", "DONE") and not (
+                    logged and re.search(rf"\b{ac} Q-\d{{2,}}\b", logged.group(1))):
+                errors.append(f"{rel(path)}: {ac} is marked (assumed), and `- Assumptions logged:` in Approval names no Q-NN for it")
 
 
 def check_dashes(files: list[Path]) -> None:
@@ -198,6 +232,7 @@ def main() -> int:
             check_tables(KB / name, None)
     check_headers()
     check_statuses_in_entries()
+    check_assumptions()
     check_dashes(files)
     check_ids(files)
     for line in errors:

@@ -29,6 +29,7 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 
 - Every fact cites where it comes from: `S-NN §Section`, `S-NN HH:MM:SS` for a transcript, a meeting file, a task file or a decision ID.
 - A requirement without a source is not allowed. Unclear items become a question (`Q-NN`).
+- A value no source gives yet (a budget, a date, an owner, where the product runs) is written `unknown (Q-NN)` with that question logged: never a guess, never a `{{PLACEHOLDER}}` left in place.
 - A customer request for something new is a `scope-request` in `kb/backlog.md` until the developer decides. It never goes straight into requirements or the plan.
 - `docs/` holds customer originals as received. `/process-meeting` may add a new file there (a customer document, a raw meeting transcript in `docs/meetings/`) and converts documents into `kb/sources/`; it never edits one. Moves, renames and deletions in `docs/`: only a full `/checkup` or the developer (`CLAUDE.md` §Permissions).
 
@@ -68,7 +69,7 @@ One writer per header field and per section; nobody edits another role's part.
 
 | Writer | Writes |
 |---|---|
-| orchestrator (`/task`), alone | `Status:`, `Blocked from:`, `Model:`, `Confirmed:`, `Done:`; `## Approval` |
+| orchestrator (`/task`), alone | `Status:`, `Blocked from:`, `Model:`, `Confirmed:`, `Done:`; `## Approval`; in `## Card` only the criterion a remark at checkpoint 2 changes or adds |
 | planner | Creates the card from `kb/tasks/_template.md`; `## Card`; `Week:`, `Estimate:`, `Requirements:`, `Depends on:`, `Decisions in force:`, `Created:` |
 | coder, reviewer, tester | Their own section only (`## Implementation report`, `## Review`, `## Test protocol`), one `### Round N` block per round |
 | docs-keeper | `## Final report`; no header field |
@@ -80,4 +81,6 @@ One writer per header field and per section; nobody edits another role's part.
 | `DONE` (the developer accepted and the commit is pushed) | `done (YYYY-MM-DD)` |
 | `BLOCKED: Q-NN` (`Blocked from:` holds the status the card had) | `blocked` |
 
-The orchestrator sets the card, the docs-keeper sets the row in the same step. How a card is resumed from each status: the task skill, §Resuming a task.
+The orchestrator sets the card, the docs-keeper sets the row in the same step.
+
+An acceptance criterion no source covers ends in `(assumed)`, its question stands under `### Open questions` as `- AC-N (assumed): ...`, and from `CONFIRMED` on `## Approval` holds `- Assumptions logged:` with the Q-NN of every assumed AC (`kb_lint.py` checks all three). How a card is resumed from each status: the task skill, §Resuming a task.

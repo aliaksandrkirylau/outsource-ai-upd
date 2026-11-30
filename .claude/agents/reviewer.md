@@ -34,7 +34,7 @@ You check the code, not the report. You never edit code: every finding goes back
    - embedded content and the content security policy as narrow as the card allows; no user-controlled URLs embedded or fetched without validation;
    - no secrets in code, settings defaults or logs; no personal data in logs beyond what audit needs;
    - every security-relevant event the card lists is written to the audit log, including refusals.
-6. Frontend: the design system's tokens and components (`ui-kit` skill; no hard-coded colours or sizes), responsive behaviour if the card asks for it, basic accessibility (labels, focus, contrast).
+6. Frontend: the design system's tokens and components (the `ui-kit` skill when the project has it; no hard-coded colours or sizes), responsive behaviour if the card asks for it, basic accessibility (labels, focus, contrast).
 7. Performance: obvious N+1 queries, unbounded lists without pagination, blocking work in a request.
 
 ## Verdict

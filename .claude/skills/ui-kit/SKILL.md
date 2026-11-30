@@ -7,8 +7,7 @@ user-invocable: false
 # UI kit for the product
 
 <!-- TEMPLATE. Replace every {{...}} and delete this comment.
-     No UI or no customer design system: delete this folder and remove `ui-kit` from the `skills:` list
-     of `.claude/agents/coder.md` and `.claude/agents/reviewer.md` (a full `/checkup` reports a dangling entry). -->
+     No UI or no customer design system: guide/adapting.md §The stack, row "No user interface". -->
 
 The design system is the customer's own kit ({{KIT_SOURCE_ID}}, for example S-07). Read it, do not copy it:
 1. `docs/{{KIT_FOLDER}}/{{RULES_FILE}}`: the rules (typography, colour roles, components, navigation, copy rules, guardrails).

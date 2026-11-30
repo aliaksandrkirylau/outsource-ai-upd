@@ -94,10 +94,11 @@ CLAUDE.md                     project map and rules; the only file with project 
   rules/kb-conventions.md     IDs, sources, append-only files, status words, one writer per field (loads in kb/)
   agents/                     planner, coder, reviewer, tester, docs-keeper
   skills/                     task, checkup, daily-prep, process-meeting, worklog, demo-prep, claude-setup,
-                              verification-before-completion, systematic-debugging, ui-kit (template)
+                              verification-before-completion, systematic-debugging, ui-kit (optional template)
   scripts/kb_lint.py          mechanical checks of the kb tables
   scripts/kb_section.py       prints one section of a kb file, so an agent reads only its part
-  scripts/setup_check.py      placeholders left, hook wiring, git identity, the kb lint
+  scripts/setup_check.py      placeholders and TEMPLATE comments left, agents' skills, hook wiring, git identity,
+                              the kb lint
   CHANGELOG.md                history of setup changes
 kb/                           empty knowledge base skeleton: router, tables, templates, architecture
 docs/                         customer documents as received (read-only for content)
@@ -110,15 +111,27 @@ guide/                        cheat sheet, adaptation guide, lessons, template o
 
 ## Start a project
 
-1. Clone this repository into the project's working folder and delete its `.git` (the working folder is not a repository; a local history of it is an option, see the adaptation guide).
-2. Fill the placeholders: `python3 -I .claude/scripts/setup_check.py` lists every one that is left. `CLAUDE.md` §Project is the one place that holds the project values (customer, hours, branch, git identity, the language you talk in).
-3. Clone or create the product repository in `product/` and set its repo-local git identity.
-4. Run `python3 -I .claude/scripts/setup_check.py` until it reports no error: placeholders left, the wiring of the commit check, the git identity, the kb lint.
-5. Put the customer's documents into `docs/` as received. Run `/process-meeting docs/<file>` for each: it gives the document a source ID and a text extract, and pulls requirements, questions and discrepancies out of it.
-6. The first code task creates `product/CLAUDE.md` from [guide/product-CLAUDE.template.md](guide/product-CLAUDE.template.md): commands, conventions, known traps. For a Python backend, tell it to apply [guide/stack-packs/python-backend](guide/stack-packs/python-backend/README.md).
-7. Seed `kb/sent-messages.md` with a few real messages of yours, so that drafts sound like you from day one.
-8. Decide what to do with the `ui-kit` skill: fill it when the customer's design system arrives, or delete it (see the comment inside).
-9. Build the plan: ask Claude to draft `kb/delivery-plan.md` (weeks, demos, tasks) from the requirements and your estimate, then correct it. From then on: `/task`.
+1. Take the solo variant into the project's working folder: `git clone -b main <this repository> <working folder>`, then delete `<working folder>/.git` (the working folder is not a repository; a local history of it is an option, see the adaptation guide).
+2. Fill `CLAUDE.md`: §Project is the one place for the project values (customer, hours, daily, demo, channel, branch, git identity; the language you talk in stands in §Always). The knowledge base points there and never repeats them. Delete the `TEMPLATE` comment at its top.
+3. Set up `product/` by hand, in your own terminal, from the working folder. Claude cannot do this on purpose: `.claude/settings.json` refuses to change a git identity or a remote, so only you set them. Use the values of `CLAUDE.md` §Project:
+   ```
+   git clone <remote> product                         # an existing repository
+   git init -b <branch> product                       # or a new one,
+   git -C product remote add origin <remote>          #   with its remote
+   git -C product config --local user.name "<git name>"
+   git -C product config --local user.email "<git email>"
+   ```
+4. Fill `product/CLAUDE.md` from [guide/product-CLAUDE.template.md](guide/product-CLAUDE.template.md) (commands, conventions, known traps; delete the rows that do not apply, and its comment). Claude may draft it in a session; read it. For a Python backend apply [guide/stack-packs/python-backend](guide/stack-packs/python-backend/README.md) in the same step. Then make the first commit and push by hand:
+   ```
+   git -C product add CLAUDE.md
+   git -C product commit -m "Add project conventions"
+   git -C product push -u origin <branch>
+   ```
+5. Run `python3 -I .claude/scripts/setup_check.py` until it reports no ERROR. The WARN lines left name the files filled in the next steps: `kb/overview.md`, `kb/delivery-plan.md` and the `ui-kit` skill.
+6. Put the customer's documents into `docs/` as received. Run `/process-meeting docs/<file>` for each: it gives the document a source ID and a text extract, pulls requirements, questions and discrepancies out of it, and fills `kb/overview.md`. A value no document gives is written `unknown (Q-NN)` with a question for the customer, never guessed.
+7. `kb/sent-messages.md` is the tone reference for drafts. Empty is normal on day one; if you have a few real messages to this customer, paste them there.
+8. Decide what to do with the `ui-kit` skill: fill it when the customer's design system arrives, or delete it (`guide/adapting.md` §The stack, row "No user interface").
+9. Build the plan: ask Claude to draft `kb/delivery-plan.md` (weeks, demos, tasks) from the requirements and your estimate, then correct it. Ready for the first `/task` when the setup check reports no ERROR and at most the `ui-kit` WARN (its kit has not arrived).
 
 Check at any time: `python3 -I .claude/scripts/kb_lint.py` prints `kb lint: clean` on a healthy knowledge base.
 
@@ -138,7 +151,7 @@ Short version of [guide/adapting.md](guide/adapting.md):
 | A Python backend | Apply the stack pack in `guide/stack-packs/python-backend/` |
 | Fixed price or sprints | Rewrite the "Time and scope" rule; the plan's weeks become sprints; estimates start to matter |
 | No daily, no demo, no day report | Delete the skill and its mentions; nothing else depends on them |
-| A product that is not a web application | Rewrite the reviewer's security checklist, the planner's negative criteria and the proof table of `verification-before-completion`; everything else about the stack goes into `product/CLAUDE.md` |
+| A product that is not a web application with sign-in (an API, a command line tool, a library) | The table "What the product is" in `guide/adapting.md` §The stack names the rows to apply for each kind; everything else about the stack goes into `product/CLAUDE.md` |
 
 Why each rule exists, so you know what you lose when you remove it: [guide/lessons.md](guide/lessons.md).
 

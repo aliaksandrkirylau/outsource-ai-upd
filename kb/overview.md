@@ -1,7 +1,9 @@
 # Project overview
 
 Purpose: what the project is, why, for whom, and the shared vocabulary. Read this first in a new context.
-Written by: docs-keeper, `/process-meeting`. Last updated: 2026-11-23.
+Written by: docs-keeper, `/process-meeting`. Last updated: 2026-11-30.
+
+A value no source gives yet is `unknown (Q-NN)` with the question logged (`.claude/rules/kb-conventions.md` §Sources). Values of `CLAUDE.md` §Project (engagement, daily, demo, channel) stand only there.
 
 ## Summary
 
@@ -15,7 +17,6 @@ Written by: docs-keeper, `/process-meeting`. Last updated: 2026-11-23.
 
 | Item | Value | Source |
 |---|---|---|
-| Model | {{MODEL_FOR_EXAMPLE_TIME_AND_MATERIALS_ONE_FULL_TIME_DEVELOPER}} | |
 | Budget | {{HOURS_OR_AMOUNT_AND_HOW_FIRM_IT_IS}} | |
 | Target delivery | {{DATES}} | |
 | Hosting | {{WHERE_THE_PRODUCT_RUNS}} | |
@@ -39,11 +40,10 @@ Out of scope:
 
 ## Working rhythm
 
+Daily, demo and channel: `CLAUDE.md` §Project. Here only what it does not hold (the meeting tool, who attends).
+
 | Item | Value | Source |
 |---|---|---|
-| Daily | {{TIME_ZONE_PEOPLE_TOOL}} | |
-| Demo | {{DAY_AND_RHYTHM}} | |
-| Written channel | {{CHAT_OR_EMAIL}} | |
 | Day report | The "For the customer" block of `kb/worklog/`, sent by the developer | |
 
 ## Links

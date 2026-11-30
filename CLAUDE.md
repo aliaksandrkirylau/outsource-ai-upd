@@ -1,7 +1,7 @@
 # {{PROJECT_NAME}}: working folder
 
-<!-- TEMPLATE. Replace every {{...}} here, in kb/ and in .claude/skills/ui-kit/ (python3 -I .claude/scripts/setup_check.py
-     lists what is left), then delete this comment. Starting and adapting: README.md, guide/adapting.md. -->
+<!-- TEMPLATE. Fill this file, then delete this comment. The steps: README.md §Start a project;
+     python3 -I .claude/scripts/setup_check.py lists what is left. -->
 
 Outsourced project for {{CUSTOMER}}: {{ONE_SENTENCE_ABOUT_THE_PRODUCT}}. One developer, {{DEVELOPER_NAME}}; all code is written through Claude Code. Details: `kb/overview.md`.
 
@@ -36,7 +36,7 @@ Skills and agents read these values here; change them only here.
 | `outbox/` | Files prepared for the customer (the developer sends them) | Never in the product repository; no internal IDs or AI mentions inside |
 | `local/` | Helper files for this machine only (compose overrides, seed data, screenshots) | Never in the product repository |
 | `guide/` | The developer's manual of this setup: cheat sheet, how to adapt it, lessons | `guide/cheat-sheet.md` is kept current by `/claude-setup` |
-| `product/` | The git repository with the product code | Its own `CLAUDE.md` (code conventions, commands) is created by the repository setup task from `guide/product-CLAUDE.template.md`, for a Python backend with `guide/stack-packs/python-backend/` |
+| `product/` | The git repository with the product code | Set up by the developer on day one (`README.md` §Start a project), its own `CLAUDE.md` (code conventions, commands) filled from `guide/product-CLAUDE.template.md` |
 
 ## Workflow
 

@@ -2,6 +2,24 @@
 
 Commands with run examples, the task pipeline, where facts live and what Claude will not do without you. Kept current by `/claude-setup`.
 
+## Day one, by hand
+
+`README.md` §Start a project, in its order. The product repository is set up by you in your own terminal, from the working folder: the settings refuse identity and remote changes to Claude on purpose. Values from `CLAUDE.md` §Project.
+
+```
+git clone <remote> product                         # an existing repository
+git init -b <branch> product                       # or a new one,
+git -C product remote add origin <remote>          #   with its remote
+git -C product config --local user.name "<git name>"
+git -C product config --local user.email "<git email>"
+# after product/CLAUDE.md is filled from guide/product-CLAUDE.template.md:
+git -C product add CLAUDE.md
+git -C product commit -m "Add project conventions"
+git -C product push -u origin <branch>
+```
+
+Then `python3 -I .claude/scripts/setup_check.py` until no ERROR; before the first `/task` at most the `ui-kit` WARN is left.
+
 ## The day
 
 | When | Command | What you get |
@@ -32,7 +50,7 @@ Commands with run examples, the task pipeline, where facts live and what Claude 
 | A question that blocked a task was answered | `/process-meeting` with the answer, then `/task T-007`: the block is lifted and the task goes on where it stopped |
 | Accept a finished task | Answer "accept" at checkpoint 2, or `/task accept T-007` in a new session; it then commits and pushes the task with the message you saw (one permission prompt for the commit and push) |
 | The push failed after the accept | Nothing is lost: the commit stays local and the card stays ready for your check. Read the error it reports, fix the cause, then `/task accept T-007` |
-| Commit or push | After "accept" in `/task`: automatic, behind one permission prompt. Any other commit: say "commit" yourself; settings ask you to confirm the git command |
+| Commit or push | After "accept" in `/task`: automatic, behind one permission prompt. Any other commit: say "commit" yourself; settings ask you to confirm the git command. Identity, remote and the first push of a new repository: by hand (§Day one, by hand) |
 | A commit or push was stopped with "Commit check:" | Read the reason it names (§The commit check). Fix the cause; never ask for a way around it |
 | How the product is built right now | `kb/architecture.md`: components, data, external services, where it runs |
 | A backlog finding should be fixed in a task | Its `Task` cell names that T-NNN; the planner then puts it into the card scope by itself. Open findings with no live task: `/checkup` asks (assign, keep, drop) |
@@ -41,8 +59,8 @@ Commands with run examples, the task pipeline, where facts live and what Claude 
 | Day off | `/worklog 2026-01-01 day off`: Hours 0 |
 | Prepare the demo | `/checkup`, then `/demo-prep`: a run sheet with the commands and the steps |
 | Tidy `docs/` (move, rename, delete) | `/checkup` (full run only): it lists the changes and applies what you approve; every write into `docs/` asks you |
-| Check the kb tables | `python3 -I .claude/scripts/kb_lint.py`: cell counts, statuses, IDs, dashes |
-| Check the setup (first thing after copying the template, and after any change to it) | `python3 -I .claude/scripts/setup_check.py`: placeholders left, hook wiring, git identity, the kb lint |
+| Check the kb tables | `python3 -I .claude/scripts/kb_lint.py`: cell counts, statuses, IDs, dashes, plan cells, assumed criteria |
+| Check the setup (first thing after copying the template, and after any change to it) | `python3 -I .claude/scripts/setup_check.py`: placeholders and `TEMPLATE` comments left (WARN for files filled later), agents' skills that do not exist, hook wiring, git identity, the kb lint |
 | Start a Python backend with ready conventions | `guide/stack-packs/python-backend/README.md` |
 | Customer asked for something new | `/process-meeting`: it lands as a `scope-request` in the backlog and waits for your decision |
 | Workflow misbehaves or needs a change | `/claude-setup what went wrong or what to change` in a separate session |
@@ -66,7 +84,7 @@ How to read arguments: `[x]` optional, `a | b` one of them, `YYYY-MM-DD` default
 | `/task accept T-005` | Accept in a new session (without an ID: the one card that is ready for your check). On a card in another status it tells you the status and goes on from there |
 
 You do: checkpoint 1 (approve the card) and checkpoint 2 (accept). Everything between runs without you. Accept also commits and pushes the task.
-Writes: `kb/tasks/T-NNN-slug.md`, code in `product/`; the docs-keeper updates plan, decisions, backlog, worklog.
+Writes: `kb/tasks/T-NNN-slug.md`, code in `product/`; the docs-keeper updates plan, decisions, backlog, questions, and the worklog after the accept.
 
 ### `/checkup [quick]`
 
@@ -97,7 +115,7 @@ You get, short: what was settled, what waits for your decision, your new to-dos,
 
 ### `/worklog [YYYY-MM-DD] [day off]`
 
-Writes `kb/worklog/<date>.md`: hours, 3 to 6 plain bullets "For the customer", a Refs line. You get a paste-ready English block. Calls, setup and research leave no file: tell it about them.
+Writes `kb/worklog/<date>.md`: hours (only it sets them; it shows the value), 3 to 6 plain bullets "For the customer", a Refs line. A task not yet accepted is "worked on", never "users can now". You get a paste-ready English block. Calls, setup and research leave no file: tell it about them.
 
 ### `/demo-prep [YYYY-MM-DD]`
 
@@ -117,12 +135,12 @@ A separate session that works only on the setup. Flow: evidence, root cause with
 Steps marked YOU need you.
 
 1. **Select.** The first `todo` row in `kb/delivery-plan.md` whose `Depends on` tasks are `done` and whose `Needs` questions are answered or closed. Rows stand in the order of work. Your argument overrides. A task that already has a card is resumed (table below).
-2. **Card.** The planner writes `kb/tasks/T-NNN-slug.md` (`DRAFT`). Every `open` or `planned` backlog row whose `Task` is this task goes into scope with a criterion; one that does not fit is listed as "move to T-NNN" or "drop", never left out silently.
-3. **YOU: checkpoint 1.** Goal, scope in and out, criteria with how each is checked, the approach with the options of its key choice, risks, questions. Answer "approve" or correct (grill: 3 to 5 questions with recommended answers). Uncommitted repo changes? It asks to commit first. (`CONFIRMED`)
+2. **Card.** The planner writes `kb/tasks/T-NNN-slug.md` (`DRAFT`). A case the product must handle and no source covers becomes a criterion marked `(assumed)`, with a question for the customer; never an unmarked guess. Every `open` or `planned` backlog row whose `Task` is this task goes into scope with a criterion; one that does not fit is listed as "move to T-NNN" or "drop", never left out silently.
+3. **YOU: checkpoint 1.** Goal, scope in and out, criteria with how each is checked, the approach with the options of its key choice, risks, questions (the assumed criteria with their customer questions). Answer "approve" or correct (grill: 3 to 5 questions with recommended answers). Uncommitted repo changes? It asks to commit first. On approval the docs-keeper logs each assumption as a `P2` question, so `/daily-prep` raises it. (`CONFIRMED`)
 4. **Build.** coder, then reviewer (RETURN at most 2 times), then tester (DEFECT at most 2 times; MANUAL becomes a check for you). Nothing is committed. (`IN-PROGRESS`)
-5. **kb.** The docs-keeper writes the Final report, `proposed` decisions, findings and the worklog bullet. (`READY-FOR-CHECK`)
-6. **YOU: checkpoint 2.** Each criterion PASS or MANUAL, new decisions, checks run with counts, steps to check by hand, findings, and the commit message word for word. Answer "accept" or give remarks. Remarks are written into the card first (the card goes back to `IN-PROGRESS`), then go coder, reviewer, tester, docs-keeper, and you get the report again (no limit on rounds). A remark on the commit message alone: it is rewritten and shown again.
-7. **YOU: accept.** It checks your git identity and the file list, stages the task's files (`git -C product add -- <files>`, allowed without a prompt), then runs one `commit && push` with the message you saw: one permission prompt for that command. Only when the push went through: task `DONE`, plan row done, decisions `accepted`, the pulled backlog rows `done`, and the rows of `kb/architecture.md` the task changed are replaced. Report: hash, message, push result, next task. A refused commit or a failed push is reported in full; the commit that was made stays local, the card stays `READY-FOR-CHECK`, and `/task accept T-NNN` continues there (no force-push, no `--no-verify`, no retry without the sandbox).
+5. **kb.** The docs-keeper writes the Final report, `proposed` decisions, findings and new questions. (`READY-FOR-CHECK`)
+6. **YOU: checkpoint 2.** Each criterion PASS or MANUAL, new decisions, checks run with counts, steps to check by hand, findings, and the commit message word for word. Answer "accept" or give remarks. Remarks are written into the card first, and a remark that changes a criterion rewrites that criterion (the card goes back to `IN-PROGRESS`), then go coder, reviewer, tester, docs-keeper, and you get the report again (no limit on rounds). A remark on the commit message alone: it is rewritten and shown again.
+7. **YOU: accept.** It checks your git identity and the file list, stages the task's files (`git -C product add -- <files>`, allowed without a prompt), then runs one `commit && push` with the message you saw: one permission prompt for that command. Only when the push went through: task `DONE`, plan row done, decisions `accepted`, the pulled backlog rows `done`, the rows of `kb/architecture.md` the task changed are replaced, and the day's worklog gets its "users can now" bullet. Report: hash, message, push result, next task. A refused commit or a failed push is reported in full; the commit that was made stays local, the card stays `READY-FOR-CHECK`, and `/task accept T-NNN` continues there (no force-push, no `--no-verify`, no retry without the sandbox).
 
 `/task T-NNN` on a card that exists, in any session:
 
@@ -135,7 +153,7 @@ Steps marked YOU need you.
 | `DONE` | Says so and stops |
 | `BLOCKED: Q-NN` | Reads the question. Answered or closed: it shows the answer and the task returns to the status it was blocked from. Otherwise it tells you what it waits for and offers the next task |
 
-Only `/task` writes the card's status. In the same step it briefs the docs-keeper, which sets the plan row: "T-NNN in progress", "T-NNN blocked", "T-NNN status <STATUS>" (a block lifted), "task T-NNN finished, update kb", "T-NNN accepted".
+Only `/task` writes the card's status. In the same step it briefs the docs-keeper, which sets the plan row: "T-NNN assumptions" (on approval, logs the questions; no row change), "T-NNN in progress", "T-NNN blocked", "T-NNN status <STATUS>" (a block lifted), "task T-NNN finished, update kb", "T-NNN accepted".
 
 It stops and asks you when: a third RETURN or DEFECT; customer information is missing (it logs a question, sets `BLOCKED: Q-NN`, gives you a paste-ready message for the customer, offers the next task); a choice changes scope, architecture or security beyond the card; anything destructive or outward (deploy, the customer's systems, any git write except the commit and push after your accept); at accept, a wrong git identity, a file that looks like a secret, or a file that was already changed before the task.
 
@@ -155,7 +173,7 @@ Launched by `/task`; you never call them.
 |---|---|
 | verification-before-completion | No "done" or "works" without a check run in this session |
 | systematic-debugging | Root cause before a fix; known traps of the project first |
-| ui-kit | Any UI work follows the customer's design system in `docs/` plus the product rules |
+| ui-kit (when the project keeps it) | Any UI work follows the customer's design system in `docs/` plus the product rules |
 
 ## Where what lives
 
@@ -188,8 +206,8 @@ Router: `kb/README.md`.
 | Project map and rules | `CLAUDE.md` | Loads every session |
 | Permission rules, attribution off | `.claude/settings.json` | Asks before commit and push and before a write into `docs/` |
 | Commit check | `.claude/hooks/commit_check.py` (tests: `test_commit_check.py`) | Runs before every `git commit` and `git push` of a session; refuses or asks with the reason (§Guardrails) |
-| kb table check | `.claude/scripts/kb_lint.py` | Run by the skills after they write to kb |
-| Setup check | `.claude/scripts/setup_check.py` | Placeholders left, hook wiring, git identity, the kb lint |
+| kb table check | `.claude/scripts/kb_lint.py` | Run by the skills after they write to kb; also checks the `(assumed)` criteria of task cards |
+| Setup check | `.claude/scripts/setup_check.py` | Placeholders and `TEMPLATE` comments left, agents' skills, hook wiring, git identity, the kb lint |
 | One section of a kb file | `.claude/scripts/kb_section.py` | What the agents use to read only their part of a card |
 | Writing rules | `.claude/rules/writing-style.md` | Always loaded |
 | kb rules: IDs, headers, statuses, archive | `.claude/rules/kb-conventions.md` | Loads when working in `kb/` |

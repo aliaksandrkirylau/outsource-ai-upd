@@ -14,7 +14,7 @@ Date: from `$ARGUMENTS`, or today. If the arguments say the day is off, write `H
 
 ## Gather
 
-- `kb/worklog/<date>.md` if it exists (the docs-keeper adds a bullet per task during the day).
+- `kb/worklog/<date>.md` if it exists (the docs-keeper adds a bullet per task accepted that day).
 - Task files in `kb/tasks/` whose Approval, rounds or Final report carry this date: `grep -l "<date>" kb/tasks/*.md`.
 - `kb/meetings/<date>-*.md`.
 - `kb/actions.md`: rows closed on this date.
@@ -25,12 +25,12 @@ Date: from `$ARGUMENTS`, or today. If the arguments say the day is off, write `H
 
 `kb/worklog/<date>.md`, in the structure of `kb/templates.md` §Worklog day:
 - `Hours:` the working-day value in `CLAUDE.md` §Project (8 for a full-time developer), `Day:` weekday and "working day".
-- `## For the customer`: 3 to 6 bullets, each one sentence (two at most). Plain English for a business reader: what users can now do, what was prepared, which meeting took place, what was clarified. No task IDs, no library or tool names, no AI, no internal file names, no em or en dashes. Merge bullets that say the same thing. Nothing that would raise "what does that mean?".
+- `## For the customer`: 3 to 6 bullets, each one sentence (two at most). Plain English for a business reader: what users can now do, what was prepared, which meeting took place, what was clarified. No task IDs, no library or tool names, no AI, no internal file names, no em or en dashes. Merge bullets that say the same thing. Nothing that would raise "what does that mean?". A task whose card is not `DONE` is work in progress ("worked on ..."), never something users can do yet.
 - `## Refs`: one line `Refs:` with task IDs and meeting files, for agents only.
 
 ## Reply (the developer's language)
 
-Show the "For the customer" bullets as a paste-ready English block, and one line on anything you were unsure about.
+Show the "For the customer" bullets as a paste-ready English block, the `Hours:` value you wrote, and one line on anything you were unsure about.
 
 ## Never
 

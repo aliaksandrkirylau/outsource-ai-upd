@@ -30,9 +30,9 @@ Status: `DRAFT` → `CONFIRMED` → `IN-PROGRESS` → `READY-FOR-CHECK` → `DON
 - <tempting adjacent work, named explicitly, with the task or backlog ID that owns it>
 
 ### Acceptance criteria
-Every criterion names how it is verified, in three lines at most. The tester runs exactly these.
+Every criterion names how it is verified, in three lines at most. The tester runs exactly these. A criterion no source covers ends in `(assumed)` and has its question under Open questions.
 - [ ] AC-1: ... | verified by: <command, test, scenario, expected result>
-- [ ] AC-2: ... | verified by: ...
+- [ ] AC-2: ... (assumed) | verified by: ...
 
 ### Approach
 <Planner's technical plan: modules, models, endpoints, components. What already exists in the code. Security notes.
@@ -42,11 +42,14 @@ For the one key technical choice: up to three options, the recommended first, on
 - Assumption: ... (source or reason)
 
 ### Open questions
-- <question> | owner: developer | customer (Q-NN once logged)
+- AC-2 (assumed): <question> | working assumption: <behaviour built> | owner: customer, P2
+- <question> | owner: developer | customer
 
 ## Approval
-<!-- orchestrator: checkpoint 1 (date, "approved as is" or the corrections and grill answers, base commit, pre-existing changes or "none").
-     Later: `### Remarks before Round N` (date, the developer's remarks, written before the coder runs), the line `Commit message: <text>`
+<!-- orchestrator: checkpoint 1 (date, "approved as is" or the corrections and grill answers, base commit, pre-existing changes or "none",
+     with assumed criteria `- Assumptions logged: AC-2 Q-NN`).
+     Later: `### Remarks before Round N` (date, the developer's remarks, written before the coder runs; a remark that changes a criterion
+     names its AC and the orchestrator rewrites that criterion), the line `Commit message: <text>`
      shown at checkpoint 2, and at the end the line `Accepted: YYYY-MM-DD`. -->
 
 ## Implementation report

@@ -32,7 +32,7 @@ A raw transcript or notes file given as a path outside this folder (for example 
 
 - `.docx`, `.pptx`, `.xlsx`: `python3 -I ${CLAUDE_SKILL_DIR}/scripts/extract.py "<path>"`. Write the output into `kb/sources/S-NN-<slug>.md` under the source extract header of `kb/templates.md` (Source ID, Original, Kind, Authoritative for, Extracted).
 - PDF or image: read it with the Read tool and write a structured transcription (tables of screens, steps, facts) with the same header.
-- Markdown or text: no extract; add an index row that points to the original.
+- Markdown or text: no extract; add an index row that points to the original (`Extract` and `Date` cells: `kb/sources/README.md` §Index).
 - The index row in `kb/sources/README.md` has 7 cells: `ID`, `Source`, `Kind`, `Date`, `Read on`, `Extract`, `Authoritative for`. `Read on` is the date of the extract.
 - The same document read again (its original changed after `Read on`): refresh the extract and set `Read on` to today. A new version of an existing source: a new S-NN and extract, the old row's `Authoritative for` becomes `superseded by S-NN`; diff the content for changes.
 Then treat the document's content like meeting content from Step 3 on.
@@ -65,9 +65,9 @@ Follow `.claude/rules/kb-conventions.md`.
 - `discrepancies.md`: new conflicts as rows; conflicts now settled get `resolved`.
 - `risks.md`: blockers removed get `closed` with the reason; new ones added.
 - `delivery-plan.md`: date changes, tasks unblocked (`blocked` to `todo`), a `Needs` question now answered. A task whose card is `BLOCKED` keeps its row: `/task T-NNN` lifts that block, say so in your reply. Do not reorder or re-scope tasks: propose that in your reply. Never propose a cut or a split because of a date.
-- `overview.md`: people, contacts, glossary, current state facts.
+- `overview.md`: people, contacts, glossary, current state facts; a placeholder the input settles is replaced, one it leaves open becomes `unknown (Q-NN)`.
 - New questions that came up: new Q rows (`open`, a `Send on`).
-- Today's worklog: one plain bullet for the meeting if it is not there yet.
+- Today's worklog: one plain bullet for the meeting if it is not there yet (a new file leaves `Hours:` empty for `/worklog`).
 - Last: run `python3 -I .claude/scripts/kb_lint.py` and fix what it reports.
 
 ## Step 5: report to the developer (the developer's language, short)

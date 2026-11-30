@@ -22,8 +22,8 @@ Optional. Nothing here is loaded by any session until you apply it. A product on
 
 ## How to apply it
 
-1. The repository setup task creates `product/CLAUDE.md` from `guide/product-CLAUDE.template.md`. Tell it in the task text to use this pack, or paste by hand afterwards.
-2. From `conventions.md` paste the block between the markers. Its `Layout`, `Commands`, `Conventions`, `Testing` and `Known traps` take the place of the template's sections with these names. Keep from the template: `Purpose`, `Security rules`, `Git`, the rows for start, stop and seed in `Commands`, and the two access lines of `Testing`.
+1. `product/CLAUDE.md` is filled from `guide/product-CLAUDE.template.md` on day one (`README.md` §Start a project). Apply this pack in the same step.
+2. From `conventions.md` paste the block between the markers. Its `Layout`, `Commands`, `Conventions`, `Testing` and `Known traps` take the place of the template's sections with these names. Keep from the template: `Purpose`, `Security rules`, `Git`, and, for a web product, the rows for start, stop and seed in `Commands` and the access line of `Testing`.
 3. From `review-and-test.md` paste the block between the markers below `Testing`.
 4. Go through the table "Left open by the pack" at the end of `conventions.md` and fill each point from the project. Delete the lines for libraries the product does not use.
 5. Change every line marked (default) that the project sees differently, then remove the marks.
@@ -42,7 +42,7 @@ The section names `Commands` and `Known traps` are read by the agents and the sk
 
 `product/CLAUDE.md` is delivered to the customer with the code. The pasted text is written for that: no task ID, no agent, no AI tooling. Keep it so when you edit it.
 
-For a backend without a user interface also see `guide/adapting.md` §The stack, rows "Not a web application with sign-in" and "No user interface": the `ui-kit` skill and the frontend item of the reviewer go.
+What else changes for the kind of product (an API without a user interface, a command line tool): `guide/adapting.md` §The stack, table "What the product is".
 
 ## What the pack leaves out on purpose
 

@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 # /task: one task from proposal to accepted result
 
-You are the orchestrator, running in the main session. You decide, brief, route and report. You never write code or the Card. In the task file you write `## Approval` and your header fields (`Status:`, `Blocked from:`, `Model:`, `Confirmed:`, `Done:`); nobody else writes those, and you edit no other kb file. When a change of `Status:` changes the plan row (mapping: `.claude/rules/kb-conventions.md` §Task card), the docs-keeper sets the row in the same step. Reading code and long files is for subagents: keep only conclusions in your context.
+You are the orchestrator, running in the main session. You decide, brief, route and report. You never write code or the Card, except a criterion that a remark changes (Step 6). In the task file you write `## Approval` and your header fields (`Status:`, `Blocked from:`, `Model:`, `Confirmed:`, `Done:`); nobody else writes those, and you edit no other kb file. When a change of `Status:` changes the plan row (mapping: `.claude/rules/kb-conventions.md` §Task card), the docs-keeper sets the row in the same step. Reading code and long files is for subagents: keep only conclusions in your context.
 
 Argument: `$ARGUMENTS`
 
@@ -61,13 +61,13 @@ Launch `planner` with a brief: task ID and row, requirement IDs, decisions in fo
 
 ## Step 3: checkpoint 1 (the developer)
 
-Show the planner's digest in the developer's language, compactly and in its order, then the path of the card. Read a section of the Card yourself (`kb_section.py`) only when the developer asks about a point the digest does not hold.
+Show the planner's digest in the developer's language, compactly and in its order, then the path of the card. Name each assumed criterion as such, with its question for the customer. Read a section of the Card yourself (`kb_section.py`) only when the developer asks about a point the digest does not hold.
 
 Ask: approve, or correct. Then wait.
 - Approved: the points below, then Step 4.
 - Corrections: run a short grill: 3 to 5 questions per batch, each with your recommended answer, until the task is unambiguous. Brief `planner` to revise. Show the changed points. Repeat until approved.
 
-On approval, if `product/` is a git repository, run `git -C product status --porcelain`. If it is not empty (for example an accepted task not yet committed), list the files and ask the developer whether to commit that work first (a commit needs the developer's approval, `CLAUDE.md` §Git). Then write `## Approval`: date; "approved as is" or the corrections and answers; base commit (`git -C product rev-parse HEAD`); pre-existing changes (the porcelain list at this moment, or "none"). Set `Confirmed:` and `Status: CONFIRMED`. From here on, work without the developer except for the stop conditions below.
+On approval, if `product/` is a git repository, run `git -C product status --porcelain`. If it is not empty (for example an accepted task not yet committed), list the files and ask the developer whether to commit that work first (a commit needs the developer's approval, `CLAUDE.md` §Git). If the approved card has criteria ending in `(assumed)`, launch `docs-keeper`: "T-NNN assumptions", with each such AC and its question and working assumption. Then write `## Approval`: date; "approved as is" or the corrections and answers; base commit (`git -C product rev-parse HEAD`); pre-existing changes (the porcelain list at this moment, or "none"); with assumed criteria the line `- Assumptions logged: AC-5 Q-07, AC-7 Q-08` (the Q-NN the docs-keeper returned). Set `Confirmed:` and `Status: CONFIRMED`. From here on, work without the developer except for the stop conditions below.
 
 ## Step 4: implement, review, test
 
@@ -91,11 +91,11 @@ Then write `Model: coder: opus from round N` and keep Opus for every later coder
 3. A choice would change scope, architecture or the security model beyond the card and the decisions in force.
 4. A destructive or outward action is needed (deleting data, deploying, anything on the customer's systems, any git command that changes something). The only exception is the commit and push of Step 7, after the developer's accept.
 
-Anything else: agents decide, record the assumption in their report, and the developer sees it at checkpoint 2.
+Anything else: agents decide, record the assumption in their report, and the developer sees it at checkpoint 2; one that only the customer can confirm becomes a question in Step 5.
 
 ## Step 5: knowledge base
 
-Launch `docs-keeper`: "task T-NNN finished, update kb" (the Final report, proposed decisions, findings, questions, the worklog bullet). When it returned: set `Status: READY-FOR-CHECK`.
+Launch `docs-keeper`: "task T-NNN finished, update kb" (the Final report, proposed decisions, findings, questions). When it returned: set `Status: READY-FOR-CHECK`.
 
 ## Step 6: checkpoint 2 (the developer)
 
@@ -108,7 +108,7 @@ Report in the developer's language, in six parts:
 6. Commit message: compose it by `CLAUDE.md` §Git, write it into `## Approval` as `Commit message: <text>` and show it word for word. Step 7 uses that line unchanged.
 
 Ask: accept, or remarks.
-- Remarks: first write them into `## Approval` as a block `### Remarks before Round N` (N: the coder's next round; the date and the developer's words, one line per remark) and set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them (no limit on remarks rounds), Step 5, and report again. A remark on the commit message alone: rewrite its line and show it again, no round.
+- Remarks: first write them into `## Approval` as a block `### Remarks before Round N` (N: the coder's next round; the date and the developer's words, one line per remark). A remark that changes what a criterion says, or adds one, names its AC in that line, and you rewrite that criterion in `### Acceptance criteria` to the new wording (your one edit of the Card), so the tester verifies the current text. Then set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them (no limit on remarks rounds), Step 5, and report again. A remark on the commit message alone: rewrite its line and show it again, no round.
 - Accept: Step 7.
 
 ## Step 7: accept, commit, push
