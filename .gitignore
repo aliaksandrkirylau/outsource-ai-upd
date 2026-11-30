@@ -4,6 +4,17 @@ __pycache__/
 # The product repository is a separate clone inside the working folder.
 product/
 
+# Secrets never go into a repository.
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+
 # Customer files and local helpers never go into a repository by default.
 docs/**
 !docs/.gitkeep

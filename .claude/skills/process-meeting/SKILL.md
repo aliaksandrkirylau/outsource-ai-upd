@@ -33,7 +33,8 @@ A raw transcript or notes file given as a path outside this folder (for example 
 - `.docx`, `.pptx`, `.xlsx`: `python3 -I ${CLAUDE_SKILL_DIR}/scripts/extract.py "<path>"`. Write the output into `kb/sources/S-NN-<slug>.md` under the source extract header of `kb/templates.md` (Source ID, Original, Kind, Authoritative for, Extracted).
 - PDF or image: read it with the Read tool and write a structured transcription (tables of screens, steps, facts) with the same header.
 - Markdown or text: no extract; add an index row that points to the original.
-- A new version of an existing source: new extract, mark the old index row as superseded, and diff the content for changes.
+- The index row in `kb/sources/README.md` has 7 cells: `ID`, `Source`, `Kind`, `Date`, `Read on`, `Extract`, `Authoritative for`. `Read on` is the date of the extract.
+- The same document read again (its original changed after `Read on`): refresh the extract and set `Read on` to today. A new version of an existing source: a new S-NN and extract, the old row's `Authoritative for` becomes `superseded by S-NN`; diff the content for changes.
 Then treat the document's content like meeting content from Step 3 on.
 
 ## Step 3: extract (read the whole input first)
@@ -54,7 +55,7 @@ Follow `.claude/rules/kb-conventions.md`.
 - Meeting file (structure: `kb/templates.md` §Meeting record): write `## Notes` with the lists above (decisions, answers with Q IDs, facts, scope requests, action items). The file holds the record only: no Prep, no drafts.
 - `open-questions.md`: Answer, Answered date, Status `answered`; then update every file in the row's `Affects` (requirements, plan, decisions, risks, discrepancies). The `Answer` cell is the current state in at most two sentences plus the meeting file as source; the story of how it got there stays in the meeting file. Replace the cell text, never append to it.
 - `open-questions.md`, the customer cannot answer yet: Status `deferred`, the reason in `Answer`, a new `Send on`. Settled without the customer (the developer decided, or it no longer matters): Status `closed`, who and why in `Answer`.
-- `sent-messages.md`: every message the developer confirms as sent, appended verbatim with its date, addressee, channel and the Q-NN it covers. If the text as sent was not pasted, ask for it once; without it write "text not given".
+- `sent-messages.md`: every message the developer confirms as sent, appended verbatim with its date, addressee, channel and the Q-NN it covers. The text is what really went out: never record a draft as sent. If it was not pasted, ask for it once; without it write "text not given".
 - `actions.md`: every action item as a row (owner, action, due date, source). An action that the input shows as done: Status `done`. An existing open row that this input repeats is updated, not duplicated.
 - `open-questions.md`, sent confirmation: set the matched `open` rows to `sent` with the date in `Sent` (the day the developer gives, else today). Match by the sent text or the IDs; ask when a row is unclear. Rows already `sent` or `answered` stay as they are.
 - `open-questions.md`, answer to a row still `open`: record the answer as usual. Set `Sent` only to a day the developer gave; never invent it, and say in the report that `Sent` is unknown.
@@ -63,7 +64,7 @@ Follow `.claude/rules/kb-conventions.md`.
 - `backlog.md`: every scope request as a `scope-request` row.
 - `discrepancies.md`: new conflicts as rows; conflicts now settled get `resolved`.
 - `risks.md`: blockers removed get `closed` with the reason; new ones added.
-- `delivery-plan.md`: date changes, tasks unblocked (`blocked` to `todo`), a `Needs` question now answered. Do not reorder or re-scope tasks: propose that in your reply. Never propose a cut or a split because of a date.
+- `delivery-plan.md`: date changes, tasks unblocked (`blocked` to `todo`), a `Needs` question now answered. A task whose card is `BLOCKED` keeps its row: `/task T-NNN` lifts that block, say so in your reply. Do not reorder or re-scope tasks: propose that in your reply. Never propose a cut or a split because of a date.
 - `overview.md`: people, contacts, glossary, current state facts.
 - New questions that came up: new Q rows (`open`, a `Send on`).
 - Today's worklog: one plain bullet for the meeting if it is not there yet.

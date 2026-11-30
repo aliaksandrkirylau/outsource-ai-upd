@@ -14,7 +14,7 @@ The traps this guards against: an endpoint that answers 200 with empty or wrong 
 
 Before any success claim:
 1. Identify the command, request or scenario that proves it.
-2. Run it now, fully.
+2. Run it now, fully. If you may not run it or cannot, it is not verified: say so.
 3. Read the whole output: exit code, counts, and the actual data.
 4. Does it confirm the claim? If not, state the real status with the evidence. If yes, state the claim with the evidence.
 

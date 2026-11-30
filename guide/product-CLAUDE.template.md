@@ -1,8 +1,11 @@
 # {{PRODUCT_NAME}}
 
 <!-- TEMPLATE for product/CLAUDE.md, the conventions file inside the product repository.
-     The repository setup task creates it; later tasks keep it current (commands, conventions, known traps).
+     The repository setup task creates it; later the coder keeps it and the README current (commands, conventions,
+     known traps) and reports that in the Docs: line of its report.
      The agents rely on the section names "Commands" and "Known traps": keep them.
+     §Git must say the same as the working folder's CLAUDE.md §Git.
+     A Python backend: fill the sections from guide/stack-packs/python-backend/ (its README says how).
      This file is delivered to the customer with the code: no task IDs, no mention of agents or AI tooling,
      nothing from the knowledge base. Delete this comment. -->
 
@@ -59,8 +62,6 @@ Local addresses: {{URLS_AND_PORTS}}.
 One line each: the symptom, the real cause, how to check. Add a trap when one bites.
 
 ## Git
-
-Must say the same as the working folder's `CLAUDE.md` §Git.
 
 - {{BRANCHING_FOR_EXAMPLE_WORK_ON_MAIN_ONE_COMMIT_PER_ACCEPTED_PIECE_OF_WORK}}
 - Commit messages: English, imperative mood, short.

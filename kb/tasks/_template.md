@@ -1,11 +1,12 @@
 # T-NNN: <task title>
 
-<!-- One file per task: kb/tasks/T-NNN-<slug>.md. Created by planner at checkpoint 1.
-     Section owners: planner (Card), orchestrator /task (Approval and the Status line), coder (Implementation report),
-     reviewer (Review), tester (Test protocol), docs-keeper (Status, Final report). Never edit another role's section.
+<!-- One file per task: kb/tasks/T-NNN-<slug>.md, created by the planner at checkpoint 1.
+     One writer per header field and per section: .claude/rules/kb-conventions.md §Task card. Never edit another role's part.
      Labels below are grepped: keep them character-exact. -->
 
 - Status: DRAFT
+- Blocked from: 
+- Model: 
 - Week: Week <n>
 - Estimate: E-NN | none
 - Requirements: FR-NN, NFR-NN
@@ -15,7 +16,7 @@
 - Confirmed: 
 - Done: 
 
-Status values: `DRAFT` (planner wrote it) → `CONFIRMED` (developer approved at checkpoint 1) → `IN-PROGRESS` → `READY-FOR-CHECK` (checkpoint 2 report sent) → `DONE` (developer accepted). Also `BLOCKED: <reason>`.
+Status: `DRAFT` → `CONFIRMED` → `IN-PROGRESS` → `READY-FOR-CHECK` → `DONE` (remarks at checkpoint 2 send it back to `IN-PROGRESS`); also `BLOCKED: Q-NN`, with the status the card had in `Blocked from:`. `Model:` holds a coder model that is not the default (`coder: opus from round 2`).
 
 ## Card
 
@@ -29,12 +30,13 @@ Status values: `DRAFT` (planner wrote it) → `CONFIRMED` (developer approved at
 - <tempting adjacent work, named explicitly, with the task or backlog ID that owns it>
 
 ### Acceptance criteria
-Every criterion names how it is verified. The tester runs exactly these.
+Every criterion names how it is verified, in three lines at most. The tester runs exactly these.
 - [ ] AC-1: ... | verified by: <command, test, scenario, expected result>
 - [ ] AC-2: ... | verified by: ...
 
 ### Approach
-<Planner's technical plan: modules, models, endpoints, components, libraries. What already exists in the code. Security notes.>
+<Planner's technical plan: modules, models, endpoints, components. What already exists in the code. Security notes.
+For the one key technical choice: up to three options, the recommended first, one line of trade-off each.>
 
 ### Risks and assumptions
 - Assumption: ... (source or reason)
@@ -43,17 +45,18 @@ Every criterion names how it is verified. The tester runs exactly these.
 - <question> | owner: developer | customer (Q-NN once logged)
 
 ## Approval
-<!-- Orchestrator records checkpoint 1 here: date, "approved as is" or the corrections and grill answers,
-     base commit (git rev-parse HEAD), pre-existing changes (git status --porcelain at approval, or "none"). -->
+<!-- orchestrator: checkpoint 1 (date, "approved as is" or the corrections and grill answers, base commit, pre-existing changes or "none").
+     Later: `### Remarks before Round N` (date, the developer's remarks, written before the coder runs), the line `Commit message: <text>`
+     shown at checkpoint 2, and at the end the line `Accepted: YYYY-MM-DD`. -->
 
 ## Implementation report
-<!-- coder: what changed per AC (files), commands run with results, assumptions taken, findings outside scope. Appended once per round: "Round 1", "Round 2". -->
+<!-- coder, one `### Round N` block per round: what changed per AC (files), commands with results and the baseline, assumptions, findings outside scope, the Docs line. -->
 
 ## Review
-<!-- reviewer: verdict CLEAN | RETURN, per round, with file:line evidence for every point. -->
+<!-- reviewer, one `### Round N: CLEAN | RETURN` block per round, with file:line evidence for every point. -->
 
 ## Test protocol
-<!-- tester: per AC: command or scenario, actual result, PASS | FAIL. Verdict PASS | DEFECT | MANUAL, per round. -->
+<!-- tester, one `### Round N: PASS | DEFECT | MANUAL` block per round: per AC the command or scenario, the actual result, PASS | FAIL | MANUAL; the baseline used. -->
 
 ## Final report
-<!-- docs-keeper: summary for checkpoint 2, decisions proposed (D-NNN), manual checks for the developer, kb files updated, backlog items added. The orchestrator reads it to report in chat. -->
+<!-- docs-keeper: summary for checkpoint 2, decisions proposed (D-NNN), manual checks for the developer, kb files updated, backlog items added. -->

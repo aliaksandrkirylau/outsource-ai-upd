@@ -7,7 +7,7 @@ Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 Checks:
   - every row of a status table has as many cells as its header;
   - status words are the ones listed in .claude/rules/kb-conventions.md;
-  - every referenced ID is defined in its home file or in kb/archive/;
+  - every referenced ID is defined in its home file or in kb/archive/ (a task ID also by its card file);
   - no em dash or en dash (kb/sent-messages.md is verbatim and exempt);
   - root kb files carry the Purpose and Last updated header;
   - the Tasks table keeps `Depends on` to task IDs and `Needs` to question IDs;
@@ -32,7 +32,7 @@ STATUS_TABLES = {
     "requirements.md": {"todo", "in-progress", "blocked", "done", "dropped", ""},
 }
 # Tables checked for their cell count only. Add project-specific kb files here (a domain or access model).
-CELL_COUNT_ONLY = ["sources/README.md"]
+CELL_COUNT_ONLY = ["sources/README.md", "architecture.md"]
 LONG_CELL_FILES = {"open-questions.md", "actions.md", "delivery-plan.md"}
 LONG_CELL = 500
 TASK_STATUS = {"DRAFT", "CONFIRMED", "IN-PROGRESS", "READY-FOR-CHECK", "DONE", "BLOCKED"}
@@ -173,6 +173,8 @@ def check_ids(files: list[Path]) -> None:
             for path in (KB / home, KB / "archive" / Path(home).name):
                 if path.exists():
                     defined |= set(re.findall(definition, path.read_text(), re.M))
+        if prefix == "T":  # a new task has a card before its plan row (added at /task Step 4)
+            defined |= {p.name[:5] for p in (KB / "tasks").glob("T-[0-9][0-9][0-9]-*.md")}
         if not defined:
             continue
         for path, text in texts.items():

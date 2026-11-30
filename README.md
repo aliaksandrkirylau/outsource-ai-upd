@@ -6,6 +6,15 @@ This repository is a ready working folder. Clone it, fill the placeholders, put 
 
 It is the second iteration of an internal framework ("outsource-ai"): this version is the one that was actually run on a customer project and corrected along the way. All project and customer details are removed.
 
+## Two variants
+
+The repository holds two variants of the setup on two branches. They share the pipeline, the knowledge base model and the checks, and they never merge into each other: pick one.
+
+| Variant | Branch | For |
+|---|---|---|
+| Solo (this one) | `main` | One developer alone on a customer project: no tracker, one product repository, a commit and push straight after the accept, the customer as the other side |
+| Team | `variant/existing-team` | One engineer inside an existing team: a tracker and a wiki that are only read, several team repositories with their own rules, one git worktree per task, pull requests and their review rounds |
+
 ## Conditions it was built for
 
 Read this before you use it. The setup is not generic: every rule in it was shaped by one kind of project. Where your project differs, the setup needs changes, and [guide/adapting.md](guide/adapting.md) says which.
@@ -26,7 +35,9 @@ Read this before you use it. The setup is not generic: every rule in it was shap
 
 Proven: about three weeks of daily use on one real customer project (about 15 tasks through the full pipeline, about 150 logged decisions, about 70 customer questions, daily check-ins and weekly demos).
 
-Not proven: anything in the right column of the adaptation guide. A team, a tracker, pull requests, an existing codebase and a non-web product were never tried with this setup.
+Added after that run and not yet used on a real project in this variant: the commit check, resuming a task by the status of its card, `kb/architecture.md`, the setup check, the stack pack.
+
+Not proven: the adaptation guide. A tracker, pull requests and an existing codebase are what the team variant is for; several people sharing one folder, a fixed price and a non-web product were never tried with either.
 
 ## How it works
 
@@ -34,7 +45,7 @@ Three ideas carry the whole thing.
 
 1. **The knowledge base is written for agents, not for people.** One fact lives in one place, every fact cites its source, every item has an ID, status words are exact so that skills can grep them. A linter (`.claude/scripts/kb_lint.py`) checks the tables. The developer never has to read it: skills turn it into short briefings.
 2. **A task runs without the developer between two checkpoints.** The developer approves the task card (scope and testable acceptance criteria), then five agents do the work, then the developer accepts the result. Roles are separated on purpose: the reviewer never edits code, the tester never trusts the coder's report, only the docs-keeper touches the knowledge base.
-3. **Claude drafts, the developer decides and sends.** No message to the customer, no commit, no change of scope happens without the developer. New customer wishes land in the backlog as scope requests and wait for a decision.
+3. **Claude drafts, the developer decides and sends.** No message to the customer, no commit, no change of scope happens without the developer. New customer wishes land in the backlog as scope requests and wait for a decision. What goes into a commit is checked by a hook, not only by a written rule.
 
 ### The `/task` pipeline
 
@@ -51,10 +62,10 @@ flowchart TD
     F -- PASS or MANUAL --> G[docs-keeper updates the knowledge base]
     G --> H{Checkpoint 2: developer accepts}
     H -- remarks --> D
-    H -- accept --> I[one commit, push, next task]
+    H -- accept --> I[one commit and push, then the task is DONE]
 ```
 
-It stops and asks the developer when a loop limit is reached, when only the customer can answer, when a choice would change scope, architecture or security beyond the card, and before anything destructive or outward.
+It stops and asks the developer when a loop limit is reached, when only the customer can answer, when a choice would change scope, architecture or security beyond the card, and before anything destructive or outward. A session may end anywhere on the way: `/task T-NNN` reads the status of the card and goes on from there.
 
 ### The day
 
@@ -75,31 +86,39 @@ The full reference is [guide/cheat-sheet.md](guide/cheat-sheet.md).
 ```
 CLAUDE.md                     project map and rules; the only file with project values (placeholders)
 .claude/
-  settings.json               asks before commit, push and any write into docs/; attribution off
+  settings.json               no reading of secrets files; refuses force push, --no-verify, identity and remote
+                              changes; asks before commit, push, writes into docs/, cloud tools, ssh, sudo,
+                              global installs, DROP and TRUNCATE; bypass mode and attribution off; wires the hook
+  hooks/commit_check.py       reads every git commit and push before it runs; refuses or asks with the reason
   rules/writing-style.md      language, dashes, text for the developer, text for the customer
-  rules/kb-conventions.md     IDs, sources, append-only files, status words (loads in kb/)
+  rules/kb-conventions.md     IDs, sources, append-only files, status words, one writer per field (loads in kb/)
   agents/                     planner, coder, reviewer, tester, docs-keeper
   skills/                     task, checkup, daily-prep, process-meeting, worklog, demo-prep, claude-setup,
                               verification-before-completion, systematic-debugging, ui-kit (template)
   scripts/kb_lint.py          mechanical checks of the kb tables
+  scripts/kb_section.py       prints one section of a kb file, so an agent reads only its part
+  scripts/setup_check.py      placeholders left, hook wiring, git identity, the kb lint
   CHANGELOG.md                history of setup changes
-kb/                           empty knowledge base skeleton: router, tables, templates
+kb/                           empty knowledge base skeleton: router, tables, templates, architecture
 docs/                         customer documents as received (read-only for content)
 outbox/                       files prepared for the customer
 local/                        local-only helper files
 product/                      (you add it) the git repository with the product code
 guide/                        cheat sheet, adaptation guide, lessons, template of the product CLAUDE.md
+  stack-packs/python-backend/ optional: ready conventions, review checklist and proof rules for a Python backend
 ```
 
 ## Start a project
 
-1. Clone this repository into the project's working folder and delete its `.git` (the working folder is not a repository; if you want to version it, see the adaptation guide first).
-2. Fill the placeholders: `grep -rn "{{" CLAUDE.md kb .claude`. `CLAUDE.md` §Project is the one place that holds the project values (customer, hours, branch, git identity, the language you talk in).
-3. Put the customer's documents into `docs/` as received. Run `/process-meeting docs/<file>` for each: it gives the document a source ID and a text extract, and pulls requirements, questions and discrepancies out of it.
-4. Clone or create the product repository in `product/` and set its repo-local git identity. The first code task creates `product/CLAUDE.md` from [guide/product-CLAUDE.template.md](guide/product-CLAUDE.template.md): commands, conventions, known traps.
-5. Seed `kb/sent-messages.md` with a few real messages of yours, so that drafts sound like you from day one.
-6. Decide what to do with the `ui-kit` skill: fill it when the customer's design system arrives, or delete it (see the comment inside).
-7. Build the plan: ask Claude to draft `kb/delivery-plan.md` (weeks, demos, tasks) from the requirements and your estimate, then correct it. From then on: `/task`.
+1. Clone this repository into the project's working folder and delete its `.git` (the working folder is not a repository; a local history of it is an option, see the adaptation guide).
+2. Fill the placeholders: `python3 -I .claude/scripts/setup_check.py` lists every one that is left. `CLAUDE.md` §Project is the one place that holds the project values (customer, hours, branch, git identity, the language you talk in).
+3. Clone or create the product repository in `product/` and set its repo-local git identity.
+4. Run `python3 -I .claude/scripts/setup_check.py` until it reports no error: placeholders left, the wiring of the commit check, the git identity, the kb lint.
+5. Put the customer's documents into `docs/` as received. Run `/process-meeting docs/<file>` for each: it gives the document a source ID and a text extract, and pulls requirements, questions and discrepancies out of it.
+6. The first code task creates `product/CLAUDE.md` from [guide/product-CLAUDE.template.md](guide/product-CLAUDE.template.md): commands, conventions, known traps. For a Python backend, tell it to apply [guide/stack-packs/python-backend](guide/stack-packs/python-backend/README.md).
+7. Seed `kb/sent-messages.md` with a few real messages of yours, so that drafts sound like you from day one.
+8. Decide what to do with the `ui-kit` skill: fill it when the customer's design system arrives, or delete it (see the comment inside).
+9. Build the plan: ask Claude to draft `kb/delivery-plan.md` (weeks, demos, tasks) from the requirements and your estimate, then correct it. From then on: `/task`.
 
 Check at any time: `python3 -I .claude/scripts/kb_lint.py` prints `kb lint: clean` on a healthy knowledge base.
 
@@ -111,19 +130,21 @@ Short version of [guide/adapting.md](guide/adapting.md):
 
 | Your project has | Main changes |
 |---|---|
-| Jira or another tracker | Decide which side owns the task list. Add a tracker key to the plan and the task card, an intake step and a status sync at the checkpoints. Tracker writes are outward actions: draft first or ask first |
-| A team | The working folder becomes a shared private repository; an owner per task; ID allocation without collisions; a worklog and a briefing per person |
-| Pull requests and CI | `/task` Step 3 creates a branch, Step 7 pushes it and opens the pull request; accept no longer means merged |
-| An existing codebase | A first task that maps the code into `product/CLAUDE.md`; the baseline of failing checks becomes part of every card |
+| An existing team with a tracker, a wiki and pull requests | Take the team variant (§Two variants) |
+| Only a tracker | Decide which side owns the task list. Add a tracker key to the plan and the task card, an intake step and a status sync at the checkpoints. Tracker writes are outward actions: draft first or ask first |
+| Only pull requests and CI | `/task` Step 3 creates a branch, Step 7 pushes it and opens the pull request; `DONE` then means merged |
+| Several people in one folder | The working folder becomes a shared private repository; an owner per task; ID allocation without collisions; a worklog and a briefing per person |
+| An existing codebase | A first task that maps the code into `product/CLAUDE.md` and `kb/architecture.md`; the baseline of failing checks becomes part of every card |
+| A Python backend | Apply the stack pack in `guide/stack-packs/python-backend/` |
 | Fixed price or sprints | Rewrite the "Time and scope" rule; the plan's weeks become sprints; estimates start to matter |
 | No daily, no demo, no day report | Delete the skill and its mentions; nothing else depends on them |
-| A product that is not a web application | Rewrite the reviewer's security checklist, the planner's negative criteria and the proof table of `verification-before-completion` |
+| A product that is not a web application | Rewrite the reviewer's security checklist, the planner's negative criteria and the proof table of `verification-before-completion`; everything else about the stack goes into `product/CLAUDE.md` |
 
 Why each rule exists, so you know what you lose when you remove it: [guide/lessons.md](guide/lessons.md).
 
 ## Guardrails that hold everything together
 
-- Git: read-only commands freely; any write only on the developer's word. The accept in `/task` is that word for the task's own commit and push, and the permission prompt still shows. Commits go out under the developer's identity only: no co-author trailer, no AI marker anywhere.
+- Git: read-only commands freely; any write only on the developer's word. The accept in `/task` is that word for the task's own commit and push, and the permission prompt still shows. Commits go out under the developer's identity only: no co-author trailer, no AI marker anywhere. The commit check refuses a commit that breaks this.
 - Customer: drafts only. Nothing is posted to a chat, a tracker or email.
 - Facts: never invented. Unknown becomes a question in `kb/open-questions.md`.
 - Scope: a customer wish is a scope request in the backlog until the developer decides.

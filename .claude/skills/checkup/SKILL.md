@@ -1,21 +1,21 @@
 ---
 name: checkup
 description: >-
-  Internal checkup for the developer only, nothing for the customer: finds
-  contradictions and stale facts in the knowledge base, fixes the mechanical ones,
-  moves closed items to kb/archive/ so agents read only live facts, tidies docs/
-  after approval (full run only), checks the Claude setup (report only), resolves conflicts with a one-question-at-a-time
-  grill, and ends with a short project status (stage, next step, blockers, urgent
-  items). Use when the developer asks, in any language, for a checkup, the project
-  status, where the project stands, or to clean or reconcile the knowledge base.
+  Internal checkup for the developer only, nothing for the customer. A plain
+  question, in any language, about the project status or where things stand is
+  answered with the mode quick: a short status (stage, next step, blockers, urgent
+  items) that changes no file. The full run is only for a request to check up, clean
+  or reconcile the knowledge base: it finds contradictions and stale facts, fixes the
+  mechanical ones, moves closed items to kb/archive/, tidies docs/ after approval,
+  checks the Claude setup (report only), settles conflicts with a
+  one-question-at-a-time grill, and ends with the same status.
 argument-hint: "[quick]"
 ---
 
 # /checkup
 
-Mode: `$ARGUMENTS`. `quick`: Steps 1 and 7 only (status, no fixes, no questions, nothing in `docs/`). Empty: the full run.
-Everything shown to the developer follows `.claude/rules/writing-style.md` §Text the developer reads: words first, the ID in brackets after, never an ID alone.
-Reply in the developer's language (`CLAUDE.md` §Always); files in English. Nothing from this skill goes to the customer: no paste-ready blocks, no messages.
+Mode: `$ARGUMENTS`. `quick`: Steps 1 and 7 only (status; no fixes, no questions, no agent, no file written). Empty: the full run. When you start this skill yourself for a status question, the mode is `quick`.
+Reply in the developer's language (`CLAUDE.md` §Always), words first and the ID in brackets after, never an ID alone; files in English. Nothing from this skill goes to the customer: no paste-ready blocks, no messages.
 
 ## Step 1: gather (read only what is listed)
 
@@ -31,13 +31,13 @@ Reply in the developer's language (`CLAUDE.md` §Always); files in English. Noth
 Check and collect findings; do not fix yet.
 - Run `python3 -I .claude/scripts/kb_lint.py` first: it checks cell counts, status words, dangling IDs, dashes and file headers. Its findings are mechanical unless the right fix is unclear.
 - Every ID referenced in `kb/` exists in its defining file or in `kb/archive/` (`grep -o -E "\b(FR|NFR|D|Q|X|B|R|TD|BL|T|S|E|P|A)-[0-9]+\b"`).
-- Task statuses agree between `delivery-plan.md` and the task files.
+- Each task's plan row matches its card's `Status:` by the mapping in `.claude/rules/kb-conventions.md` §Task card. A card that is `BLOCKED` on a question now `answered` or `closed` is reported with the line `/task T-NNN`, not fixed.
 - Every row of a status table has as many cells as its header (a missing cell shifts `Task` and `Status` one column left). A short row is mechanical when the missing cell is clear from the row text.
 - Every backlog row with Kind `finding` and Status `open` has a live owner: its `Task` cell lists at least one T-NNN whose status in `delivery-plan.md` is `todo`, `in-progress` or `blocked`. Otherwise (empty cell, a name such as `developer`, or only `done` or `dropped` tasks) it is an orphan finding: record it with a suggested owner, the live task whose requirements or area fit, or "none fits".
 - Every `core` requirement is covered by a task, except rows whose Notes start with `operational` or `process`.
 - `answered` questions have their `Affects` applied; closed blockers and resolved discrepancies are not still cited as open elsewhere.
 - A `superseded` decision is not cited as in force; a `dropped` task or requirement is not a dependency of a live one.
-- The same fact (date, name, number, scope line) does not differ between two files. When it does, the file that owns the fact (`kb/README.md` §Where to find what) is presumed right.
+- Facts with copies (dates of weeks, demos and milestones; names and roles of people; the repository remote and branch): grep each and compare the copies with the file that owns the fact (`kb/README.md` §Where to find what), which is presumed right. Only these are compared; the status says so.
 - Stale items: `open` or `deferred` questions whose `Send on` is past; `sent` questions without an answer for more than 2 working days; `open` actions past their due date; `proposed` decisions older than 5 working days; `Last updated` older than 7 days on a file whose facts changed. A task that is later than its week is not a finding (`CLAUDE.md` §Always).
 - Status-table cells that grew into a history (more than two sentences, dated episodes): condensation candidates for Step 4.
 - Stale content inside append-only files (`decisions.md`, `worklog/`, `meetings/`): a draft or forward-looking section (for example a Prep or a Reply draft) that still offers or plans something a later file or decision has overtaken. A past record that merely describes what was true then is not stale. Never fix it: it is flag-only (see below).
@@ -50,7 +50,7 @@ Sort each finding into one of four:
 
 ## Step 3: setup check (report only)
 
-Read `CLAUDE.md`, `kb/README.md` and the frontmatter and file references of `.claude/skills/*/SKILL.md`, `.claude/agents/*.md`, `.claude/rules/*.md`. Report:
+Run `python3 -I .claude/scripts/setup_check.py` and report what it prints. Then read `CLAUDE.md`, `kb/README.md` and the frontmatter and file references of `.claude/skills/*/SKILL.md`, `.claude/agents/*.md`, `.claude/rules/*.md`. Report:
 - a path, skill, agent or section that is referenced but does not exist;
 - skills present in `.claude/skills/` but missing in `CLAUDE.md` §Workflow (user-invocable ones), and the reverse;
 - an agent's `skills:` entry without a skill folder;
@@ -65,8 +65,6 @@ Move a row or entry to `kb/archive/<same file name>` when all hold:
 - no live item depends on it: no `open` or `sent` question, `open` risk, `in-progress` or `todo` task or `proposed` decision cites it as still pending.
 
 Also list condensation candidates in live rows of status tables: dated history in a `Next action`, `Resolution` or `Answer` cell that no longer matters (keep the current state and the source, drop the narrative). Append-only files are never condensed.
-
-Archive files: same title with " (archive)", the standard header, the same table columns plus a last column `Archived` (YYYY-MM-DD). Decisions are moved as whole entries, verbatim. Rows are moved verbatim; never edit an archived row. Create a file only when its first row arrives.
 
 Show the full list (archive moves and condensations, one line each) and apply it after one approval from the developer; the developer may exclude items.
 
@@ -93,7 +91,7 @@ Launch `docs-keeper` with one brief: the mechanical fixes, the approved archive 
 
 1. **Stage**: the week (dates), the week's goal, the next demo and the next customer milestone with their dates.
 2. **Progress**: tasks `done` and tasks left, as counts. No verdict on pace and no count of remaining days (`CLAUDE.md` §Always).
-3. **Now**: the task in progress and its status; uncommitted work in `product/`.
+3. **Now**: every card that is not `DONE`, with its status and what it waits for; uncommitted work in `product/`.
 4. **Next**: the task the "Next task rule" picks, or why none is free and the best alternative.
 5. **Blockers**: open B-NN with what each waits for.
 6. **Urgent**: P0 and P1 questions not answered (and how long they wait), the developer's overdue to-dos (`kb/actions.md`), `proposed` decisions to accept, scope requests waiting for a decision, the next meeting and the command to run before it.

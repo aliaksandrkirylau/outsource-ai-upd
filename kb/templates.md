@@ -1,7 +1,7 @@
 # File templates
 
 Purpose: the structure of the dated files that have no file of their own to copy on a new project: a worklog day, a meeting record, a source extract. Once real files exist, they follow the same structure.
-Written by: `/claude-setup` (structure only). Last updated: 2026-11-23.
+Written by: `/claude-setup` (structure only). Last updated: 2026-11-30.
 
 Labels are grepped: keep them character-exact. The task card has its own template: `kb/tasks/_template.md`.
 
@@ -71,7 +71,7 @@ Something learned later the same day goes under a new dated sub-heading of the s
 - Original: `docs/<path as received>`
 - Kind: <customer document | our estimate | prototype | ...>, <format>, <version and date>
 - Authoritative for: <which facts this source decides>
-- Extracted: YYYY-MM-DD with `.claude/skills/process-meeting/scripts/extract.py`. Generated text: if it conflicts with the original, the original wins.
+- Extracted: YYYY-MM-DD (the same date as `Read on` in the index) with `.claude/skills/process-meeting/scripts/extract.py`. Generated text: if it conflicts with the original, the original wins.
 
 ---
 <the extracted text>

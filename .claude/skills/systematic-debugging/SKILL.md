@@ -24,7 +24,8 @@ Typical families worth a first look in a web product:
 1. Read the full error and the actual response, not the code.
 2. Reproduce reliably with known test data. Capture the exact input and output. Not reproducible: gather more data, do not guess.
 3. Check the data directly when a result is empty or wrong: does the row, the grant, the user exist? Count with and without the filter.
-4. Follow the request across boundaries (browser, frontend, backend handler, permission check, database, external service) and find where it goes wrong. Investigate only that layer.
+4. Check what changed recently around the failing area: `git log` and `git diff` of the path, dependency versions, configuration.
+5. Follow the request across boundaries (browser, frontend, backend handler, permission check, database, external service) and find where it goes wrong. Investigate only that layer.
 
 ## Phase 2: compare
 

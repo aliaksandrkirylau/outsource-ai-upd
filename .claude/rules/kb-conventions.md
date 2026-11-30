@@ -41,6 +41,8 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 - Status tables (`open-questions.md`, `actions.md`, `risks.md`, `discrepancies.md`, `backlog.md`, `delivery-plan.md`, `requirements.md`): edit the row in place.
 - A status-table cell holds the current state: at most two sentences plus the source (a meeting file, a decision ID). Never append a dated history to a cell: the history is already in `meetings/`. When the state changes, replace the cell text.
 - No running notes above a table: a file header explains the columns and nothing else.
+- A number (a count, a duration, a limit) is written with its date and how it was obtained, or marked as a target.
+- Nothing secret or personal goes into `kb/`: no tokens, keys or passwords, no personal data of the customer's users. The names of secrets and settings are fine.
 - One fact lives in one place. When a fact changes, update that place and every row that lists it in `Affects` or references its ID.
 - When a question is answered: fill `Answer` and `Answered`, set `answered`, then apply the answer to every file in its `Affects` column, and say which files changed.
 - A question the customer cannot answer yet: Status `deferred`, the reason in `Answer`, a new date in `Send on`. A question settled without the customer's answer (the developer decided, or it no longer matters): Status `closed`, with who settled it and why in `Answer`.
@@ -58,4 +60,24 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 | `backlog.md` | open, planned, done, dropped |
 | `delivery-plan.md`, `requirements.md` | todo, in-progress, blocked, done, dropped (requirements with priority `out` have no status) |
 | `decisions.md` | proposed, accepted, superseded by D-NNN |
-| `tasks/T-NNN-*.md` | DRAFT, CONFIRMED, IN-PROGRESS, READY-FOR-CHECK, DONE, BLOCKED |
+| `tasks/T-NNN-*.md` | see §Task card |
+
+## Task card
+
+One writer per header field and per section; nobody edits another role's part.
+
+| Writer | Writes |
+|---|---|
+| orchestrator (`/task`), alone | `Status:`, `Blocked from:`, `Model:`, `Confirmed:`, `Done:`; `## Approval` |
+| planner | Creates the card from `kb/tasks/_template.md`; `## Card`; `Week:`, `Estimate:`, `Requirements:`, `Depends on:`, `Decisions in force:`, `Created:` |
+| coder, reviewer, tester | Their own section only (`## Implementation report`, `## Review`, `## Test protocol`), one `### Round N` block per round |
+| docs-keeper | `## Final report`; no header field |
+
+| Card status | Plan row in `delivery-plan.md` |
+|---|---|
+| `DRAFT` (the planner wrote it), `CONFIRMED` (the developer approved it at checkpoint 1) | `todo` |
+| `IN-PROGRESS`, `READY-FOR-CHECK` (the checkpoint 2 report is out) | `in-progress` |
+| `DONE` (the developer accepted and the commit is pushed) | `done (YYYY-MM-DD)` |
+| `BLOCKED: Q-NN` (`Blocked from:` holds the status the card had) | `blocked` |
+
+The orchestrator sets the card, the docs-keeper sets the row in the same step. How a card is resumed from each status: the task skill, §Resuming a task.
