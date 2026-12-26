@@ -35,9 +35,10 @@ Local addresses: {{URLS_AND_PORTS}}. (web)
 | `{{SEED}}` | Local only: add demo data and test users; safe to run twice (web) |
 | `{{LINT}}` | Linter and format check |
 | `{{TYPECHECK}}` | Type check |
-| `{{TEST}}` | Unit and integration tests |
+| `{{TEST_FAST}}` | Fast tests while working: at most about 15 seconds, no live server, no large files |
+| `{{TEST}}` | All unit and integration tests |
 | `{{E2E}}` | Browser tests; what must be running first (web) |
-| `{{CHECK_ALL}}` | Every lint, type check, test and build; must pass before work is called done |
+| `{{CHECK_ALL}}` | The full checks: every lint, type check, test and build; must pass before work is called done. Target: at most {{SECONDS}} seconds |
 
 ## Conventions
 
@@ -57,6 +58,8 @@ Local addresses: {{URLS_AND_PORTS}}. (web)
 ## Testing
 
 - Every change ships with tests.
+- Heavy tests (a live server, large files, a browser) carry their own marker and stay out of the fast set.
+- When the full checks grow past their target: share one server per group, run tests in parallel (own port and own folder each), shrink the data. Never by dropping a test.
 - Access-related changes test both an allowed user and a refused user. (web)
 - `{{CHECK_ALL}}` passes before work is called done.
 

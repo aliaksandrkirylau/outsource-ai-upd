@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mechanical checks of the knowledge base in kb/.
 
-Run from anywhere: python3 -I .claude/scripts/kb_lint.py
+Run from anywhere: sh .claude/scripts/py.sh .claude/scripts/kb_lint.py
 Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 
 Checks:
@@ -14,12 +14,16 @@ Checks:
     and `Week` to `Week <n>`;
   - a task card criterion marked `(assumed)` has its `- AC-N (assumed):` question under Open questions and,
     from CONFIRMED on, its Q-NN in the `- Assumptions logged:` line of Approval;
+  - a task card's `Risk:`, once the card is past DRAFT, is small, normal or high, a reason in parentheses allowed;
+    the `check:` part of a criterion is auto, run or risk (older cards have neither: fine);
+  - every file is UTF-8;
   - WARN: a cell of open-questions, actions or the plan that grew past 500 characters.
 """
 from __future__ import annotations
 
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,6 +43,8 @@ CELL_COUNT_ONLY = ["sources/README.md", "architecture.md"]
 LONG_CELL_FILES = {"open-questions.md", "actions.md", "delivery-plan.md"}
 LONG_CELL = 500
 TASK_STATUS = {"DRAFT", "CONFIRMED", "IN-PROGRESS", "READY-FOR-CHECK", "DONE", "BLOCKED"}
+RISK = r"(?:small|normal|high)(?:\s*\(.+\))?"
+CHECK = {"auto", "run", "risk"}
 DASHES = "\u2013\u2014"
 
 # prefix -> (reference pattern, definition pattern, home files relative to kb/)
@@ -59,7 +65,16 @@ warnings: list[str] = []
 
 
 def rel(path: Path) -> str:
-    return str(path.relative_to(ROOT))
+    return path.relative_to(ROOT).as_posix()
+
+
+@lru_cache(maxsize=None)
+def read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        errors.append(f"{rel(path)}: not UTF-8 (byte {error.start}): save the file as UTF-8")
+        return path.read_text(encoding="utf-8", errors="replace")
 
 
 def cells(line: str) -> list[str]:
@@ -78,7 +93,7 @@ def tables(path: Path):
     header: list[str] | None = None
     rows: list[tuple[int, list[str]]] = []
     in_code = False
-    for number, line in enumerate(path.read_text().split("\n"), 1):
+    for number, line in enumerate(read(path).split("\n"), 1):
         if line.startswith("```"):
             in_code = not in_code
         if not in_code and line.startswith("|"):
@@ -138,7 +153,7 @@ def check_tables(path: Path, allowed: set[str] | None) -> None:
 
 def check_headers() -> None:
     for path in sorted(KB.glob("*.md")) + sorted((KB / "archive").glob("*.md")):
-        head = "\n".join(path.read_text().split("\n")[:6])
+        head = "\n".join(read(path).split("\n")[:6])
         if "Purpose:" not in head or not re.search(r"Last updated: \d{4}-\d{2}-\d{2}", head):
             errors.append(f"{rel(path)}:1 header needs 'Purpose:' and 'Last updated: YYYY-MM-DD'")
 
@@ -147,7 +162,7 @@ def check_statuses_in_entries() -> None:
     decisions = KB / "decisions.md"
     if decisions.exists():
         in_code = False
-        for number, line in enumerate(decisions.read_text().split("\n"), 1):
+        for number, line in enumerate(read(decisions).split("\n"), 1):
             if line.startswith("```"):
                 in_code = not in_code
             if in_code or not line.startswith("- Status:"):
@@ -156,7 +171,7 @@ def check_statuses_in_entries() -> None:
             if value not in ("proposed", "accepted") and not re.fullmatch(r"superseded by D-\d{3}", value):
                 errors.append(f"{rel(decisions)}:{number} decision status '{value}'")
     for path in sorted((KB / "tasks").glob("T-*.md")):
-        for number, line in enumerate(path.read_text().split("\n")[:20], 1):
+        for number, line in enumerate(read(path).split("\n")[:20], 1):
             if line.startswith("- Status:"):
                 word = line[len("- Status:"):].strip().split(" ")[0].rstrip(":")
                 if word not in TASK_STATUS:
@@ -175,7 +190,7 @@ def section(text: str, heading: str) -> str:
 
 def check_assumptions() -> None:
     for path in sorted((KB / "tasks").glob("T-*.md")):
-        text = path.read_text()
+        text = read(path)
         assumed = re.findall(r"^- \[[ x]\] (AC-\d+):[^\n]*\(assumed\)", section(text, "Acceptance criteria"), re.M)
         if not assumed:
             continue
@@ -190,23 +205,41 @@ def check_assumptions() -> None:
                 errors.append(f"{rel(path)}: {ac} is marked (assumed), and `- Assumptions logged:` in Approval names no Q-NN for it")
 
 
+def check_risk() -> None:
+    """The `Risk:` header and the `check:` part of the criteria; both are optional."""
+    for path in sorted((KB / "tasks").glob("T-*.md")):
+        text = read(path)
+        header = re.split(r"^## ", text, maxsplit=1, flags=re.M)[0]
+        status = re.search(r"^- Status:[ \t]*([A-Z-]*)", header, re.M)
+        risk = re.search(r"^- Risk:(.*)$", header, re.M)
+        if risk and not (status and status.group(1) == "DRAFT") and not re.fullmatch(RISK, risk.group(1).strip()):
+            errors.append(f"{rel(path)}: `Risk:` is '{risk.group(1).strip()[:40]}', allowed: small, normal, high, "
+                          "with a reason in parentheses if needed")
+        criteria = re.split(r"^(?=- )", section(text, "Acceptance criteria"), flags=re.M)
+        for criterion in criteria:
+            name = re.match(r"- \[[ xX]\] (AC-\d+):", criterion)
+            for part in cells(" ".join(criterion.split("\n\n")[0].split()))[1:] if name else ():
+                if part.startswith("check:") and part[len("check:"):].strip() not in CHECK:
+                    errors.append(f"{rel(path)}: {name.group(1)} has `{part[:40]}`, allowed after `check:`: auto, run, risk")
+
+
 def check_dashes(files: list[Path]) -> None:
     for path in files:
         if path.name == "sent-messages.md":
             continue
-        for number, line in enumerate(path.read_text().split("\n"), 1):
+        for number, line in enumerate(read(path).split("\n"), 1):
             if any(d in line for d in DASHES):
                 errors.append(f"{rel(path)}:{number} em or en dash")
 
 
 def check_ids(files: list[Path]) -> None:
-    texts = {path: path.read_text() for path in files}
+    texts = {path: read(path) for path in files}
     for prefix, (ref, definition, homes) in IDS.items():
         defined: set[str] = set()
         for home in homes:
             for path in (KB / home, KB / "archive" / Path(home).name):
                 if path.exists():
-                    defined |= set(re.findall(definition, path.read_text(), re.M))
+                    defined |= set(re.findall(definition, read(path), re.M))
         if prefix == "T":  # a new task has a card before its plan row (added at /task Step 4)
             defined |= {p.name[:5] for p in (KB / "tasks").glob("T-[0-9][0-9][0-9]-*.md")}
         if not defined:
@@ -219,6 +252,7 @@ def check_ids(files: list[Path]) -> None:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     if not KB.is_dir():
         print(f"kb lint: no kb folder at {KB}")
         return 1
@@ -233,6 +267,7 @@ def main() -> int:
     check_headers()
     check_statuses_in_entries()
     check_assumptions()
+    check_risk()
     check_dashes(files)
     check_ids(files)
     for line in errors:

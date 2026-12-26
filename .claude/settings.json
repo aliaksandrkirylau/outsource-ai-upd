@@ -87,12 +87,13 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/commit_check.py\"",
-            "timeout": 30
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_commit_check.sh\" || exit 2",
+            "timeout": 30,
+            "onFailure": "block"
           }
         ]
       }

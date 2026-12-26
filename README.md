@@ -6,14 +6,15 @@ This repository is a ready working folder. Clone it, fill the placeholders, put 
 
 It is the second iteration of an internal framework ("outsource-ai"): this version is the one that was actually run on a customer project and corrected along the way. All project and customer details are removed.
 
-## Two variants
+## Three variants
 
-The repository holds two variants of the setup on two branches. They share the pipeline, the knowledge base model and the checks, and they never merge into each other: pick one.
+The repository holds three variants of the setup on three branches. They share the pipeline, the knowledge base model and the checks, and they never merge into each other: pick one.
 
 | Variant | Branch | For |
 |---|---|---|
 | Solo (this one) | `main` | One developer alone on a customer project: no tracker, one product repository, a commit and push straight after the accept, the customer as the other side |
 | Team | `variant/existing-team` | One engineer inside an existing team: a tracker and a wiki that are only read, several team repositories with their own rules, one git worktree per task, pull requests and their review rounds |
+| Personal | `variant/personal` | Your own small project from a spec, without a customer: one checkpoint for the whole project, then it is built, checked and pushed without you |
 
 ## Conditions it was built for
 
@@ -44,7 +45,7 @@ Not proven: the adaptation guide. A tracker, pull requests and an existing codeb
 Three ideas carry the whole thing.
 
 1. **The knowledge base is written for agents, not for people.** One fact lives in one place, every fact cites its source, every item has an ID, status words are exact so that skills can grep them. A linter (`.claude/scripts/kb_lint.py`) checks the tables. The developer never has to read it: skills turn it into short briefings.
-2. **A task runs without the developer between two checkpoints.** The developer approves the task card (scope and testable acceptance criteria), then five agents do the work, then the developer accepts the result. Roles are separated on purpose: the reviewer never edits code, the tester never trusts the coder's report, only the docs-keeper touches the knowledge base.
+2. **A task runs without the developer between two checkpoints.** The developer approves the task card (scope and testable acceptance criteria), then five agents do the work, then the developer accepts the result. The effort follows the risk level of the card: a small task has one checker, a high-risk card is reviewed before any code. Roles are separated on purpose: the reviewer never edits code, the tester takes a receipt or a run of its own for proof, never the coder's word, only the docs-keeper touches the knowledge base.
 3. **Claude drafts, the developer decides and sends.** No message to the customer, no commit, no change of scope happens without the developer. New customer wishes land in the backlog as scope requests and wait for a decision. What goes into a commit is checked by a hook, not only by a written rule.
 
 ### The `/task` pipeline
@@ -54,12 +55,13 @@ flowchart TD
     A[Next row of kb/delivery-plan.md] --> B[planner writes the task card]
     B --> C{Checkpoint 1: developer approves the card}
     C -- corrections --> B
+    B -. high risk .-> R[reviewer checks the card] -.-> C
     C -- approved --> D[coder implements, with unit tests]
-    D --> E[reviewer: CLEAN or RETURN]
-    E -- RETURN, at most 2 --> D
-    E -- CLEAN --> F[tester runs the system: PASS, DEFECT or MANUAL]
-    F -- DEFECT, at most 2 --> D
-    F -- PASS or MANUAL --> G[docs-keeper updates the knowledge base]
+    D --> E[reviewer attacks the change, tester proves the criteria: at the same time]
+    E -- RETURN or DEFECT, at most 2 rounds --> D
+    E -- only notes --> N[coder fixes them, one short check]
+    E -- clean --> G[docs-keeper updates the knowledge base]
+    N --> G
     G --> H{Checkpoint 2: developer accepts}
     H -- remarks --> D
     H -- accept --> I[one commit and push, then the task is DONE]
@@ -89,15 +91,18 @@ CLAUDE.md                     project map and rules; the only file with project 
   settings.json               no reading of secrets files; refuses force push, --no-verify, identity and remote
                               changes; asks before commit, push, writes into docs/, cloud tools, ssh, sudo,
                               global installs, DROP and TRUNCATE; bypass mode and attribution off; wires the hook
+  hooks/run_commit_check.sh   the wired entry of the commit check; starts Python only for a commit or a push
   hooks/commit_check.py       reads every git commit and push before it runs; refuses or asks with the reason
   rules/writing-style.md      language, dashes, text for the developer, text for the customer
   rules/kb-conventions.md     IDs, sources, append-only files, status words, one writer per field (loads in kb/)
   agents/                     planner, coder, reviewer, tester, docs-keeper
   skills/                     task, checkup, daily-prep, process-meeting, worklog, demo-prep, claude-setup,
                               verification-before-completion, systematic-debugging, ui-kit (optional template)
+  scripts/py.sh               starts every script with a Python that really works (on Windows `python3` can be a stub)
+  scripts/checks.py           runs the full checks once per state of the code and keeps a receipt
   scripts/kb_lint.py          mechanical checks of the kb tables
   scripts/kb_section.py       prints one section of a kb file, so an agent reads only its part
-  scripts/setup_check.py      placeholders and TEMPLATE comments left, agents' skills, hook wiring, git identity,
+  scripts/setup_check.py      placeholders and TEMPLATE comments left, agents and their skills, hook wiring, line ends, Python, git identity,
                               the kb lint
   CHANGELOG.md                history of setup changes
 kb/                           empty knowledge base skeleton: router, tables, templates, architecture
@@ -127,13 +132,13 @@ guide/                        cheat sheet, adaptation guide, lessons, template o
    git -C product commit -m "Add project conventions"
    git -C product push -u origin <branch>
    ```
-5. Run `python3 -I .claude/scripts/setup_check.py` until it reports no ERROR. The WARN lines left name the files filled in the next steps: `kb/overview.md`, `kb/delivery-plan.md` and the `ui-kit` skill.
+5. Run `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` until it reports no ERROR (on Windows in Git Bash). Then start a session in the folder and ask which project agents it sees: planner, coder, reviewer, tester and docs-keeper must be named. If not, restart Claude Code in this folder. The WARN lines left name the files filled in the next steps: `kb/overview.md`, `kb/delivery-plan.md` and the `ui-kit` skill.
 6. Put the customer's documents into `docs/` as received. Run `/process-meeting docs/<file>` for each: it gives the document a source ID and a text extract, pulls requirements, questions and discrepancies out of it, and fills `kb/overview.md`. A value no document gives is written `unknown (Q-NN)` with a question for the customer, never guessed.
 7. `kb/sent-messages.md` is the tone reference for drafts. Empty is normal on day one; if you have a few real messages to this customer, paste them there.
 8. Decide what to do with the `ui-kit` skill: fill it when the customer's design system arrives, or delete it (`guide/adapting.md` §The stack, row "No user interface").
 9. Build the plan: ask Claude to draft `kb/delivery-plan.md` (weeks, demos, tasks) from the requirements and your estimate, then correct it. Ready for the first `/task` when the setup check reports no ERROR and at most the `ui-kit` WARN (its kit has not arrived).
 
-Check at any time: `python3 -I .claude/scripts/kb_lint.py` prints `kb lint: clean` on a healthy knowledge base.
+Check at any time: `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` prints `kb lint: clean` on a healthy knowledge base.
 
 ## Adapting it
 
@@ -143,7 +148,7 @@ Short version of [guide/adapting.md](guide/adapting.md):
 
 | Your project has | Main changes |
 |---|---|
-| An existing team with a tracker, a wiki and pull requests | Take the team variant (§Two variants) |
+| An existing team with a tracker, a wiki and pull requests | Take the team variant (§Three variants) |
 | Only a tracker | Decide which side owns the task list. Add a tracker key to the plan and the task card, an intake step and a status sync at the checkpoints. Tracker writes are outward actions: draft first or ask first |
 | Only pull requests and CI | `/task` Step 3 creates a branch, Step 7 pushes it and opens the pull request; `DONE` then means merged |
 | Several people in one folder | The working folder becomes a shared private repository; an owner per task; ID allocation without collisions; a worklog and a briefing per person |

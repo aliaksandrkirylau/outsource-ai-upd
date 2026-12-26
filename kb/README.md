@@ -3,7 +3,7 @@
 Purpose: tells an agent which file answers which question, who may write it, and how IDs work.
 Written by: docs-keeper and the skills. Last updated: 2026-11-30.
 
-Read only the files your task needs. Append-only files (`decisions.md`, `worklog/`, `meetings/`, `sent-messages.md`) and tables that grew long (`requirements.md`, `open-questions.md`, `discrepancies.md`, `backlog.md`): grep by ID, term or date, do not read whole. One section of a file: `python3 -I .claude/scripts/kb_section.py <file> <heading>`.
+Read only the files your task needs. Append-only files (`decisions.md`, `worklog/`, `meetings/`, `sent-messages.md`) and tables that grew long (`requirements.md`, `open-questions.md`, `discrepancies.md`, `backlog.md`): grep by ID, term or date, do not read whole. One section of a file: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py <file> <heading>`.
 Conventions for writing here: `.claude/rules/kb-conventions.md` (loads automatically for `kb/**`).
 Where a line here and the code in `product/` disagree about what the product does, the code is right and the line is fixed.
 Never here: a secret value (token, key, password); the name of a secret or a setting is fine.
@@ -70,4 +70,4 @@ Launching agents: `/task` launches planner, coder, reviewer, tester and docs-kee
 `docs/` (customer originals): content is never edited. `/process-meeting` may add a file as received; a full `/checkup` may move, rename or delete after the developer's approval (`CLAUDE.md` §Permissions).
 `outbox/` (files prepared for the customer) is not part of the knowledge base: nothing is cited from there, and no internal ID goes into it.
 
-Check after any change to a status table: `python3 -I .claude/scripts/kb_lint.py` (run from the working folder).
+Check after any change to a status table: `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` (run from the working folder).

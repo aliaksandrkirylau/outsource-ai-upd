@@ -29,7 +29,7 @@ Reply in the developer's language (`CLAUDE.md` §Always), words first and the ID
 ## Step 2: knowledge base consistency
 
 Check and collect findings; do not fix yet.
-- Run `python3 -I .claude/scripts/kb_lint.py` first: it checks cell counts, status words, dangling IDs, dashes and file headers. Its findings are mechanical unless the right fix is unclear.
+- Run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` first: it checks cell counts, status words, dangling IDs, dashes and file headers. Its findings are mechanical unless the right fix is unclear.
 - Every ID referenced in `kb/` exists in its defining file or in `kb/archive/` (`grep -o -E "\b(FR|NFR|D|Q|X|B|R|TD|BL|T|S|E|P|A)-[0-9]+\b"`).
 - Each task's plan row matches its card's `Status:` by the mapping in `.claude/rules/kb-conventions.md` §Task card. A card that is `BLOCKED` on a question now `answered` or `closed` is reported with the line `/task T-NNN`, not fixed.
 - Every row of a status table has as many cells as its header (a missing cell shifts `Task` and `Status` one column left). A short row is mechanical when the missing cell is clear from the row text.
@@ -50,7 +50,7 @@ Sort each finding into one of four:
 
 ## Step 3: setup check (report only)
 
-Run `python3 -I .claude/scripts/setup_check.py` and report what it prints. Then read `CLAUDE.md`, `kb/README.md` and the frontmatter and file references of `.claude/skills/*/SKILL.md`, `.claude/agents/*.md`, `.claude/rules/*.md`. Report:
+Run `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` and report what it prints. Then read `CLAUDE.md`, `kb/README.md` and the frontmatter and file references of `.claude/skills/*/SKILL.md`, `.claude/agents/*.md`, `.claude/rules/*.md`. Report:
 - a path, skill, agent or section that is referenced but does not exist;
 - skills present in `.claude/skills/` but missing in `CLAUDE.md` §Workflow (user-invocable ones), and the reverse;
 - an agent's `skills:` entry without a skill folder;

@@ -18,7 +18,7 @@ Argument: `$ARGUMENTS`
 
 ## Step 0: orient (short)
 
-- `accept T-NNN` (without an ID: the one card in `READY-FOR-CHECK`): read the card's header and Approval (`python3 -I .claude/scripts/kb_section.py kb/tasks/<card file> Approval`). Status `READY-FOR-CHECK`: Step 7. Any other status: say which it is and go by §Resuming a task.
+- `accept T-NNN` (without an ID: the one card in `READY-FOR-CHECK`): read the card's header and Approval (`sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/tasks/<card file> Approval`). Status `READY-FOR-CHECK`: Step 7. Any other status: say which it is and go by §Resuming a task.
 - Otherwise read the Tasks table of `kb/delivery-plan.md` and the open blockers in `kb/risks.md`. Once the task is known, read only the rows of `kb/open-questions.md` and `kb/risks.md` that name it or stand in its `Needs` cell (`grep -n -w "T-NNN"`).
 
 ## Step 1: select
@@ -35,7 +35,7 @@ For a task that has a card, in any session. Read the header and Approval (the ca
 
 | Card status | Next step |
 |---|---|
-| `DRAFT` | Step 2, the brief saying that a draft exists: the planner checks it against the kb and the code as they are now. Then Step 3 |
+| `DRAFT` | Step 2, the brief saying that a draft exists: the planner checks it against the kb and the code as they are now (with `Risk: high` and no `### Card review` block of a finished review, the card review too). Then Step 3 |
 | `CONFIRMED` | Step 4 |
 | `IN-PROGRESS` | Step 4, at the point the next table shows |
 | `READY-FOR-CHECK` | With an `Accepted:` line below the last `### Remarks before Round N` block (or with no such block): Step 7. Otherwise: Step 6, the report built from `## Final report` |
@@ -46,22 +46,27 @@ Where the work stands, by the last `### Round N` headings (the reviewer's and th
 
 | The card shows | Continue with |
 |---|---|
-| No Implementation report | `coder`, Round 1 |
-| Implementation report Round N, no Review of Round N | `reviewer`, Round N |
-| Review Round N `RETURN` or Test protocol Round N `DEFECT`, no Implementation report Round N+1 | `coder`, Round N+1, with the listed points |
-| Review Round N `CLEAN`, no Test protocol of Round N | `tester`, Round N |
 | `### Remarks before Round N` in `## Approval`, no Implementation report Round N | `coder`, Round N, with those remarks |
-| Test protocol of the last round `PASS` or `MANUAL`, no Remarks block after it | Nothing open: Step 5 in `IN-PROGRESS` |
+| No Implementation report | `coder`, Round 1 |
+| Implementation report Round N, a verdict of Round N that Step 4 asks for is missing | The missing one of `reviewer` and `tester`, Round N (both missing: both at once) |
+| All verdicts of Round N are there, a `RETURN`, a `DEFECT` or notes among them, no Implementation report Round N+1 (notes on a round that only fixed notes do not count) | `coder`, Round N+1, with all the points |
+| All verdicts of the last round are there and nothing is open | Step 5 in `IN-PROGRESS` |
 
-On a resume every brief says that an earlier run may have been cut off: the agent first looks at what is already there (the working tree, the kb) and adds only what is missing. The loop limits of Step 4 count the rounds the card holds after its last Remarks block.
+The first row that fits counts.
+
+On a resume every brief says that an earlier run may have been cut off: the agent first looks at what is already there (the working tree, the kb) and adds only what is missing. The loop limit of Step 4 counts the rounds the card holds after its last Remarks block.
 
 ## Step 2: draft
 
+All briefs of this skill have a template in `.claude/skills/task/briefs.md`: read it once, before the first launch.
+
 Launch `planner` with a brief: task ID and row, requirement IDs, decisions in force for this area, related questions and risks, the backlog rows whose `Task` lists this task and the BL-NN the plan row closes, where the code lives. It returns the path of `kb/tasks/T-NNN-<slug>.md` in Status `DRAFT` and a digest.
+
+`Risk: high`: launch `reviewer` with the brief "card review". `RETURN`: the points go to `planner` for one revision, and the reviewer looks at the changed points once more; what is still disputed then goes to the developer at Step 3 as a question. Other levels: no card review.
 
 ## Step 3: checkpoint 1 (the developer)
 
-Show the planner's digest in the developer's language, compactly and in its order, then the path of the card. Name each assumed criterion as such, with its question for the customer. Read a section of the Card yourself (`kb_section.py`) only when the developer asks about a point the digest does not hold.
+Show the planner's digest in the developer's language, compactly and in its order, the risk level with its reason and what the card review changed, then the path of the card. The developer may set another risk level (the planner writes it into the header). Name each assumed criterion as such, with its question for the customer. Read a section of the Card yourself (`kb_section.py`) only when the developer asks about a point the digest does not hold.
 
 Ask: approve, or correct. Then wait.
 - Approved: the points below, then Step 4.
@@ -73,20 +78,28 @@ On approval, if `product/` is a git repository, run `git -C product status --por
 
 Set `Status: IN-PROGRESS` and launch `docs-keeper`: "T-NNN in progress" (with it the row of a task that has none yet and the BL-NN rows the approved card moves or drops).
 
-1. `coder`: brief with the card path and "Round 1".
-2. `reviewer`: brief with the card path, the round, the base commit. `RETURN` → `coder` with the listed points (next round) → `reviewer` on the delta. At most 2 returns.
-3. `tester`: brief with the card path and round. `DEFECT` → `coder` with the reproductions → `reviewer` on the delta → `tester` again. At most 2 defect rounds. `MANUAL` → keep the manual checks for Step 6.
+1. `coder`, Round 1.
+2. `Risk: normal` or `high`: `reviewer` and `tester` at the same time, in one message, on the same code. `Risk: small`: `reviewer` alone. Wait for every verdict before the next step, also when the first one is a `RETURN`.
+3. Put the verdicts together:
 
-Briefs state the goal, the files, what is already excluded and the verdict format expected; never paste file contents into a brief.
+| Verdicts of the round | Next |
+|---|---|
+| `RETURN` or `DEFECT` among them (a blocking round) | `coder`, next round, with everything in one list: the points, the reproductions and the notes. Then again point 2, both on the delta |
+| `CLEAN WITH NOTES`, nothing blocking | `coder`, next round, with the notes. Then only the `tester` on the delta (`small`: the `reviewer`); no second review |
+| `CLEAN`, and `PASS` or `MANUAL` | Step 5. The manual checks are kept for Step 6 |
+
+At most 2 blocking rounds; at the third the developer decides (Stop conditions). Notes of a round that itself only fixed notes go to `kb/backlog.md` as findings (Step 5), not into another round.
+
+A task that turns out to carry a sign of `high` (`.claude/rules/kb-conventions.md` §Risk and proof levels) moves up: let `planner` change `Risk:`, go on by the new level and say so at checkpoint 2.
 
 Coder model: `coder` runs on Sonnet (its frontmatter). Launch it with `model: "opus"` instead when either holds:
-- the card touches authentication, sessions, access control, audit, tokens or secrets, signed URLs, sandboxing or CSP;
-- the coder is sent back for the second time in this task (any mix of RETURN and DEFECT).
+- the card has `Risk: high`, or touches audit, signed URLs, sandboxing or CSP;
+- the coder is sent back by a second blocking round in this task.
 Then write `Model: coder: opus from round N` and keep Opus for every later coder round of that task, the developer's remarks and a resumed session included. Name the model in each coder brief.
 
 ## Stop conditions (ask the developer, then wait)
 
-1. A loop limit is reached (third RETURN or third DEFECT).
+1. The loop limit is reached (a third blocking round).
 2. Information only the customer has blocks the task. Launch `docs-keeper`: "T-NNN blocked" with the question (it logs the Q-NN and sets the plan row). Write `Blocked from:` (the status the card has now) and `Status: BLOCKED: Q-NN`. Give the developer the question as a paste-ready message (`.claude/rules/writing-style.md` §Text for the customer) and propose the next unblocked task. The block is lifted only by §Resuming a task.
 3. A choice would change scope, architecture or the security model beyond the card and the decisions in force.
 4. A destructive or outward action is needed (deleting data, deploying, anything on the customer's systems, any git command that changes something). The only exception is the commit and push of Step 7, after the developer's accept.
@@ -94,6 +107,8 @@ Then write `Model: coder: opus from round N` and keep Opus for every later coder
 Anything else: agents decide, record the assumption in their report, and the developer sees it at checkpoint 2; one that only the customer can confirm becomes a question in Step 5.
 
 ## Step 5: knowledge base
+
+First the full checks must be green on this very code: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product` shows a valid full receipt. None: the verifier of the last round runs them once more.
 
 Launch `docs-keeper`: "task T-NNN finished, update kb" (the Final report, proposed decisions, findings, questions). When it returned: set `Status: READY-FOR-CHECK`.
 
@@ -108,7 +123,7 @@ Report in the developer's language, in six parts:
 6. Commit message: compose it by `CLAUDE.md` §Git, write it into `## Approval` as `Commit message: <text>` and show it word for word. Step 7 uses that line unchanged.
 
 Ask: accept, or remarks.
-- Remarks: first write them into `## Approval` as a block `### Remarks before Round N` (N: the coder's next round; the date and the developer's words, one line per remark). A remark that changes what a criterion says, or adds one, names its AC in that line, and you rewrite that criterion in `### Acceptance criteria` to the new wording (your one edit of the Card), so the tester verifies the current text. Then set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them (no limit on remarks rounds), Step 5, and report again. A remark on the commit message alone: rewrite its line and show it again, no round.
+- Remarks: first write them into `## Approval` as a block `### Remarks before Round N` (N: the coder's next round; the date and the developer's words, one line per remark). A remark that changes what a criterion says, or adds one, names its AC in that line, and you rewrite that criterion in `### Acceptance criteria` to the new wording (your one edit of the Card), so the tester verifies the current text. Then set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them, at the card's risk level (no limit on remarks rounds), Step 5, and report again. A remark on the commit message alone: rewrite its line and show it again, no round.
 - Accept: Step 7.
 
 ## Step 7: accept, commit, push

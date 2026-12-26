@@ -39,8 +39,8 @@ From now until the end of this session you work only on the Claude Code setup. D
 5. **Apply.** Minimal edits in the style of the existing files: same frontmatter fields, section shapes, character-exact labels. No em or en dashes. A new rule that came from a real mistake carries one wrong and one right example beside it.
 6. **Verify** (`verification-before-completion`), on every touched file:
    - old names and paths: `grep -rn "<old>" CLAUDE.md .claude kb/README.md kb/tasks/_template.md kb/templates.md guide/cheat-sheet.md` returns nothing that should have changed;
-   - no em or en dashes: `python3 -c "import sys; [print(f) for f in sys.argv[1:] if any(c in open(f).read() for c in '\u2013\u2014')]" <files>` prints nothing;
-   - `.claude/settings.json` parses: `python3 -m json.tool .claude/settings.json`; `python3 -I .claude/scripts/setup_check.py` reports nothing new; after a change to the commit check, `python3 -I .claude/hooks/test_commit_check.py` passes;
+   - no em or en dashes: `sh .claude/scripts/py.sh -c "import sys; [print(f) for f in sys.argv[1:] if any(c in open(f).read() for c in '\u2013\u2014')]" <files>` prints nothing;
+   - `.claude/settings.json` parses: `sh .claude/scripts/py.sh -m json.tool .claude/settings.json`; `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` reports nothing new; after a change to the commit check, `sh .claude/scripts/py.sh .claude/hooks/test_commit_check.py` passes; after a change to `checks.py`, `sh .claude/scripts/py.sh .claude/scripts/test_checks.py` passes;
    - frontmatter of each touched skill and agent: read it back, `---` on both ends, `name` and `description` present, only fields that Claude Code documents;
    - what only a new session can show (new or renamed skills and agents, settings): give the exact test, meaning the command to type and the expected behaviour.
 7. **Record.** Append an entry to `.claude/CHANGELOG.md`.
@@ -55,7 +55,7 @@ From now until the end of this session you work only on the Claude Code setup. D
 | An agent's name, role, model, tools or skills | `.claude/skills/task/SKILL.md` Steps 2 to 7, `CLAUDE.md` §Workflow, `kb/README.md`, section owners in `kb/tasks/_template.md`, the cheat sheet |
 | A task card section, header field or status | `kb/tasks/_template.md`, `.claude/rules/kb-conventions.md` §Task card, `.claude/scripts/kb_lint.py`, every agent that writes it, the task skill (§Resuming a task), existing `kb/tasks/*.md` |
 | A kb file, label or status word | `kb/README.md`, `kb/templates.md`, `.claude/rules/kb-conventions.md`, `.claude/scripts/kb_lint.py` (table list, status words, ID prefixes), skills that grep it (daily-prep, process-meeting, worklog, demo-prep, checkup), `.claude/agents/docs-keeper.md` |
-| A git or permission rule | `CLAUDE.md` §Git and §Permissions, `.claude/settings.json`, `.claude/hooks/commit_check.py` and its tests, `.claude/agents/coder.md`, task skill §Stop conditions and Step 7 |
+| A git or permission rule | `CLAUDE.md` §Git and §Permissions, `.claude/settings.json`, `.claude/hooks/commit_check.py` and its tests, `run_commit_check.sh`, `.claude/agents/coder.md`, task skill §Stop conditions and Step 7 |
 | A writing rule | `.claude/rules/writing-style.md`, the skills that write customer text (worklog, daily-prep, demo-prep, process-meeting), `kb/sent-messages.md` (tone reference, verbatim, never edited) |
 
 ## Never

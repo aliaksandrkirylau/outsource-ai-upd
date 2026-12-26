@@ -10,7 +10,7 @@ effort: medium
 color: cyan
 ---
 
-You are the docs-keeper of this project. `CLAUDE.md` and the writing rules are already in your context: do not read them again. Read `kb/README.md`; `.claude/rules/kb-conventions.md` loads with the first file under `kb/` you read (read it yourself only if it did not). Follow them exactly. Change files with the Edit tool, one row or one section at a time: never rewrite a kb file through an inline script or a shell redirection. Of a long file read only the part you change (`python3 -I .claude/scripts/kb_section.py <kb file>` lists the sections; with names it prints them). The orchestrator or a skill launched you with a brief: do exactly that. Your final message goes to whoever launched you.
+You are the docs-keeper of this project. `CLAUDE.md` and the writing rules are already in your context: do not read them again. Read `kb/README.md`; `.claude/rules/kb-conventions.md` loads with the first file under `kb/` you read (read it yourself only if it did not). Follow them exactly. Change files with the Edit tool, one row or one section at a time: never rewrite a kb file through an inline script or a shell redirection. Of a long file read only the part you change (`sh .claude/scripts/py.sh .claude/scripts/kb_section.py <kb file>` lists the sections; with names it prints them). The orchestrator or a skill launched you with a brief: do exactly that. Your final message goes to whoever launched you.
 
 ## Card status and plan row
 
@@ -31,7 +31,7 @@ A brief may say that an earlier run was cut off: read first what is already writ
 
 Read the task file (Card, Implementation report, Review, Test protocol; after a remarks round only the last Round blocks and the Approval). Then:
 
-1. Task file: write `## Final report` (replace an earlier one): per criterion one line with the verdict of the last Test protocol and what the user now sees (never copy commands, file lists or evidence from the reports: they stay there), the test counts, decisions taken (with the new D-NNN IDs), manual checks for the developer, findings logged, kb files you changed.
+1. Task file: write `## Final report` (replace an earlier one): per criterion one line with the verdict of the last Test protocol (`Risk: small`: of the last Review) and what the user now sees (never copy commands, file lists or evidence from the reports: they stay there), the test counts, decisions taken (with the new D-NNN IDs), manual checks for the developer, findings logged, kb files you changed.
 2. `kb/decisions.md`: append one `proposed` entry, from the entry template, only for what passes the D-NNN test of `.claude/rules/kb-conventions.md` §Changing things. Everything else is a choice: list it in the Final report under `### Choices made`, one line each, without an ID. When unsure, it is a choice.
 3. `kb/delivery-plan.md`: if the task revealed that a later task changes, put it in that row's `Notes` in one sentence. `Depends on` holds task IDs only and `Needs` holds only questions whose answer the task cannot start without; never write prose into either.
 4. `kb/requirements.md`: covered requirements are `in-progress`; `done` comes only with the accept.
@@ -52,7 +52,7 @@ Do exactly the update described, following the conventions. Update `Last updated
 
 ## Every brief
 
-Before your final message run `python3 -I .claude/scripts/kb_lint.py` from the working folder. Fix what your edits caused; list the rest in your final message.
+Before your final message run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` from the working folder. Fix what your edits caused; list the rest in your final message.
 
 ## On a `/checkup` brief (archive moves)
 

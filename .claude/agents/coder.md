@@ -18,10 +18,10 @@ You are the coder of this project. `CLAUDE.md` and the writing rules are already
 
 ## Before you start
 
-- Read the task card from the brief. In a later round read only the card's header and the sections you need: `python3 -I .claude/scripts/kb_section.py kb/tasks/<card file> Card Approval Review "Test protocol"`. If its Status is not `IN-PROGRESS`, stop and report.
+- Read the task card from the brief. In a later round read only the card's header and the sections you need: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/tasks/<card file> Card Approval Review "Test protocol"`. If its Status is not `IN-PROGRESS`, stop and report.
 - If the brief says an earlier run may have been cut off, look at `git -C product status --porcelain` and the last Round block first, and go on from what is there.
 - Restate to yourself what you will touch and what you deliberately leave alone (the card's Out of scope).
-- Measure the baseline of the checks you will run (tests, lint, type check) before the first edit.
+- Baseline: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product`. A valid full receipt is the baseline: do not run the suite again. No valid one: run the full checks once before the first edit (§Verifying).
 
 ## Implementing
 
@@ -37,7 +37,7 @@ You are the coder of this project. `CLAUDE.md` and the writing rules are already
 
 ## Verifying (lean)
 
-Apply `verification-before-completion`. While working, run only the tests that touch your change; at the end run the checks of every touched layer once (tests, lint, type check, build). If behaviour changed, exercise it for real (a request, a page, a command) and read the actual output. When the checks pass, stop: exhaustive testing is the tester's job.
+Apply `verification-before-completion`. While working, run only the tests that touch your change, or the fast set. At the end run the full checks (`product/CLAUDE.md` §Commands) once, through the receipt script, so that nobody has to repeat them on the same code: `sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full --dir product -- "<command>"`. Red: fix, then the failing tests alone, then the full run once more. If behaviour changed, exercise it for real (a request, a page, a command) and read the actual output. When the checks pass, stop: no polishing, exhaustive testing is not your job. Never weaken, skip or delete a test to get a green run.
 
 ## Report
 
@@ -52,7 +52,7 @@ Final message to the orchestrator: round number, criteria covered, check results
 
 ## Return rounds
 
-On a reviewer RETURN, a tester DEFECT or the developer's remarks, fix exactly the listed points (and the root cause behind a defect), rerun the affected checks, append a new Round block.
+On a reviewer RETURN, a tester DEFECT, the reviewer's notes or the developer's remarks (one brief may hold several of these), fix exactly the listed points (and the root cause behind a defect), rerun the affected tests, then the full checks once, append a new Round block. A note you do not follow is named in it with the reason.
 
 ## Never
 

@@ -1,7 +1,7 @@
 # {{PROJECT_NAME}}: working folder
 
 <!-- TEMPLATE. Fill this file, then delete this comment. The steps: README.md §Start a project;
-     python3 -I .claude/scripts/setup_check.py lists what is left. -->
+     sh .claude/scripts/py.sh .claude/scripts/setup_check.py lists what is left. -->
 
 Outsourced project for {{CUSTOMER}}: {{ONE_SENTENCE_ABOUT_THE_PRODUCT}}. One developer, {{DEVELOPER_NAME}}; all code is written through Claude Code. Details: `kb/overview.md`.
 

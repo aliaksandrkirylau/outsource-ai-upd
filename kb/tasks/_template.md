@@ -7,6 +7,7 @@
 - Status: DRAFT
 - Blocked from: 
 - Model: 
+- Risk: small | normal | high (<sign>)
 - Week: Week <n>
 - Estimate: E-NN | none
 - Requirements: FR-NN, NFR-NN
@@ -30,16 +31,16 @@ Status: `DRAFT` → `CONFIRMED` → `IN-PROGRESS` → `READY-FOR-CHECK` → `DON
 - <tempting adjacent work, named explicitly, with the task or backlog ID that owns it>
 
 ### Acceptance criteria
-Every criterion names how it is verified, in three lines at most. The tester runs exactly these. A criterion no source covers ends in `(assumed)` and has its question under Open questions.
-- [ ] AC-1: ... | verified by: <command, test, scenario, expected result>
-- [ ] AC-2: ... (assumed) | verified by: ...
+At most 15; close cases are one criterion with a table of cases in its test. Every criterion names how it is verified, in three lines at most, and its proof level (`check:`, .claude/rules/kb-conventions.md §Risk and proof levels). A criterion no source covers ends in `(assumed)` and has its question under Open questions.
+- [ ] AC-1: ... | check: auto | verified by: <command, test, scenario, expected result>
+- [ ] AC-2: ... (assumed) | check: run | verified by: ...
 
 ### Approach
 <Planner's technical plan: modules, models, endpoints, components. What already exists in the code. Security notes.
 For the one key technical choice: up to three options, the recommended first, one line of trade-off each.>
 
 ### Risks and assumptions
-- Assumption: ... (source or reason)
+- Assumption: <a reversible choice made without asking> (reason)
 
 ### Open questions
 - AC-2 (assumed): <question> | working assumption: <behaviour built> | owner: customer, P2
@@ -56,7 +57,8 @@ For the one key technical choice: up to three options, the recommended first, on
 <!-- coder, one `### Round N` block per round: what changed per AC (files), commands with results and the baseline, assumptions, findings outside scope, the Docs line. -->
 
 ## Review
-<!-- reviewer, one `### Round N: CLEAN | RETURN` block per round, with file:line evidence for every point. -->
+<!-- reviewer, one `### Round N: CLEAN | CLEAN WITH NOTES | RETURN` block per round, with file:line evidence for every point;
+     Risk high: first a block `### Card review: CLEAN | RETURN`. Risk small: with the proof per AC. -->
 
 ## Test protocol
 <!-- tester, one `### Round N: PASS | DEFECT | MANUAL` block per round: per AC the command or scenario, the actual result, PASS | FAIL | MANUAL; the baseline used. -->

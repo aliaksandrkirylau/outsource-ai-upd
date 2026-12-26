@@ -1,19 +1,27 @@
 #!/usr/bin/env python3
-"""Tests of commit_check.py: python3 -I .claude/hooks/test_commit_check.py
+"""Tests of the commit check: sh .claude/scripts/py.sh .claude/hooks/test_commit_check.py
 
-Every case runs the hook the way Claude Code does (a JSON event on stdin, the decision on stdout, the exit
-code) against a temporary working folder with a product repository inside. Nothing is left behind.
+Every case of CASES gives commit_check.py a JSON event on stdin and reads the decision on stdout and the exit
+code; every case of WIRED runs the command line of .claude/settings.json through sh, with stand-ins for Python
+in front of PATH. The cases run in parallel, each worker against its own temporary working folder with a
+product repository inside. Nothing is left behind.
 Prints `commit check tests: N of N passed`; exit code 1 when a case fails.
 """
 import json
 import os
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE.parent / "scripts"))
+from checks import find_sh  # noqa: E402
+
 ROBOT = "\U0001F916"
 TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
 # Key samples are put together here, so that this file holds no line a secret scanner would stop.
@@ -22,7 +30,10 @@ PEM_HEAD = "-----BEGIN " + "RSA PRIVATE KEY-----"
 GH_TOKEN = "ghp_" + "a1B2" * 9
 HEREDOC = "git commit -m \"$(cat <<'EOF'\nAdd the login form\n\n%s\nEOF\n)\""
 
+PS_MESSAGE = "git commit -m @'\nAdd the login form\n\n%s\n'@"
+
 # (name, command, expected decision, part of the reason) + optional dict:
+#   tool: PowerShell instead of Bash;
 #   cwd: product (default), work or plain; stage: files written and staged first; change: tracked files
 #   changed but not staged; mode: permission mode; raw: the stdin text instead of an event.
 # Decisions: pass (exit 0, no output), ask, deny, block (exit 2 with a message on stderr).
@@ -108,9 +119,48 @@ CASES = [
     ("force push after another command", "git status && git push -f", "deny", "force push"),
     ("force push on the next line", "git status\ngit push --force", "deny", "force push"),
     ("force push through a path to git", "/usr/bin/git push --force", "deny", "force push"),
+    ("robot emoji alone", "git commit -m '%s'" % ROBOT, "deny", "AI mark"),
+    ("robot emoji in a message file", "git commit -F ../outbox/robot.txt", "deny", "AI mark"),
+    ("Cyrillic message", "git commit -m 'Добавить форму входа'", "pass", ""),
+    ("Cyrillic message with an ID", "git commit -m 'Добавить форму входа, задача T-012'", "ask", "T-012"),
+    ("secrets file in a Cyrillic folder", "git commit -m 'Add config'", "deny", "secrets file is staged: настройки/.env", {"stage": {"настройки/.env": "A=1\n"}}),
+    ("staged kb file with a Cyrillic name", "git commit -m 'Add notes'", "deny", "working folder", {"stage": {"kb/заметки.md": "x\n"}}),
+    ("option after an empty argument", "git push '' --force", "deny", "force push"),
+    ("option on a continued line", "git push \\\n  --force origin main", "deny", "force push"),
+    ("computed message without quotes", "git commit -m $(cat message.txt)", "ask", "cannot read"),
+    ("git.exe", "git.exe push --force", "deny", "force push"),
+    ("PowerShell: plain command", "Get-ChildItem", "pass", "", {"tool": "PowerShell"}),
+    ("PowerShell: clean commit", "git commit -m 'Add form'; git log -n 1", "pass", "", {"tool": "PowerShell"}),
+    ("PowerShell: AI trailer", "git commit -m 'Add form' -m '%s'" % TRAILER, "deny", "AI mark", {"tool": "PowerShell"}),
+    ("PowerShell: clean here-string", PS_MESSAGE % "Validates the email, don't trim it.", "pass", "", {"tool": "PowerShell"}),
+    ("PowerShell: here-string with an ID", PS_MESSAGE % "Don't trim, see D-014.", "ask", "D-014", {"tool": "PowerShell"}),
+    ("PowerShell: here-string with a variable", "git commit -m @\"\nAdd $thing\n\"@", "ask", "cannot read", {"tool": "PowerShell"}),
+    ("PowerShell: force push on a continued line", "git push `\n  --force", "deny", "force push", {"tool": "PowerShell"}),
+    ("PowerShell: path to git with backslashes", "& 'C:\\Program Files\\Git\\cmd\\git.exe' push -f", "deny", "force push", {"tool": "PowerShell"}),
+    ("PowerShell: commit after Set-Location", "Set-Location -Path product; git commit -m 'Add notes'", "deny", "working folder",
+     {"tool": "PowerShell", "cwd": "work", "stage": {"product/kb/x.md": "x\n"}, "add_in": "product"}),
+    ("PowerShell: identity through the environment", "$env:GIT_AUTHOR_NAME = 'Someone'; git commit -m 'Add form'", "deny", "identity", {"tool": "PowerShell"}),
+    ("PowerShell: line cannot be split", "git commit -m \"it's", "ask", "cannot split", {"tool": "PowerShell"}),
     ("broken event that names a commit", "", "block", "Commit check failed", {"raw": "{not json: git commit"}),
     ("broken event without git", "", "pass", "", {"raw": "{not json"}),
     ("another tool", "", "pass", "", {"raw": json.dumps({"tool_name": "Write", "tool_input": {"content": "git push --force"}})}),
+]
+
+
+# The hook as wired: (name, command, state of Python on PATH, expected decision, part of the reason, Python started).
+# States: none (every name leaves with 127), stub (python3 is the Microsoft Store stub, another name works).
+WIRED = [
+    ("wired: plain command without Python", "ls -la", "none", "pass", "", False),
+    ("wired: git status without Python", "git status", "none", "pass", "", False),
+    ("wired: commit without Python", "git commit -m 'Add form'", "none", "block", "exit code 127", True),
+    ("wired: push without Python", "git push origin main", "none", "block", "exit code 127", True),
+    ("wired: clean commit, python3 is a stub", "git commit -m 'Add form'", "stub", "pass", "", True),
+    ("wired: robot emoji, python3 is a stub", "git commit -m '%s Add form'" % ROBOT, "stub", "deny", "AI mark", True),
+    ("wired: Cyrillic message with an ID, python3 is a stub", "git commit -m 'Форма входа, T-012'", "stub", "ask", "T-012", True),
+    ("wired: PowerShell force push, python3 is a stub", "git push --force", "stub", "deny", "force push", True, {"tool": "PowerShell"}),
+    ("wired: broken event that names a commit", "", "stub", "block", "Commit check failed", True, {"raw": "{not json: git commit"}),
+    ("wired: crash of the check", "git commit -m 'Add form'", "stub", "block", "exit code 1", True, {"break": "commit_check.py"}),
+    ("wired: wrapper missing", "git commit -m 'Add form'", "stub", "block", "", False, {"break": "run_commit_check.sh"}),
 ]
 
 
@@ -121,63 +171,145 @@ def run(args, cwd, env):
 def write(folder, files):
     for name, content in files.items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
-        (folder / name).write_text(content)
+        (folder / name).write_bytes(content.encode("utf-8"))
+
+
+def set_up(temp, env):
+    """Build one temporary working folder with its repositories; return the folders by name."""
+    work = temp / "work"
+    folders = {"work": work, "product": work / "product", "plain": temp / "plain", "linked": temp / "linked", "clone": temp / "clone"}
+    for name in ("hooks/commit_check.py", "hooks/run_commit_check.sh", "scripts/py.sh"):
+        (work / ".claude" / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(str(HERE.parent / name), str(work / ".claude" / name))
+    folders["plain"].mkdir()
+    write(work, {".gitignore": "product/\noutbox/\n", "kb/README.md": "| T-NNN | Task |\n| D-NNN | Decision |\n",
+                 "docs/spec.md": "customer text\n", "outbox/clean.txt": "Add the login form\n",
+                 "outbox/marked.txt": "Add form\n\n%s\n" % TRAILER, "outbox/with-id.txt": "Add form as decided in D-014\n",
+                 "outbox/robot.txt": "Add form %s\n" % ROBOT, "product/src/app.py": "print('hello')\n"})
+    for folder in (work, folders["product"]):
+        run(["git", "init", "-q"], folder, env)
+        run(["git", "add", "-A"], folder, env)
+        run(["git", "commit", "-q", "-m", "Start"], folder, env)
+    run(["git", "worktree", "add", "-q", "-b", "side", str(folders["linked"])], work, env)
+    run(["git", "clone", "-q", str(work), str(folders["clone"])], work, env)
+    works = "py" if os.environ.get("OS") == "Windows_NT" else "python"  # a name py.sh tries besides python3
+    real = "exec \"%s\" \"$@\"" % sys.executable.replace("\\", "/")
+    for state in ("none", "stub"):
+        for name in ("python", "python3", "py"):
+            body = real if state == "stub" and name == works else "echo Python; exit 49" if state == "stub" else "exit 127"
+            write(temp / state, {name: "#!/bin/sh\n: > \"${0%/*}/started\"\n" + body + "\n"})
+            (temp / state / name).chmod(0o755)
+    return folders
+
+
+def answer(command, event, cwd, env):
+    """Run a hook command; return (decision, reason)."""
+    done = subprocess.run(command, input=event.encode("utf-8"), capture_output=True, env=env, cwd=str(cwd))
+    out, err = done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace")
+    if done.returncode == 2:
+        return "block", err
+    if done.returncode == 0 and not out.strip():
+        return "pass", ""
+    try:
+        output = json.loads(out)["hookSpecificOutput"]
+        return output["permissionDecision"], output["permissionDecisionReason"]
+    except (ValueError, KeyError):
+        return "exit %d" % done.returncode, out + err
+
+
+def event_of(command, folder, options):
+    # ensure_ascii=False: Claude Code sends the characters themselves, not \\u escapes
+    return options.get("raw", json.dumps({
+        "hook_event_name": "PreToolUse", "tool_name": options.get("tool", "Bash"), "tool_input": {"command": command},
+        "cwd": str(folder), "permission_mode": options.get("mode", "default")}, ensure_ascii=False))
+
+
+def check_case(case, folders, env):
+    name, command, expected, why, *rest = case
+    options = rest[0] if rest else {}
+    folder = folders[options.get("cwd", "product")]
+    changed = folders[options.get("add_in", options.get("cwd", "product"))]
+    write(folder, options.get("stage", {}))
+    if options.get("stage"):
+        run(["git", "add", "-A"], changed, env)
+    write(folder, options.get("change", {}))
+    hook = folders["work"] / ".claude" / "hooks" / "commit_check.py"
+    got, reason = answer([sys.executable, "-I", "-B", str(hook)], event_of(command, folder, options), folder, env)
+    if options.get("stage") or options.get("change"):
+        run(["git", "reset", "-q", "--hard"], changed, env)
+        run(["git", "clean", "-fdq"], changed, env)
+    return [] if got == expected and why in reason else [
+        "FAIL %s: expected %s (%s), got %s: %s" % (name, expected, why, got, reason.strip()[:300])]
+
+
+def check_wired(case, folders, env):
+    name, command, python, expected, why, starts, *rest = case
+    options = rest[0] if rest else {}
+    work, stand_ins = folders["work"], folders["work"].parent / python
+    settings = json.loads((HERE.parent / "settings.json").read_text(encoding="utf-8"))
+    wired = next(hook["command"] for group in settings["hooks"]["PreToolUse"] for hook in group["hooks"]
+                 if "run_commit_check.sh" in hook["command"])
+    broken = work / ".claude" / "hooks" / options["break"] if "break" in options else None
+    kept = broken.read_bytes() if broken else b""
+    if broken and broken.suffix == ".py":
+        broken.write_bytes(b"raise RuntimeError('broken on purpose')\n")
+    elif broken:
+        broken.unlink()
+    (stand_ins / "started").unlink(missing_ok=True)
+    env = dict(env, CLAUDE_PROJECT_DIR=str(work), PATH=str(stand_ins) + os.pathsep + env["PATH"])
+    got, reason = answer([find_sh(), "-c", wired], event_of(command, folders["product"], options), folders["product"], env)
+    if broken:
+        broken.write_bytes(kept)
+    started = (stand_ins / "started").exists()
+    return [] if got == expected and why in reason and started == starts else [
+        "FAIL %s: expected %s (%s), Python started: %s; got %s, %s: %s" % (
+            name, expected, why, starts, got, started, reason.strip()[:300])]
+
+
+def worker(todo, failures, env):
+    with tempfile.TemporaryDirectory() as temp:
+        folders = set_up(Path(temp).resolve(), env)
+        while True:
+            try:
+                check, case = todo.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                failures.extend(check(case, folders, env))
+            except Exception as error:
+                failures.append("FAIL %s: %s: %s" % (case[0], type(error).__name__, error))
 
 
 def main():
-    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+               GIT_AUTHOR_NAME="Test", GIT_AUTHOR_EMAIL="test@example.com",
+               GIT_COMMITTER_NAME="Test", GIT_COMMITTER_EMAIL="test@example.com")
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         env.pop(name, None)
-    failed = 0
-    with tempfile.TemporaryDirectory() as temp:
-        work = Path(temp).resolve() / "work"
-        folders = {"work": work, "product": work / "product", "plain": Path(temp).resolve() / "plain"}
-        hook = work / ".claude" / "hooks" / "commit_check.py"
-        hook.parent.mkdir(parents=True)
-        shutil.copy(str(HERE / "commit_check.py"), str(hook))
-        folders["plain"].mkdir()
-        write(work, {".gitignore": "product/\noutbox/\n", "kb/README.md": "| T-NNN | Task |\n| D-NNN | Decision |\n",
-                     "docs/spec.md": "customer text\n", "outbox/clean.txt": "Add the login form\n",
-                     "outbox/marked.txt": "Add form\n\n%s\n" % TRAILER, "outbox/with-id.txt": "Add form as decided in D-014\n",
-                     "product/src/app.py": "print('hello')\n"})
-        for folder in (work, folders["product"]):
-            run(["git", "init", "-q"], folder, env)
-            run(["git", "config", "user.name", "Test"], folder, env)
-            run(["git", "config", "user.email", "test@example.com"], folder, env)
-            run(["git", "add", "-A"], folder, env)
-            run(["git", "commit", "-q", "-m", "Start"], folder, env)
-        folders["linked"], folders["clone"] = Path(temp).resolve() / "linked", Path(temp).resolve() / "clone"
-        run(["git", "worktree", "add", "-q", "-b", "side", str(folders["linked"])], work, env)
-        run(["git", "clone", "-q", str(work), str(folders["clone"])], work, env)
-        for name, command, expected, why, *rest in CASES:
-            options = rest[0] if rest else {}
-            folder = folders[options.get("cwd", "product")]
-            write(folder, options.get("stage", {}))
-            if options.get("stage"):
-                run(["git", "add", "-A"], folder, env)
-            write(folder, options.get("change", {}))
-            event = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command},
-                     "cwd": str(folder), "permission_mode": options.get("mode", "default")}
-            done = subprocess.run([sys.executable, "-I", "-B", str(hook)], input=options.get("raw", json.dumps(event)),
-                                  capture_output=True, text=True, env=env, cwd=str(folder))
-            if done.returncode == 2:
-                got, reason = "block", done.stderr
-            elif done.returncode == 0 and not done.stdout.strip():
-                got, reason = "pass", ""
-            else:
-                try:
-                    output = json.loads(done.stdout)["hookSpecificOutput"]
-                    got, reason = output["permissionDecision"], output["permissionDecisionReason"]
-                except (ValueError, KeyError):
-                    got, reason = "exit %d" % done.returncode, done.stdout + done.stderr
-            if got != expected or why not in reason:
-                failed += 1
-                print("FAIL %s: expected %s (%s), got %s: %s" % (name, expected, why, got, reason.strip()[:300]))
-            if options.get("stage") or options.get("change"):
-                run(["git", "reset", "-q", "--hard"], folder, env)
-                run(["git", "clean", "-fdq"], folder, env)
-    print("commit check tests: %d of %d passed" % (len(CASES) - failed, len(CASES)))
-    return 1 if failed else 0
+    todo, failures, broken = queue.Queue(), [], []
+    cases = [(check_wired, case) for case in WIRED] + [(check_case, case) for case in CASES]
+    if not find_sh():
+        print("no sh found (on Windows: install Git for Windows)")
+        return 1
+    for case in cases:
+        todo.put(case)
+
+    def guarded():
+        try:
+            worker(todo, failures, env)
+        except Exception as error:  # a worker that could not set up or clean up
+            broken.append("FAIL a worker stopped: %s: %s" % (type(error).__name__, error))
+
+    threads = [threading.Thread(target=guarded) for _ in range(min(8, os.cpu_count() or 1))]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    for line in failures + broken:
+        print(line)
+    print("commit check tests: %d of %d passed" % (len(cases) - len(failures) - todo.qsize(), len(cases)))
+    return 1 if failures or broken else 0
 
 
 if __name__ == "__main__":

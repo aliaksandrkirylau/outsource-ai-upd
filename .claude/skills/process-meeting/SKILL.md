@@ -8,7 +8,7 @@ description: >-
   or customer answers, or when a new document lands in docs/, or when the developer
   says a prepared message was sent, whatever the language of the request.
 argument-hint: "[path to transcript, notes or document | nothing if pasted]"
-allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/extract.py *), Bash(python3 -I .claude/scripts/kb_lint.py*)
+allowed-tools: Bash(sh .claude/scripts/py.sh ${CLAUDE_SKILL_DIR}/scripts/extract.py *), Bash(sh .claude/scripts/py.sh .claude/scripts/kb_lint.py*)
 ---
 
 # /process-meeting
@@ -30,7 +30,7 @@ A raw transcript or notes file given as a path outside this folder (for example 
 
 ## Step 2: new document (only for documents)
 
-- `.docx`, `.pptx`, `.xlsx`: `python3 -I ${CLAUDE_SKILL_DIR}/scripts/extract.py "<path>"`. Write the output into `kb/sources/S-NN-<slug>.md` under the source extract header of `kb/templates.md` (Source ID, Original, Kind, Authoritative for, Extracted).
+- `.docx`, `.pptx`, `.xlsx`: `sh .claude/scripts/py.sh ${CLAUDE_SKILL_DIR}/scripts/extract.py "<path>"`. Write the output into `kb/sources/S-NN-<slug>.md` under the source extract header of `kb/templates.md` (Source ID, Original, Kind, Authoritative for, Extracted).
 - PDF or image: read it with the Read tool and write a structured transcription (tables of screens, steps, facts) with the same header.
 - Markdown or text: no extract; add an index row that points to the original (`Extract` and `Date` cells: `kb/sources/README.md` §Index).
 - The index row in `kb/sources/README.md` has 7 cells: `ID`, `Source`, `Kind`, `Date`, `Read on`, `Extract`, `Authoritative for`. `Read on` is the date of the extract.
@@ -68,7 +68,7 @@ Follow `.claude/rules/kb-conventions.md`.
 - `overview.md`: people, contacts, glossary, current state facts; a placeholder the input settles is replaced, one it leaves open becomes `unknown (Q-NN)`.
 - New questions that came up: new Q rows (`open`, a `Send on`).
 - Today's worklog: one plain bullet for the meeting if it is not there yet (a new file leaves `Hours:` empty for `/worklog`).
-- Last: run `python3 -I .claude/scripts/kb_lint.py` and fix what it reports.
+- Last: run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` and fix what it reports.
 
 ## Step 5: report to the developer (the developer's language, short)
 

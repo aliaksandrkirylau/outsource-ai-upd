@@ -48,7 +48,7 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 - When a question is answered: fill `Answer` and `Answered`, set `answered`, then apply the answer to every file in its `Affects` column, and say which files changed.
 - A question the customer cannot answer yet: Status `deferred`, the reason in `Answer`, a new date in `Send on`. A question settled without the customer's answer (the developer decided, or it no longer matters): Status `closed`, with who settled it and why in `Answer`.
 - A decision gets a D-NNN only when someone may want to reopen it later, when another task must respect it, or when it changes scope, security, what the customer sees, or how we work. Implementation details (a timing value, a helper's place, a library internal) stay in the task file's reports.
-- After any change to a status table run `python3 -I .claude/scripts/kb_lint.py` from the working folder and fix what it reports.
+- After any change to a status table run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` from the working folder and fix what it reports.
 
 ## Status words
 
@@ -63,6 +63,26 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 | `decisions.md` | proposed, accepted, superseded by D-NNN |
 | `tasks/T-NNN-*.md` | see §Task card |
 
+## Risk and proof levels
+
+`Risk:` in the card header (the planner proposes it, the developer approves it with the card) decides which roles a task goes through.
+
+| Risk | When | Path |
+|---|---|---|
+| `small` | One module, easy to undo, nothing new comes in from outside, none of the signs below | coder, then the reviewer, who also confirms the criteria. No tester |
+| `normal` | Everything else; also a card without the field | coder, then reviewer and tester at the same time |
+| `high (<the sign>)` | One sign is enough: sign-in, sessions, access rights or secrets; money; deleting, migrating or possibly losing data; several users or processes changing the same data; files, links or messages accepted from outside; an outward effect that cannot be undone | The reviewer checks the card before checkpoint 1, then coder, then reviewer and tester at the same time |
+
+In doubt: the higher level. A task found to carry a sign during the work moves up; it never moves down.
+
+`check:` in an acceptance criterion says what proves it:
+
+| check | The proof |
+|---|---|
+| `auto` | An automated test. Whoever verifies reads the test, confirms that it would fail without the behaviour, and finds it in the green run. No second run by hand |
+| `run` | The running system: a request, a page, a command, with the actual output read. Also a criterion without the field |
+| `risk` | Access, money, loss of data, concurrency: exercised independently by running it, even when an automated test exists |
+
 ## Task card
 
 One writer per header field and per section; nobody edits another role's part.
@@ -70,7 +90,7 @@ One writer per header field and per section; nobody edits another role's part.
 | Writer | Writes |
 |---|---|
 | orchestrator (`/task`), alone | `Status:`, `Blocked from:`, `Model:`, `Confirmed:`, `Done:`; `## Approval`; in `## Card` only the criterion a remark at checkpoint 2 changes or adds |
-| planner | Creates the card from `kb/tasks/_template.md`; `## Card`; `Week:`, `Estimate:`, `Requirements:`, `Depends on:`, `Decisions in force:`, `Created:` |
+| planner | Creates the card from `kb/tasks/_template.md`; `## Card`; `Risk:`, `Week:`, `Estimate:`, `Requirements:`, `Depends on:`, `Decisions in force:`, `Created:` |
 | coder, reviewer, tester | Their own section only (`## Implementation report`, `## Review`, `## Test protocol`), one `### Round N` block per round |
 | docs-keeper | `## Final report`; no header field |
 

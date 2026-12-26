@@ -1,11 +1,11 @@
 # Adapting the setup to another project
 
-The setup was shaped by one kind of project (the conditions table in `README.md`). This guide says what to change when your project differs. A developer who joins an existing team with a tracker, a wiki, several repositories and pull requests starts from the other variant instead (`README.md` §Two variants). The other sections below were not run on a real project: they name the places that must change and the questions to settle, not tested recipes.
+The setup was shaped by one kind of project (the conditions table in `README.md`). This guide says what to change when your project differs. A developer who joins an existing team with a tracker, a wiki, several repositories and pull requests starts from the team variant instead, an own small project without a customer from the personal one (`README.md` §Three variants). The other sections below were not run on a real project: they name the places that must change and the questions to settle, not tested recipes.
 
 ## After copying the template
 
 1. Follow `README.md` §Start a project, in its order.
-2. `python3 -I .claude/scripts/setup_check.py` names every placeholder and `TEMPLATE` comment left, a skill an agent lists that does not exist, a hook that is not wired, a git identity in `product/` that differs from `CLAUDE.md` §Project, and what the kb lint finds. An ERROR is fixed at once; a WARN names a file that is filled later (`LATE`).
+2. `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` names every placeholder and `TEMPLATE` comment left, a skill an agent lists that does not exist, a hook that is not wired, a git identity in `product/` that differs from `CLAUDE.md` §Project, and what the kb lint finds. An ERROR is fixed at once; a WARN names a file that is filled later (`LATE`).
 3. Start the first task only when it reports no ERROR and the only WARN left is the `ui-kit` skill waiting for the customer's kit. A rule whose placeholder is empty or whose hook does not run fails without a sign.
 
 ## How to make a change
@@ -14,14 +14,14 @@ The setup was shaped by one kind of project (the conditions table in `README.md`
 2. The skill finds every file the change touches (its reference map), proposes the change with the ripple, waits for approval, applies it, verifies it and writes an entry into `.claude/CHANGELOG.md`.
 3. Test in a new session: skills and agents are loaded at session start.
 
-Change one condition at a time. After each change run `python3 -I .claude/scripts/setup_check.py`, then `/checkup`: its setup check reports dangling references and contradicting instructions.
+Change one condition at a time. After each change run `sh .claude/scripts/py.sh .claude/scripts/setup_check.py`, then `/checkup`: its setup check reports dangling references and contradicting instructions.
 
 ## What to keep
 
 These are the parts that made the workflow reliable. Changing them is possible, but know what you give up (`guide/lessons.md`).
 
 - Two human checkpoints per task: the card before any code, the result before any commit.
-- Separate roles: the reviewer never edits code, the tester reruns everything and never trusts a report, only the docs-keeper edits the knowledge base outside a task file.
+- Separate roles: the reviewer never edits code, the tester never takes a report for a proof, only the docs-keeper edits the knowledge base outside a task file.
 - Acceptance criteria that name how they are verified.
 - One fact in one place, with a source and an ID; one writer per field; append-only logs; exact status words; the linter.
 - A task is done when its commit is pushed, not when it is accepted.
@@ -107,7 +107,7 @@ What the product is decides which rows of the second table apply; apply every ro
 
 | Row | Change |
 |---|---|
-| Web knowledge | Four places hold it. Rewrite them: `.claude/agents/reviewer.md` (the security and the frontend items of its checklist); `.claude/agents/planner.md` (negative criteria for security-relevant tasks); `.claude/skills/task/SKILL.md` Step 4 (the topics that switch the coder to the stronger model); the proof table of `verification-before-completion` and the trap families of `systematic-debugging` |
+| Web knowledge | Four places hold it. Rewrite them: `.claude/agents/reviewer.md` (the security and the frontend items of its checklist); `.claude/agents/planner.md` (negative criteria for security-relevant tasks); `.claude/skills/task/SKILL.md` Step 4 (the topics that switch the coder to the stronger model); the signs of `high` in `.claude/rules/kb-conventions.md` §Risk and proof levels; the proof table of `verification-before-completion` and the trap families of `systematic-debugging` |
 | No user interface | Delete `.claude/skills/ui-kit/` and the line `- ui-kit` under `skills:` in `.claude/agents/coder.md` and `.claude/agents/reviewer.md`; where nothing is left under `skills:`, delete the key too. That is all: every other mention says "when the project has it", and `setup_check.py` reports a skill listed that does not exist |
 | `product/CLAUDE.md` | Delete the template's rows marked (web) and every other row that does not apply (the comment at the top of `guide/product-CLAUDE.template.md`) |
 | A Python backend (uv, ruff, mypy, pytest) | Apply the stack pack: `guide/stack-packs/python-backend/README.md`. It fills `product/CLAUDE.md` and adds a review checklist and proof rules there; no agent or skill changes |
@@ -138,12 +138,14 @@ The rule "dates and estimates in days only organise the work, never a reason to 
 |---|---|
 | The language you talk in | `CLAUDE.md` §Always. Files stay English; changing that touches every skill |
 | Models and cost | `model:` and `effort:` in `.claude/agents/*.md`; the escalation rule in `/task` Step 4. The default split: Opus plans and reviews, Sonnet codes, tests and keeps the kb |
-| What the commit check refuses or asks about | The patterns at the top of `.claude/hooks/commit_check.py` (AI marks, secrets files, key shapes, the private folders); the internal ID prefixes come from `kb/README.md` §IDs. Run `python3 -I .claude/hooks/test_commit_check.py` after any change, and add a test row for the case that made you change it |
+| What the commit check refuses or asks about | The patterns at the top of `.claude/hooks/commit_check.py` (AI marks, secrets files, key shapes, the private folders); the internal ID prefixes come from `kb/README.md` §IDs. Run `sh .claude/scripts/py.sh .claude/hooks/test_commit_check.py` after any change, and add a test row for the case that made you change it |
 | A new kind of secrets file | Three places: a `Read(...)` rule in `permissions.deny` of `.claude/settings.json`, `SECRET_FILE` in `.claude/hooks/commit_check.py` (plus a test row), `.gitignore` |
 | A new cloud or infrastructure command line tool | A `Bash(<tool> *)` rule in `permissions.ask` of `.claude/settings.json`, so it always prompts |
 | A file that keeps a `{{PLACEHOLDER}}` on purpose | `KEEP` (it names placeholders and holds none) or `LATE` (filled later, reported as a warning) in `.claude/scripts/setup_check.py` |
 | The ban on em and en dashes | A house style rule. To drop it: `.claude/rules/writing-style.md` §Dashes, `check_dashes` in `.claude/scripts/kb_lint.py`, the verify step of `/claude-setup` |
-| Loop limits (2 returns, 2 defect rounds) | `/task` Step 4 and the stop conditions |
+| Loop limit (2 blocking rounds) | `/task` Step 4 and the stop conditions |
+| How much is checked | The risk table in `.claude/rules/kb-conventions.md` §Risk and proof levels; the time limits in `.claude/agents/reviewer.md` and `tester.md` §Limits |
+| The target times of the fast and the full checks | `product/CLAUDE.md` §Commands |
 | The name of the product folder | `product/` is used literally in `CLAUDE.md`, the agents and the skills: `grep -rn "product/" CLAUDE.md .claude guide` |
 | A project-specific kb file (a domain model, an access model, people or a glossary split out of a long `kb/overview.md`, an environments table that outgrew `kb/architecture.md` §Where it runs) | Add the file with the standard header, a row in `kb/README.md` §Where to find what and §Who writes what, and its name in `CELL_COUNT_ONLY` of `kb_lint.py` |
 | Archive thresholds, stale-item thresholds | `/checkup` |
