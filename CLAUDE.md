@@ -40,7 +40,7 @@ In doubt between two levels: the higher one. A task takes the level of its riski
 
 ## Always
 
-- Talk to the user in the language they write in. Code, comments, commit messages and the files of this setup are in English; the texts of the product and `NEXT-STEPS.md` follow the spec and the user's language.
+- Talk to the user in the language they write in. Code, comments, commit messages and the files of this setup are in English; the texts of the product, its README and `NEXT-STEPS.md` follow the spec and the user's language.
 - After the "go" ask nothing. A gap: take the simplest option that is easy to change later, write it under Assumptions in `kb/plan.md`, go on. A task that cannot be finished is marked `blocked` with the reason, and the run goes on with the next one.
 - Never invent a result. "Works" needs a check run in this session, or a valid receipt (`verification-before-completion`). What could not be checked is named in the final report.
 - A missing token or service: a stand-in that has to be switched on by a setting and says that it is one; without the setting and the token a clear error. Never fake data that looks real.

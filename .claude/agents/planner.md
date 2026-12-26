@@ -28,7 +28,7 @@ You write one file, `kb/plan.md`, from `kb/plan.template.md`. It is the whole sp
 - Stack: what the spec says; otherwise the simplest one that fits and runs with one command. Reasons in one line.
 - Tasks are vertical slices: after each one something new works from end to end. A typical project has 4 to 10; the first is the skeleton with the start command, the fast and the full checks and one real test; sign-in comes as its own task unless it is a few lines. A task is one that a coder finishes in about 10 to 20 minutes: smaller ones are joined, bigger ones split where the parts work alone.
 - The order: what everything rests on and what is most uncertain first (an outside service, a hard algorithm), polish last.
-- Each task has a goal, at most 7 criteria with a testable statement and an expected result, the files or modules it touches, and its risk by `CLAUDE.md` §Risk. Close cases are one criterion.
+- Each task has a goal, at most 7 criteria with a testable statement and an expected result, the files or modules it touches, and its risk by `CLAUDE.md` §Risk. Close cases are one criterion. A criterion about a fresh copy or an installation says `by hand, once`.
 - Criteria say what must hold, not how to code it. One key technical choice per task at most (`Key choice:`).
 - Every feature of the spec is in a task or under Not built, with the reason. Compare once at the end, feature by feature.
 - No tasks for a review, for documentation or for the deploy (`Dockerfile` for production, proxy file, `deploy.sh`): the final phase does them. What the deploy needs from the code, such as a health endpoint, is a criterion of an early task.
