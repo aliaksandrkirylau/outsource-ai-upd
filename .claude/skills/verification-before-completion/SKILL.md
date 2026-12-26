@@ -14,7 +14,7 @@ The traps this guards against: a success response with empty or wrong data; a te
 
 Before any success claim:
 1. Identify the command, test, query or scenario that proves it.
-2. Run it now, fully. If you may not run it (`CLAUDE.md` §Hard limits) or cannot, it is not verified: say so.
+2. Run it now, fully. For the full checks a valid receipt is the same as a run now: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir <worktree>` compares the code on disk with the code of the last green run. If you may not run it (`CLAUDE.md` §Hard limits) or cannot, it is not verified: say so.
 3. Read the whole output: exit code, counts, and the actual data.
 4. Does it confirm the claim? If not, state the real status with the evidence. If yes, state the claim with the evidence.
 
@@ -24,7 +24,7 @@ The commands of each repository live in `kb/repos/<repo>.md` §Commands, with wh
 
 | Claim | Proof | Not proof |
 |---|---|---|
-| Tests pass | the test run now: N passed, 0 failed, the repository's coverage gate met, delta against the baseline | an earlier run, CI of another commit, "should pass" |
+| Tests pass | the test run now: N passed, 0 failed, the repository's coverage gate met, delta against the baseline | an earlier run without a valid receipt, CI of another commit, "should pass" |
 | A new test tests something | its failing run before the change, for the expected reason, then its passing run | a test that was never seen to fail |
 | Lint and types are clean | the linter and the type check, each exit 0, plus the checks that run only before a push | "the formatter will fix it" |
 | It builds | type check, tests and the build, each exit 0 | lint alone |

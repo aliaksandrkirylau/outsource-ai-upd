@@ -14,7 +14,7 @@ import os
 import re
 
 SECRET_NAME = re.compile(r"(?i)(?:^|_)(?:SECRET|PASSWORD|PASSWD|TOKEN|API_?KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIALS?)$")
-INLINE = {"python": "-c", "python3": "-c", "node": "-e", "ruby": "-e", "perl": "-e"}
+INLINE = {"python": "-c", "python3": "-c", "py": "-c", "node": "-e", "ruby": "-e", "perl": "-e"}
 PROCESS_CALL = re.compile(r"(?:system|popen|run|call|check_call|check_output|Popen|getoutput|execSync|spawnSync"
                           r"|exec|spawn)\s*\(\s*(\[[^\]]*\]|'[^']*'|\"[^\"]*\"|`[^`]*`)")
 WHOLE_ENV = re.compile(r"os\.environ(?!\s*(?:\[|\.get|\.setdefault))|process\.env(?!\s*[.\[])|ENV\.to_h")
@@ -30,12 +30,12 @@ def literal_command(text):
 
 
 def check(ctx, argv, env, seg, cwd):
-    prog, args = os.path.basename(argv[0]), argv[1:]
+    prog, args = ctx.prog(argv[0]), argv[1:]
     base = re.sub(r"\d+(\.\d+)?$", "", prog) if prog.startswith("python") else prog
     if base == "python" and prog != "python":
         base = "python3"
     if prog in ("echo", "printf", "print", "printenv"):
-        names = args if prog == "printenv" else re.findall(r"\$\{?(\w+)", " ".join(args))
+        names = args if prog == "printenv" else re.findall(r"(?i)\$\{?(?:env:)?(\w+)", " ".join(args))
         bad = [n for n in names if SECRET_NAME.search(n)]
         if bad:
             ctx.deny(f"this prints the secret-named variable {bad[0]}")
@@ -63,7 +63,7 @@ def check(ctx, argv, env, seg, cwd):
     if script:
         path = ctx.path(script, cwd)
         try:
-            with open(path, errors="replace") as handle:
+            with open(path, encoding="utf-8", errors="replace") as handle:
                 body = handle.read(MAX_SCRIPT + 1)
         except OSError:
             return

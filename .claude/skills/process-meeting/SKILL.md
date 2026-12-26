@@ -9,7 +9,7 @@ description: >-
   new document lands in docs/, or when the developer says a drafted message was sent,
   whatever the language of the request.
 argument-hint: "[path to transcript, notes or document | nothing if pasted]"
-allowed-tools: Bash(python3 -I ${CLAUDE_SKILL_DIR}/scripts/extract.py *), Bash(python3 -I .claude/scripts/kb_lint.py*)
+allowed-tools: Bash(sh .claude/scripts/py.sh ${CLAUDE_SKILL_DIR}/scripts/extract.py *), Bash(sh .claude/scripts/py.sh .claude/scripts/kb_lint.py*)
 ---
 
 # /process-meeting
@@ -31,7 +31,7 @@ A raw transcript or notes file given as a path outside this folder: copy it unch
 
 ## Step 2: new document (only for documents)
 
-- `.docx`, `.pptx`, `.xlsx`: `python3 -I ${CLAUDE_SKILL_DIR}/scripts/extract.py "<path>"`. Write the output into `kb/sources/S-NN-<slug>.md` under the source extract header of `kb/templates.md` (Source ID, Original, Kind, Authoritative for, Extracted).
+- `.docx`, `.pptx`, `.xlsx`: `sh .claude/scripts/py.sh ${CLAUDE_SKILL_DIR}/scripts/extract.py "<path>"`. Write the output into `kb/sources/S-NN-<slug>.md` under the source extract header of `kb/templates.md` (Source ID, Original, Kind, Authoritative for, Extracted).
 - PDF or image: read it with the Read tool and write a structured transcription (tables of screens, steps, facts) with the same header.
 - Markdown or text: no extract; add an index row that points to the original.
 - A new version of an existing source: new extract, mark the old index row as superseded, and diff the content for changes.
@@ -72,7 +72,7 @@ Follow `.claude/rules/kb-conventions.md`.
 - `overview.md` (current state, rhythm, links), `people.md` (people and ownership), `comms.md` (channels), `glossary.md` (terms).
 - New questions that came up: new Q rows (`open`, a `Send on`).
 - Today's worklog: one plain bullet for the meeting if it is not there yet.
-- Last: run `python3 -I .claude/scripts/kb_lint.py` and fix what it reports.
+- Last: run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` and fix what it reports.
 
 ## Step 5: report to the developer (the developer's language, short)
 

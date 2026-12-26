@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mechanical checks of the knowledge base in kb/.
 
-Run from anywhere: python3 -I .claude/scripts/kb_lint.py
+Run from anywhere: sh .claude/scripts/py.sh .claude/scripts/kb_lint.py
 Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 
 Checks:
@@ -17,6 +17,9 @@ Checks:
     kb/sources/README.md, section How to cite;
   - a task card carries every header field of kb/tasks/_template.md, its status agrees with its row
     in the Tasks table, and `Blocked from:` is filled exactly while the card is BLOCKED;
+  - a card's `Risk:`, once the card is past DRAFT, is small, normal or high, a reason in parentheses allowed; the
+    `check:` part of a criterion is auto, run or risk (older cards have neither: fine);
+  - every file is UTF-8;
   - root kb files carry the Purpose and Last updated header (a date, or YYYY-MM-DD in the empty skeleton);
   - every notes file that kb/repos/README.md names exists;
   - the Tasks table keeps `Depends on` to ticket keys that are tasks or watched tickets of the plan,
@@ -27,6 +30,7 @@ from __future__ import annotations
 
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +63,9 @@ PLAN_STATUS = {
 # A task ID is the key of its ticket (CLAUDE.md, Project). Other ticket keys in the text are outside references.
 TASK_KEY = r"[A-Z][A-Z0-9]{1,9}-\d+"
 DASHES = "\u2013\u2014"
+RISK = r"(?:small|normal|high)(?:\s*\(.+\))?"
+CHECK = {"auto", "run", "risk"}
+OPTIONAL_FIELDS = {"Risk"}  # a card without it is older than the field
 
 # prefix -> (reference pattern, definition pattern, home files relative to kb/)
 IDS = {
@@ -77,7 +84,16 @@ warnings: list[str] = []
 
 
 def rel(path: Path) -> str:
-    return str(path.relative_to(ROOT))
+    return path.relative_to(ROOT).as_posix()
+
+
+@lru_cache(maxsize=None)
+def read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        errors.append(f"{rel(path)}: not UTF-8 (byte {error.start}): save the file as UTF-8")
+        return path.read_text(encoding="utf-8", errors="replace")
 
 
 def cells(line: str) -> list[str]:
@@ -96,7 +112,7 @@ def tables(path: Path):
     header: list[str] | None = None
     rows: list[tuple[int, list[str]]] = []
     in_code = False
-    for number, line in enumerate(path.read_text().split("\n"), 1):
+    for number, line in enumerate(read(path).split("\n"), 1):
         if line.startswith("```"):
             in_code = not in_code
         if not in_code and line.startswith("|"):
@@ -219,7 +235,7 @@ def check_repo_notes() -> None:
 def header_fields(path: Path) -> dict[str, tuple[int, str]]:
     """The `- Label: value` lines of a card before its first section."""
     fields: dict[str, tuple[int, str]] = {}
-    for number, line in enumerate(path.read_text().split("\n"), 1):
+    for number, line in enumerate(read(path).split("\n"), 1):
         if line.startswith("## "):
             break
         match = re.match(r"^- ([A-Z][A-Za-z ]*):(.*)$", line)
@@ -234,7 +250,7 @@ def check_card(path: Path, row_status: str) -> None:
     fields = header_fields(path)
     if template.exists():
         for label in header_fields(template):
-            if label not in fields:
+            if label not in fields and label not in OPTIONAL_FIELDS:
                 errors.append(f"{rel(path)}:1 the card has no header field '{label}:' (kb/tasks/_template.md)")
     if "Status" not in fields:
         return
@@ -255,9 +271,25 @@ def check_card(path: Path, row_status: str) -> None:
         errors.append(f"{rel(path)}:{number} 'Blocked from:' is filled, the card is not BLOCKED")
 
 
+def check_risk() -> None:
+    """The `Risk:` header and the `check:` part of the criteria; both are optional."""
+    for path in cards():
+        fields = header_fields(path)
+        number, risk = fields.get("Risk", (0, ""))
+        if number and fields.get("Status", (0, ""))[1] != "DRAFT" and not re.fullmatch(RISK, risk):
+            errors.append(f"{rel(path)}:{number} `Risk:` is '{risk[:40]}', allowed: small, normal, high, "
+                          "with a reason in parentheses if needed")
+        found = re.search(r"^#+ Acceptance criteria[^\n]*\n(.*?)(?=^#|\Z)", read(path), re.M | re.S)
+        for criterion in re.split(r"^(?=- )", found.group(1), flags=re.M) if found else ():
+            name = re.match(r"- \[[ xX]\] (AC-\w+):", criterion)
+            for part in cells(" ".join(criterion.split("\n\n")[0].split()))[1:] if name else ():
+                if part.startswith("check:") and part[len("check:"):].strip() not in CHECK:
+                    errors.append(f"{rel(path)}: {name.group(1)} has `{part[:40]}`, allowed after `check:`: auto, run, risk")
+
+
 def check_headers() -> None:
     for path in sorted(KB.glob("*.md")) + sorted((KB / "archive").glob("*.md")):
-        head = "\n".join(path.read_text().split("\n")[:6])
+        head = "\n".join(read(path).split("\n")[:6])
         if "Purpose:" not in head or not re.search(r"Last updated: (\d{4}-\d{2}-\d{2}|YYYY-MM-DD)", head):
             errors.append(f"{rel(path)}:1 header needs 'Purpose:' and 'Last updated: YYYY-MM-DD'")
 
@@ -266,7 +298,7 @@ def check_statuses_in_entries() -> None:
     decisions = KB / "decisions.md"
     if decisions.exists():
         in_code = False
-        for number, line in enumerate(decisions.read_text().split("\n"), 1):
+        for number, line in enumerate(read(decisions).split("\n"), 1):
             if line.startswith("```"):
                 in_code = not in_code
             if in_code or not line.startswith("- Status:"):
@@ -275,7 +307,7 @@ def check_statuses_in_entries() -> None:
             if value not in ("proposed", "accepted") and not re.fullmatch(r"superseded by D-\d{3}", value):
                 errors.append(f"{rel(decisions)}:{number} decision status '{value}'")
     for path in cards():
-        for number, line in enumerate(path.read_text().split("\n")[:20], 1):
+        for number, line in enumerate(read(path).split("\n")[:20], 1):
             if line.startswith("- Status:"):
                 word = line[len("- Status:"):].strip().split(" ")[0].rstrip(":")
                 if word not in TASK_STATUS:
@@ -286,19 +318,19 @@ def check_dashes(files: list[Path]) -> None:
     for path in files:
         if path.name == "sent-messages.md":
             continue
-        for number, line in enumerate(path.read_text().split("\n"), 1):
+        for number, line in enumerate(read(path).split("\n"), 1):
             if any(d in line for d in DASHES):
                 errors.append(f"{rel(path)}:{number} em or en dash")
 
 
 def check_ids(files: list[Path]) -> None:
-    texts = {path: path.read_text() for path in files}
+    texts = {path: read(path) for path in files}
     for prefix, (ref, definition, homes) in IDS.items():
         defined: set[str] = set()
         for home in homes:
             for path in (KB / home, KB / "archive" / Path(home).name):
                 if path.exists():
-                    defined |= set(re.findall(definition, path.read_text(), re.M))
+                    defined |= set(re.findall(definition, read(path), re.M))
         for path, text in texts.items():
             for number, line in enumerate(text.split("\n"), 1):
                 for found in re.findall(ref, line):
@@ -324,21 +356,21 @@ def check_confluence_refs(files: list[Path]) -> None:
     for path in files:
         if path == index:
             continue
-        for number, line in enumerate(path.read_text().split("\n"), 1):
+        for number, line in enumerate(read(path).split("\n"), 1):
             for found, tail in re.findall(r"\bCF-(\d+)\b((?: §[^\s,;)]+)?(?: \(excerpt\))?)", line):
                 if found not in known:
                     errors.append(f"{rel(path)}:{number} CF-{found} has no row in {CONFLUENCE_INDEX}")
                     continue
-                modified, read = known[found]
+                modified, seen = known[found]
                 excerpt = "(excerpt)" in tail
-                if read.strip().lower().startswith("no") and not excerpt:
+                if seen.strip().lower().startswith("no") and not excerpt:
                     errors.append(
                         f"{rel(path)}:{number} CF-{found} is cited and was never read (Read = no in {CONFLUENCE_INDEX}): "
                         "read the page, or write the citation as 'CF-<ID> (excerpt)'"
                     )
-                elif excerpt and not read.strip().lower().startswith("no"):
+                elif excerpt and not seen.strip().lower().startswith("no"):
                     warnings.append(f"{rel(path)}:{number} CF-{found} is marked (excerpt), the index says it was read: drop the mark")
-                was_modified, was_read = stamp.search(modified), stamp.search(read)
+                was_modified, was_read = stamp.search(modified), stamp.search(seen)
                 if was_modified and was_read and found not in changed:
                     both_timed = was_modified.group(2) and was_read.group(2)
                     later = (
@@ -348,7 +380,7 @@ def check_confluence_refs(files: list[Path]) -> None:
                     if later:
                         changed.add(found)
                         warnings.append(
-                            f"{rel(path)}:{number} CF-{found} changed ({modified}) after it was read ({read}): "
+                            f"{rel(path)}:{number} CF-{found} changed ({modified}) after it was read ({seen}): "
                             "read it again and check the facts that cite it"
                         )
 
@@ -356,7 +388,7 @@ def check_confluence_refs(files: list[Path]) -> None:
 def check_citation_forms(files: list[Path]) -> None:
     """A research digest in local/ is raw material, never a source."""
     for path in files:
-        for number, line in enumerate(path.read_text().split("\n"), 1):
+        for number, line in enumerate(read(path).split("\n"), 1):
             if re.search(r"\bdigest §", line):
                 errors.append(
                     f"{rel(path)}:{number} cites a research digest ('digest §'): cite the real source "
@@ -365,6 +397,7 @@ def check_citation_forms(files: list[Path]) -> None:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     if not KB.is_dir():
         print(f"kb lint: no kb folder at {KB}")
         return 1
@@ -380,6 +413,7 @@ def main() -> int:
     check_repo_notes()
     check_headers()
     check_plan()
+    check_risk()
     check_statuses_in_entries()
     check_dashes(files)
     check_ids(files)

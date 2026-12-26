@@ -19,7 +19,7 @@ Argument: `$ARGUMENTS`
 
 ## Card header: one writer per field
 
-You alone write every header field of the card except the planner's four (`Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:`); no other agent writes one (`.claude/rules/kb-conventions.md` §Task card). When you change `Status:`, the docs-keeper sets the plan row in the same step (the briefs below).
+You alone write every header field of the card except the planner's five (`Risk:`, `Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:`); no other agent writes one (`.claude/rules/kb-conventions.md` §Task card). When you change `Status:`, the docs-keeper sets the plan row in the same step (the briefs below).
 
 Words used below:
 - `product/<repo>`: the clone, clean on its base branch (`<base>`, GitHub name: `kb/repos/README.md`); base code is read there.
@@ -50,7 +50,7 @@ A row `blocked` with a card that is not: the question in its `Notes` still open,
 
 | Card status | Next step |
 |---|---|
-| `DRAFT` | Refresh the snapshot (Step 1). `## Card` empty: Step 2. Otherwise the draft rule below, then Step 3 |
+| `DRAFT` | Refresh the snapshot (Step 1). `## Card` empty: Step 2. Otherwise the draft rule below, with `Risk: high` and no finished `### Card review` block the card review of Step 2, then Step 3 |
 | `CONFIRMED` | Create the worktrees that are missing (Step 3), then Step 4 |
 | `IN-PROGRESS` | Step 4, at the point the next table gives |
 | `READY-FOR-CHECK` | An `Accepted` line of the round below the last `Remarks at checkpoint 2` block: show the round's texts again, ask, then Step 7. Otherwise Step 6 |
@@ -68,12 +68,11 @@ A row `blocked` with a card that is not: the question in its `Notes` still open,
 |---|---|
 | No Implementation report | `coder`, Round 1 |
 | A `Remarks at checkpoint 2` or `Review remarks` block in `## Approval` dated after the last report | `coder`, the next round, with those remarks |
-| A report of Round N without its Review | `reviewer`, Round N |
-| `RETURN` or `DEFECT` in Round N, no report after it | `coder`, Round N+1, with the points or reproductions |
-| `CLEAN` in Round N without its Test protocol | `tester`, Round N |
-| `PASS` or `MANUAL` in the last round | Step 5 (in `IN-REVIEW`: `publish.md` Step 8, point 8 or 9 by its point 0) |
+| A report of Round N, a verdict of Round N that Step 4 asks for is missing | The missing one of `reviewer` and `tester`, Round N (both missing: both at once) |
+| All verdicts of Round N are there, a `RETURN`, a `DEFECT` or notes among them, no report after it (notes on a round that only fixed notes do not count) | `coder`, Round N+1, with all the points |
+| All verdicts of the last round are there and nothing is open | Step 5 (in `IN-REVIEW`: `publish.md` Step 8, point 8 or 9 by its point 0) |
 
-This also holds in `IN-REVIEW` for a review round that has no `Published` line yet (`publish.md` Step 8, point 0). On a resume every brief says that an earlier run may have been cut off. The loop limits of Step 4 count the rounds after the last remarks block.
+This also holds in `IN-REVIEW` for a review round that has no `Published` line yet (`publish.md` Step 8, point 0). On a resume every brief says that an earlier run may have been cut off. The loop limit of Step 4 counts the rounds after the last remarks block.
 
 ## Step 1: select
 
@@ -90,13 +89,17 @@ This also holds in `IN-REVIEW` for a review round that has no `Published` line y
 
 ## Step 2: draft
 
+All briefs of this skill have a template in `.claude/skills/task/briefs.md`: read it once, before the first launch.
+
 Launch `planner` with: the card path, the plan row, requirement IDs, decisions in force for the area, related questions and risks, the backlog rows that list the task, the repositories and their `Base read at:` commits. It fills the Card and its header fields.
 If its `Repos:` names a repository that `Base read at:` lacks: do the Base point for it and, when that clone moved, let the planner re-check what it cited there.
 
+`Risk: high`: launch `reviewer` with the brief "card review". `RETURN`: the points go to `planner` for one revision, and the reviewer looks at the changed points once more; what is still disputed then goes to the developer at Step 3 as a question. Other levels: no card review.
+
 ## Step 3: checkpoint 1 (the developer)
 
-Show the planner's final message compactly: it is the digest in the order of this checkpoint (`.claude/agents/planner.md` §Final message). Read the Card yourself (`python3 -I .claude/scripts/kb_section.py <card> Card`) only for a point the digest lacks.
-Add: the key, Jira status, sprint, estimate and requirement IDs; the branch name and the worktree folder per repository; the coder's model when it is not the default; the path of the card.
+Show the planner's final message compactly: it is the digest in the order of this checkpoint (`.claude/agents/planner.md` §Final message). Read the Card yourself (`sh .claude/scripts/py.sh .claude/scripts/kb_section.py <card> Card`) only for a point the digest lacks.
+Add: the key, Jira status, sprint, estimate and requirement IDs; the branch name and the worktree folder per repository; the risk level with its reason and what the card review changed; the coder's model when it is not the default; the path of the card. The developer may set another risk level (the planner writes it into the header).
 
 Ask: approve, or correct. Then wait.
 - Corrections: a short grill (3 to 5 questions per batch, each with your recommended answer) until the task is unambiguous. Brief `planner` to revise, show the changed points, repeat.
@@ -113,18 +116,28 @@ From here on, work without the developer except for the stop conditions.
 
 Set `Status: IN-PROGRESS` and launch `docs-keeper`: "PROJ-NNN in progress" (with the BL-NN rows the approved card moves or drops, and the card's open questions without a Q-NN).
 
-1. `coder`: the card path and "Round 1".
-2. `reviewer`: the card path, the round, the repositories and their base commits. `RETURN` → `coder` with the listed points (next round) → `reviewer` on the delta. At most 2 returns.
-3. `tester`: the card path and the round. `DEFECT` → `coder` with the reproductions → `reviewer` on the delta → `tester` again. At most 2 defect rounds. `MANUAL` is a normal outcome: what cannot run here is a manual check for Step 6.
+1. `coder`, Round 1.
+2. `Risk: normal` or `high`: `reviewer` and `tester` at the same time, in one message, on the same code. `Risk: small`: `reviewer` alone. Wait for every verdict before the next step, also when the first one is a `RETURN`.
+3. Put the verdicts together:
 
-Briefs state the goal, the worktree per repository, the files, what is excluded and the verdict format; never paste file contents. An agent reads the sections its own file names; a brief adds one only when the round needs it (for example `In flight` when another open pull request touches the same file).
+| Verdicts of the round | Next |
+|---|---|
+| `RETURN` or `DEFECT` among them (a blocking round) | `coder`, next round, with everything in one list: the points, the reproductions and the notes. Then again point 2, both on the delta |
+| `CLEAN WITH NOTES`, nothing blocking | `coder`, next round, with the notes. Then only the `tester` on the delta (`small`: the `reviewer`); no second review |
+| `CLEAN`, and `PASS` or `MANUAL` | Step 5. The manual checks are kept for Step 6 |
 
-Coder model: `coder` runs on the model of its frontmatter. Launch it with `model: "opus"` when the card touches authentication, access control or secrets, concurrency or the order of events, a data migration, or infrastructure and permissions, or when the coder is sent back for the second time in the task (any mix of RETURN and DEFECT).
+At most 2 blocking rounds; at the third the developer decides (Stop conditions). Notes of a round that itself only fixed notes go to `kb/backlog.md` as findings (Step 5), not into another round.
+
+A task that turns out to carry a sign of `high` (`.claude/rules/kb-conventions.md` §Risk and proof levels) moves up: let `planner` change `Risk:`, go on by the new level and say so at checkpoint 2.
+
+Every brief names the worktree and the base commit per repository. An agent reads the sections its own file names; a brief adds one only when the round needs it (for example `In flight` when another open pull request touches the same file).
+
+Coder model: `coder` runs on the model of its frontmatter. Launch it with `model: "opus"` when the card has `Risk: high`, or when the coder is sent back by a second blocking round in the task.
 Then write `Model:` (`coder: opus from round N`), keep it for every later coder round and name the model in each coder brief.
 
 ## Stop conditions (ask the developer, then wait)
 
-1. A loop limit is reached (third RETURN or third DEFECT).
+1. The loop limit is reached (a third blocking round).
 2. Information only a person in the team has blocks the task. Launch `docs-keeper`: "PROJ-NNN blocked", with the question and who it goes to (it logs the Q-NN and sets the plan row). Write `Blocked from:` (the status now) and `Status: BLOCKED: Q-NN`, give the developer the question as a paste-ready message, propose the next unblocked task. The block is lifted only by §Resuming a task.
 3. A choice would change scope, architecture or the security model beyond the card and the decisions in force.
 4. A destructive or outward action is needed that this skill does not name (deleting data, deploying, anything on the team's systems, another git command that changes something).
@@ -132,6 +145,8 @@ Then write `Model:` (`coder: opus from round N`), keep it for every later coder 
 Anything else: agents decide and record the assumption in their report; one a person must confirm becomes a question at Step 5. The developer sees both at checkpoint 2.
 
 ## Step 5: knowledge base
+
+First the full checks must be green on this very code, per worktree: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir <worktree>` shows a valid full receipt. None: the verifier of the last round runs them once more.
 
 Launch `docs-keeper`: "task PROJ-NNN finished, update kb" (the Final report, proposed decisions, findings, questions, the plan row, the outgoing texts of round 1 in `outbox/PROJ-NNN/`; after a remarks round, the remarks, so that the report and the texts follow the new code). Then set `Status: READY-FOR-CHECK`.
 
@@ -147,7 +162,7 @@ First the ticket check. Then report in six parts:
 
 Ask: accept the result and these texts, or remarks.
 - Remarks on the result: first write them into `## Approval` (`Remarks at checkpoint 2, YYYY-MM-DD HH:MM:`, one line per remark). A remark that changes or adds a criterion names its AC there, and you rewrite that criterion in the Card.
-  Then set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them (no limit on remarks rounds; RETURN and DEFECT as in Step 4), Step 5, and report again.
+  Then set `Status: IN-PROGRESS` (the plan row stays `in-progress`). Then Step 4 from the `coder` with them at the card's risk level (no limit on remarks rounds; the verdicts as in Step 4), Step 5, and report again.
   A failure at publishing that needs a change of the code is such a round, with the failure as the remark.
 - Remarks on a text: write the developer's wording into the file and show the file again.
 - Accept: add the line `Accepted, YYYY-MM-DD HH:MM: <the files shown>` to `## Approval`, go to Step 7.

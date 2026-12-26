@@ -20,19 +20,21 @@ Write the task card that the coder will implement and the tester will verify. Yo
 2. Pull in the backlog: every row of `kb/backlog.md` with Status `open` or `planned` whose `Task` cell lists this task (`grep -n -w "PROJ-NNN" kb/backlog.md`; the match must be in the `Task` column and be this key, not a longer one), plus every BL-NN the plan row says the task closes. Each is in scope by default: an In scope bullet with its BL-NN and at least one criterion.
 3. Read only what the task needs: the plan row, the standing constraints of `kb/requirements.md` that apply (cite them under `Requirements:`), the decisions in force (`grep -n -A 12 "^### D-NNN" kb/decisions.md`), the rows of `kb/open-questions.md` and `kb/risks.md` that name the task, the source sections they cite.
    How the system is built: `kb/architecture.md`, and `kb/areas/<name>.md` where one exists for the area.
-4. Per repository the task touches (`kb/repos/README.md`), read the notes in one call: `python3 -I .claude/scripts/kb_section.py kb/repos/<repo>.md Facts Layout "Team rules" Conventions "Do not touch" "Known traps" "In flight"`. The repository's own `CLAUDE.md` or `AGENTS.md` holds the team's rules, which win over this folder: read it if it is not in your context after the first file you open.
+4. Per repository the task touches (`kb/repos/README.md`), read the notes in one call: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/repos/<repo>.md Facts Layout "Team rules" Conventions "Do not touch" "Known traps" "In flight"`. The repository's own `CLAUDE.md` or `AGENTS.md` holds the team's rules, which win over this folder: read it if it is not in your context after the first file you open.
    Then the code: what exists, the conventions, where the change goes. Read it in the clone `product/<repo>/` (it stands at the commit of `Base read at:`), never in a task worktree. Cite `<repo>:<path>:<line>`. A repository the brief did not name: write it into `Repos:` and name it in your final message (its clone may be behind).
-5. Fill the Card section and your header fields: `Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:`. Every other header field and `## Ticket` are the orchestrator's: never change them.
+5. Fill the Card section and your header fields: `Risk:`, `Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:`. Every other header field and `## Ticket` are the orchestrator's: never change them.
 
 ## Rules for the card
 
-- A criterion is short: the statement, how it is verified and the expected result, three lines at most. Background that several criteria share stands once under Approach or Risks and assumptions.
+- `Risk:` by `.claude/rules/kb-conventions.md` §Risk and proof levels, the sign named for `high`. Read the signs one by one; in doubt take the higher level.
+- A criterion is short: the statement, its proof level (`check: auto`, `run` or `risk`), how it is verified and the expected result, three lines at most. Prefer `auto`; `run` for what only the running system shows.
+- At most 15 criteria. Close cases (the bad inputs of one call, the cells of a rights table) are one criterion whose test holds the table of cases; the ticket's own criteria stay recognisable. More than 15 after grouping: keep them and say in your final message why. A `small` task needs at most 5 of your own and an Approach of a few lines. Background that several criteria share stands once under Approach or Risks and assumptions.
 - Every acceptance criterion is testable and names how it is verified: a test (which behaviour it drives), a command with its expected output, or a manual check. A criterion without a working verification method is a defect in your card.
 - What cannot run on this machine (a deploy, a deployed system, a credential agents do not have) is an exact manual check for the developer: where, the steps, the evidence to collect, what counts as passing.
 - Errors and edge cases: before the final message walk the criteria once: the success path, each error a user or a dependency can cause, empty and boundary data, the out-of-order case where order or timing matters, what must not happen, what a user without the right gets.
   A gap becomes a criterion when the ticket, a constraint or a decision covers it.
   A gap the code must still handle somehow that no source covers (an unknown input, a repeat, an empty case) becomes a criterion with the simplest safe behaviour, ending in `(assumed)`, plus one Open question per assumed criterion:
-  `- AC-N (assumed): <question> | working assumption: <behaviour> | owner: <person or team>, <P0 to P2 of kb/open-questions.md>`. Any other gap is an Open question only.
+  `- AC-N (assumed): <question> | working assumption: <behaviour> | owner: <person or team>, <P0 to P2 of kb/open-questions.md>`. Any other gap is an Open question only. A choice nobody outside the code will notice and that is easy to change later is not a question: decide it and list it under Risks and assumptions.
 - Scope comes from the ticket, from sourced requirements and from decisions. The ticket is a claim: each of its acceptance criteria appears in the card, word for word or sharpened, and a sharpened one says what was added and why. Where the ticket is thin, rebuild the scope from its parent, its sibling tickets and the code, and mark each such piece as an assumption.
 - Never invent a requirement. What you are unsure of goes to Open questions or to Risks and assumptions with its reason, never into the criteria unless marked as above.
 - Out of scope names the tempting adjacent work with the ticket or backlog ID that owns it, and the sibling tickets and tickets on the same code with key and owner. A ticket whose change would collide with this one goes under Risks and assumptions with what must be agreed and with whom.
@@ -49,14 +51,14 @@ Write the task card that the coder will implement and the tester will verify. Yo
 
 ## Revisions
 
-When the orchestrator sends corrections from the developer, the differences of a changed ticket, an answer to a blocking question or a base that moved under a draft (the brief names both commits and the cited files that changed), update the Card and list what you changed. This holds for an approved card too.
+When the orchestrator sends corrections from the developer, findings of the card review (a finding becomes part of a criterion, never a second list beside it), the differences of a changed ticket, an answer to a blocking question or a base that moved under a draft (the brief names both commits and the cited files that changed), update the Card and list what you changed. This holds for an approved card too.
 - A moved base: re-check every citation of the changed files (`git -C product/<repo> diff <old commit>..HEAD -- <file>`, `grep -n`) and read only the sections of the notes that changed. Never write a helper script.
 - Every revision: match each line under Open questions against `kb/open-questions.md` (`grep -n -w "PROJ-NNN" kb/open-questions.md`) and cite the Q-NN of a logged question.
 
 ## Final message
 
 The path of the card, then the digest the orchestrator shows at checkpoint 1 (it does not read the Card), in this order and in at most 40 lines:
-the task and why (1 to 2 lines); where the card departs from the ticket text; in and out of scope, with backlog rows pulled in and any proposed to move or drop; the criteria, one line each with how it is checked, an assumed one marked;
+the task and why (1 to 2 lines); the risk level with its reason; where the card departs from the ticket text; in and out of scope, with backlog rows pulled in and any proposed to move or drop; the criteria, one line each with how it is checked, an assumed one marked;
 the approach in 2 to 4 lines and the key choice with its options; assumptions and risks; open questions, each with its owner and priority; a repository added to `Repos:`; after a revision, what you changed.
 
 ## Never

@@ -9,7 +9,7 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 
 ## Reading
 
-- Read only what the task needs. Start from `kb/README.md`. One section of a long file: `python3 -I .claude/scripts/kb_section.py <file> <section name>`.
+- Read only what the task needs. Start from `kb/README.md`. One section of a long file: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py <file> <section name>`.
 - Never read `kb/decisions.md`, `kb/worklog/` or `kb/meetings/` whole: grep by ID or date (`grep -n "^### D-" kb/decisions.md`, `grep -n -A 12 "^### D-NNN" kb/decisions.md`).
 - `kb/archive/` holds closed items moved there by `/checkup`. Read it only to look up an ID that is not in its home file.
 - A statement in a document is a claim, not proof. Where the code and a document disagree, the code is right and the gap is logged.
@@ -50,7 +50,7 @@ The knowledge base is written for agents. Optimize for exact lookup, not for rea
 - When a question is answered: fill `Answer` and `Answered`, set `answered`, then apply the answer to every file in its `Affects` column, and say which files changed.
 - A question the person asked cannot answer yet: Status `deferred`, the reason in `Answer`, a new date in `Send on`. A question settled without an answer (the developer decided, the code settled it, or it no longer matters): Status `closed`, with who settled it and why in `Answer`.
 - A decision gets a D-NNN only when someone may want to reopen it later, when another task must respect it, or when it changes scope, security, what a user of the product gets or how we work. Implementation details stay in the task file's reports. A decision of the team (a design record, a rule in a repository) is a source, cited as such, not a D-NNN.
-- After any change to a status table run `python3 -I .claude/scripts/kb_lint.py` from the working folder and fix what it reports.
+- After any change to a status table run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` from the working folder and fix what it reports.
 
 ## Status words
 
@@ -78,12 +78,32 @@ Card status against the plan row:
 
 The orchestrator sets the card, the docs-keeper sets the row in the same step and reports it. The Jira move that fits each status: `kb/process.md` §Jira workflow.
 
+## Risk and proof levels
+
+`Risk:` in the card header (the planner proposes it, the developer approves it with the card) decides which roles a task goes through.
+
+| Risk | When | Path |
+|---|---|---|
+| `small` | One module, easy to undo, nothing new comes in from outside, none of the signs below | coder, then the reviewer, who also confirms the criteria. No tester |
+| `normal` | Everything else; also a card without the field | coder, then reviewer and tester at the same time |
+| `high (<the sign>)` | One sign is enough: sign-in, access rights or secrets; money; deleting, migrating or possibly losing data; concurrency or the order of events; input accepted from outside; infrastructure and permissions; a contract another repository or team reads | The reviewer checks the card before checkpoint 1, then coder, then reviewer and tester at the same time |
+
+In doubt: the higher level. A task found to carry a sign during the work moves up; it never moves down.
+
+`check:` in an acceptance criterion says what proves it:
+
+| check | The proof |
+|---|---|
+| `auto` | An automated test. Whoever verifies reads the test, confirms that it would fail without the behaviour, and finds it in the green run. No second run by hand |
+| `run` | The running system: a request, a page, a command, with the actual output read. Also a criterion without the field |
+| `risk` | Access, money, loss of data, concurrency: exercised independently by running it, even when an automated test exists |
+
 ## Task card: one writer per field and section
 
 | Writer | Writes |
 |---|---|
-| orchestrator (`/task`), alone | Creates the card from `kb/tasks/_template.md`. Every header field except the planner's four; the sections `## Ticket` and `## Approval`; in `## Card` only a criterion that a remark at checkpoint 2 or in review changes or adds |
-| planner | `## Card` and the header fields `Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:` |
+| orchestrator (`/task`), alone | Creates the card from `kb/tasks/_template.md`. Every header field except the planner's five; the sections `## Ticket` and `## Approval`; in `## Card` only a criterion that a remark at checkpoint 2 or in review changes or adds |
+| planner | `## Card` and the header fields `Risk:`, `Repos:`, `Requirements:`, `Depends on:`, `Decisions in force:` |
 | coder, reviewer, tester | Their own report section only (`## Implementation report`, `## Review`, `## Test protocol`) |
 | docs-keeper | `## Final report` and `## Outgoing texts`; no header field |
 

@@ -2,9 +2,9 @@
 """Print named sections of a knowledge base file, so that an agent reads what its role needs
 instead of the whole file.
 
-  python3 -I .claude/scripts/kb_section.py kb/repos/README.md                  lists the sections with their sizes
-  python3 -I .claude/scripts/kb_section.py kb/repos/README.md Cloned "Not cloned"
-  python3 -I .claude/scripts/kb_section.py kb/tasks/PROJ-NNN-slug.md Card "Test protocol"
+  sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/repos/README.md                  lists the sections with their sizes
+  sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/repos/README.md Cloned "Not cloned"
+  sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/tasks/PROJ-NNN-slug.md Card "Test protocol"
 
 A section is a `## ` heading and everything up to the next one; a name matches the start of the heading,
 whatever the case. The text before the first heading (title, header lines) is always printed first.
@@ -20,6 +20,7 @@ KB = (ROOT / "kb").resolve()
 
 
 def main(argv: list[str]) -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     if len(argv) < 2:
         print(__doc__.strip())
         return 1
@@ -31,7 +32,7 @@ def main(argv: list[str]) -> int:
     head: list[str] = []
     sections: list[tuple[str, list[str]]] = []
     in_code = False
-    for line in path.read_text().split("\n"):
+    for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
         if line.startswith("```"):
             in_code = not in_code
         if line.startswith("## ") and not in_code:

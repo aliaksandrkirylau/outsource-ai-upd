@@ -2,14 +2,15 @@
 
 A Claude Code setup for one engineer who works inside an existing team: the team's tracker owns the task list, the work goes out as pull requests into the team's repositories, and Claude stays read-only everywhere else. This repository is a ready working folder: clone it, fill the placeholders, clone the team's repositories into `product/`, and work through slash commands. It ships empty: placeholders, no project data.
 
-## Two variants
+## Three variants
 
-The repository holds two variants of the setup on two branches. They share the pipeline, the knowledge base model and the checks, and they never merge into each other: pick one.
+The repository holds three variants of the setup on three branches. They share the pipeline, the knowledge base model and the checks, and they never merge into each other: pick one.
 
 | Variant | Branch | For |
 |---|---|---|
 | Solo | `main` | One developer alone on a customer project: no tracker, one product repository, a commit and push straight after the accept, the customer as the other side |
 | Team (this one) | `variant/existing-team` | One engineer inside an existing team: a tracker and a wiki that are only read, several team repositories with their own rules, one git worktree per task, pull requests and their review rounds |
+| Personal | `variant/personal` | Your own small project from a spec, without a customer: one checkpoint for the whole project, then it is built, checked and pushed without you |
 
 ## What this variant assumes
 
@@ -39,10 +40,8 @@ flowchart TD
     C -- corrections --> B
     C -- approved --> W[one branch and one worktree per repository]
     W --> D[coder implements, with unit tests]
-    D --> E[reviewer: CLEAN or RETURN]
-    E -- RETURN, at most 2 --> D
-    E -- CLEAN --> F[tester: PASS, DEFECT or MANUAL]
-    F -- DEFECT, at most 2 --> D
+    D --> F[reviewer attacks the change, tester proves the criteria: at the same time]
+    F -- RETURN or DEFECT, at most 2 rounds --> D
     F -- PASS or MANUAL --> G[docs-keeper: kb and the outgoing texts]
     G --> H{Checkpoint 2: the developer accepts the result and the texts}
     H -- remarks --> D
@@ -61,13 +60,15 @@ CLAUDE.md                     project map, hard limits, git rules; the §Project
 .claude/
   settings.json               allow, ask and deny lists, the hook wiring
   hooks/                      guard.py (the guard), guard_config.json (every project value),
+                              powershell.py (reads PowerShell and cmd for the guard),
                               modules/ (cloud, shell_deep: off until listed), test_guard.py
   rules/                      writing-style.md (always), kb-conventions.md (in kb/)
   agents/                     planner, coder, reviewer, tester, docs-keeper
   skills/                     task, jira-intake, checkup, daily-prep, process-meeting, worklog, demo-prep,
                               claude-setup, verification-before-completion, systematic-debugging, ui-kit (optional template)
-  scripts/                    kb_lint.py, kb_section.py, setup_check.py, sync_clone_settings.py (the limits
-                              for a session started inside a clone)
+  scripts/                    py.sh (starts every script with a Python that works), checks.py (receipts of the
+                              full checks), kb_lint.py, kb_section.py, setup_check.py, sync_clone_settings.py
+                              (the limits for a session started inside a clone)
   CHANGELOG.md                the history of setup changes
 kb/                           empty knowledge base: router, tables, templates
 docs/                         documents as received (content never edited)
@@ -81,17 +82,17 @@ guide/                        cheat sheet, adaptation guide, lessons, examples, 
 ## Start
 
 1. Take this variant's branch, not `main`: `git clone -b variant/existing-team <url of this repository> <working folder>`, then remove its `.git` (or start the optional local history: [guide/adapting.md](guide/adapting.md)).
-2. Fill the values, in an editor: every `{{...}}` in `CLAUDE.md` and in `.claude/hooks/guard_config.json` (`python3 -I .claude/scripts/setup_check.py` lists them), then delete the template comment at the top of `CLAUDE.md` and check the default lists of `guard_config.json` (`protected_branches`, `team_files`, `task_branch`: [guide/adapting.md](guide/adapting.md) §First setup, step 2). A value you do not know yet: write `unknown` and have it logged as a question in the first session; never a guess.
-3. By hand, in your own terminal, per team repository: `git clone <url> product/<repo>`, then set its repo-local identity to the §Project values (`git -C product/<repo> config user.name "<name>"`, the same for `user.email`). Then `python3 -I .claude/scripts/sync_clone_settings.py`. The settings and the guard refuse identity and remote changes to Claude on purpose.
-4. Run `python3 -I .claude/scripts/setup_check.py` until it shows no `ERROR` line (a `WARN` for the optional `ui-kit` skill may stay). It checks the placeholders, the template comment, the hook wiring, the identity and the settings of every clone, and the kb lint.
+2. Fill the values, in an editor: every `{{...}}` in `CLAUDE.md` and in `.claude/hooks/guard_config.json` (`sh .claude/scripts/py.sh .claude/scripts/setup_check.py` lists them), then delete the template comment at the top of `CLAUDE.md` and check the default lists of `guard_config.json` (`protected_branches`, `team_files`, `task_branch`: [guide/adapting.md](guide/adapting.md) §First setup, step 2). A value you do not know yet: write `unknown` and have it logged as a question in the first session; never a guess.
+3. By hand, in your own terminal, per team repository: `git clone <url> product/<repo>`, then set its repo-local identity to the §Project values (`git -C product/<repo> config user.name "<name>"`, the same for `user.email`). Then `sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py`. The settings and the guard refuse identity and remote changes to Claude on purpose.
+4. Run `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` until it shows no `ERROR` line (a `WARN` for the optional `ui-kit` skill may stay). It checks the placeholders, the template comment, the hook wiring, the identity and the settings of every clone, the names of the agents, LF line ends of the scripts, a working Python, and the kb lint. Then start a session in the folder and ask which project agents it sees: planner, coder, reviewer, tester and docs-keeper must be named. If not, restart Claude Code in this folder.
 5. Go on with [guide/adapting.md](guide/adapting.md) §First setup from step 5 (the repository map and notes, the first fill of the kb, your sent messages), then type `/task` in a new session.
 
 Checks at any time:
 
 ```
-python3 -I .claude/scripts/kb_lint.py        # kb lint: clean
-python3 -I .claude/scripts/setup_check.py
-python3 -I .claude/hooks/test_guard.py
+sh .claude/scripts/py.sh .claude/scripts/kb_lint.py        # kb lint: clean
+sh .claude/scripts/py.sh .claude/scripts/setup_check.py
+sh .claude/scripts/py.sh .claude/hooks/test_guard.py
 ```
 
 ## Examples and stack packs

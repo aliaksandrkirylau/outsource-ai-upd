@@ -3,11 +3,12 @@
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [
-      "Bash(python3 -I .claude/scripts/kb_lint.py*)",
-      "Bash(python3 -I .claude/scripts/kb_section.py *)",
-      "Bash(python3 -I .claude/scripts/setup_check.py*)",
-      "Bash(python3 -I .claude/scripts/sync_clone_settings.py --check)",
-      "Bash(python3 -I .claude/hooks/test_guard.py)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/kb_lint.py*)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/kb_section.py *)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/setup_check.py*)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py --check)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/checks.py status*)",
+      "Bash(sh .claude/scripts/py.sh .claude/hooks/test_guard.py)",
       "Bash(gh pr view *)",
       "Bash(gh pr list *)",
       "Bash(gh pr diff *)",
@@ -190,11 +191,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|mcp__.*",
+        "matcher": "Bash|PowerShell|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|mcp__.*",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" || { echo 'Guard: guard.py failed, so this call is blocked. Repair by hand in a terminal, in the working folder: run python3 -I .claude/hooks/test_guard.py and fix what it names (or restore .claude/hooks/ from git).' >&2; exit 2; }",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/scripts/py.sh\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" || { echo 'Guard: guard.py failed, so this call is blocked. Repair by hand in a terminal, in the working folder: run sh .claude/scripts/py.sh .claude/hooks/test_guard.py and fix what it names (a missing Python, or .claude/hooks/, which git can restore).' >&2; exit 2; }",
             "timeout": 30
           }
         ]

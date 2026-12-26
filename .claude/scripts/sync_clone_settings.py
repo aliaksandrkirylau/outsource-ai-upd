@@ -5,12 +5,13 @@ Claude Code reads project settings only from the folder a session starts in, so 
 `product/<repo>/` loads neither this folder's `.claude/settings.json` nor its guard. This script writes into
 `product/<repo>/.claude/settings.local.json` (untracked; where the clone does not ignore it, its path goes into
 the clone's `.git/info/exclude`): the deny and ask lists, the bypass switch, the attribution setting and the
-guard hook, with the absolute path of this folder's guard (`$CLAUDE_PROJECT_DIR` would name the clone).
+guard hook, with the absolute path of this folder (`$CLAUDE_PROJECT_DIR` would name the clone), written with
+forward slashes: sh and Python take them on Windows too.
 Rules anchored at this folder (`Edit(/docs/**)` and the like) are left out; `Edit(/product/**/X)` becomes
 `Edit(/X)` and `Edit(/**/X)`. Allow rules are never copied; other keys of an existing file stay.
 
-  python3 -I .claude/scripts/sync_clone_settings.py           write the file of every clone
-  python3 -I .claude/scripts/sync_clone_settings.py --check   report only; exit code 1 when a clone is out of sync
+  sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py           write the file of every clone
+  sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py --check   report only; exit code 1 when a clone is out of sync
 Run it again after every change of .claude/settings.json and after a new clone.
 """
 import json
@@ -43,10 +44,12 @@ def is_guard(entry):
 
 
 def wanted():
-    source = json.loads(SOURCE.read_text())
+    source = json.loads(SOURCE.read_text(encoding="utf-8"))
     permissions = source.get("permissions", {})
-    hooks = json.loads(json.dumps(source.get("hooks", {}).get("PreToolUse", [])).replace(
-        "$CLAUDE_PROJECT_DIR", str(ROOT).replace("\\", "\\\\")))
+    hooks = source.get("hooks", {}).get("PreToolUse", [])
+    folder = re.sub(r'(["$`\\])', r"\\\1", ROOT.as_posix())  # the command holds it inside double quotes
+    for hook in [hook for entry in hooks for hook in entry.get("hooks", []) if "command" in hook]:
+        hook["command"] = hook["command"].replace("$CLAUDE_PROJECT_DIR", folder)
     return {
         "deny": [new for rule in permissions.get("deny", []) for new in for_clone(rule)],
         "ask": [new for rule in permissions.get("ask", []) for new in for_clone(rule)],
@@ -56,6 +59,11 @@ def wanted():
     }
 
 
+def put(path, text):
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
 def ignored(clone):
     return subprocess.run(["git", "-C", str(clone), "check-ignore", "-q", LOCAL], capture_output=True).returncode == 0
 
@@ -63,7 +71,7 @@ def ignored(clone):
 def problems(clone, ours):
     target = clone / LOCAL
     try:
-        current = json.loads(target.read_text())
+        current = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return [f"{clone.name}: {LOCAL} is missing or not valid JSON"]
     found, permissions = [], current.get("permissions", {})
@@ -77,7 +85,7 @@ def problems(clone, ours):
     if current.get("disableAllHooks"):
         found.append(f"{clone.name}: {LOCAL} switches all hooks off")
     try:
-        if json.loads((clone / ".claude" / "settings.json").read_text()).get("disableAllHooks"):
+        if json.loads((clone / ".claude" / "settings.json").read_text(encoding="utf-8")).get("disableAllHooks"):
             found.append(f"{clone.name}: the team's own .claude/settings.json switches all hooks off")
     except (OSError, ValueError, AttributeError):
         pass
@@ -89,7 +97,7 @@ def problems(clone, ours):
 def write(clone, ours):
     target = clone / LOCAL
     try:
-        current = json.loads(target.read_text()) if target.is_file() else {}
+        current = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
     except ValueError:
         return print(f"{clone.name}: the existing {LOCAL} is not valid JSON and is left alone")
     permissions = dict(current.get("permissions", {}), deny=ours["deny"], ask=ours["ask"])
@@ -101,12 +109,12 @@ def write(clone, ours):
     if ours["attribution"] is not None:
         current["attribution"] = ours["attribution"]
     target.parent.mkdir(exist_ok=True)
-    target.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n")
+    put(target, json.dumps(current, indent=2, ensure_ascii=False) + "\n")
     if not ignored(clone):
         exclude = clone / ".git" / "info" / "exclude"
-        text = exclude.read_text() if exclude.is_file() else ""
+        text = exclude.read_text(encoding="utf-8") if exclude.is_file() else ""
         exclude.parent.mkdir(exist_ok=True)
-        exclude.write_text(text + ("\n" if text and not text.endswith("\n") else "") + "/" + LOCAL + "\n")
+        put(exclude, text + ("\n" if text and not text.endswith("\n") else "") + "/" + LOCAL + "\n")
     print(f"{clone.name}: {LOCAL} written")
 
 
@@ -116,6 +124,7 @@ def check():
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     if "--check" not in sys.argv[1:]:
         ours = wanted()
         for clone in clones():

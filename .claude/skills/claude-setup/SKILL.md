@@ -45,10 +45,10 @@ From now until the end of this session you work only on the Claude Code setup. D
    - For any Claude Code feature you are not certain of (frontmatter field, hook, permission syntax, model name), check the official docs at code.claude.com/docs or ask the `claude-code-guide` agent first. Never invent a field.
 5. **Apply.** Minimal edits in the style of the existing files: same frontmatter fields, section shapes, character-exact labels. A rule states what to do; the story behind it goes into `guide/lessons.md`. A new rule that came from a real mistake carries one wrong and one right example beside it. No em or en dashes.
 6. **Verify** (`verification-before-completion`), on every touched file:
-   - `python3 -I .claude/scripts/setup_check.py` prints `setup check: clean`; `python3 -I .claude/scripts/kb_lint.py` prints `kb lint: clean`;
-   - after a change of the guard, its config or a module: `python3 -I .claude/hooks/test_guard.py` passes, with the new cases written before the change. The guard fails closed, so a broken one blocks every call: keep a copy of the working file until the tests pass;
+   - `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` prints `setup check: clean`; `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` prints `kb lint: clean`;
+   - after a change of the guard, its config or a module: `sh .claude/scripts/py.sh .claude/hooks/test_guard.py` passes, with the new cases written before the change. The guard fails closed, so a broken one blocks every call: keep a copy of the working file until the tests pass;
    - old names and paths: `grep -rn "<old>" CLAUDE.md .claude kb/README.md kb/tasks/_template.md kb/templates.md guide/cheat-sheet.md` returns nothing that should have changed;
-   - `.claude/settings.json` and `.claude/hooks/guard_config.json` parse: `python3 -m json.tool <file>`;
+   - `.claude/settings.json` and `.claude/hooks/guard_config.json` parse: `sh .claude/scripts/py.sh -m json.tool <file>`;
    - frontmatter of each touched skill and agent: read it back, `---` on both ends, `name` and `description` present, only fields that Claude Code documents;
    - what only a new session can show (new or renamed skills and agents, settings, hooks): give the exact test, meaning the command to type and the expected behaviour.
 7. **Record.** Append an entry to `.claude/CHANGELOG.md`.
@@ -67,7 +67,7 @@ From now until the end of this session you work only on the Claude Code setup. D
 | A section name of `kb/repos/_template.md` | Every `kb/repos/<repo>.md`, every agent and skill that names a section (the first paragraphs of the agent files) |
 | A git, GitHub or permission rule | `CLAUDE.md` §Hard limits, §Git and §Permissions, `.claude/settings.json`, the guard with its config and tests, `.claude/agents/coder.md`, the task skill (Step 3, `publish.md`, §Stop conditions), `kb/repos/README.md` (protected branches), `kb/environments.md`, the cheat sheet |
 | A project value (ticket key, organisation, board, a protected branch) | `CLAUDE.md` §Project, `.claude/hooks/guard_config.json`, `kb/repos/README.md`; a protected branch also the push deny rules of `.claude/settings.json` |
-| `.claude/settings.json` at all | `python3 -I .claude/scripts/sync_clone_settings.py` where clones carry local settings |
+| `.claude/settings.json` at all | `sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py` where clones carry local settings |
 | The Jira workflow as the team uses it (a status, a column) | `kb/process.md` §Jira workflow, `jira-intake` (the mismatch rule), the task skill (the moves it names) |
 | The team's conventions (branch name, commit subject, pull request template) | `kb/repos/<repo>.md` §Conventions first (the fact lives there), then the docs-keeper's outgoing texts and `guard_config.json` where it holds a pattern |
 | The stack knowledge (a trap family, a kind of proof, a checklist item) | `.claude/agents/reviewer.md` (checklist), `planner.md` (rules for the card), `tester.md` (what it may run), `verification-before-completion` (proof table), `systematic-debugging` (families), task skill Step 4 (the stronger-model topics). Worked example: `guide/examples/voice-project/agents-and-skills.md` |

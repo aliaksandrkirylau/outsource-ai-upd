@@ -80,4 +80,4 @@ Launching agents: `/task` launches planner, coder, reviewer, tester and docs-kee
 `docs/` (documents as received): content is never edited. `/process-meeting` may add a file as received; a full `/checkup` may move, rename or delete after the developer's approval (`CLAUDE.md` §Permissions).
 `outbox/` (texts that go out, per ticket) is not part of the knowledge base: the docs-keeper writes drafts there, the developer approves them at checkpoint 2, nothing is cited from there.
 
-Check after any change to a table: `python3 -I .claude/scripts/kb_lint.py` (run from the working folder).
+Check after any change to a table: `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` (run from the working folder).

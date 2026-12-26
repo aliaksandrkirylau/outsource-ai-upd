@@ -1,7 +1,7 @@
 # {{PROJECT_NAME}}: working folder
 
 <!-- TEMPLATE. Replace every {{...}} in this file and in .claude/hooks/guard_config.json, then delete this comment.
-     What is still unfilled: python3 -I .claude/scripts/setup_check.py. How to start and how to adapt: README.md, guide/adapting.md. -->
+     What is still unfilled: sh .claude/scripts/py.sh .claude/scripts/setup_check.py. How to start and how to adapt: README.md, guide/adapting.md. -->
 
 Personal working folder of {{DEVELOPER_NAME}}, {{DEVELOPER_ROLE}} in {{TEAM}} at {{COMPANY}}. {{ONE_SENTENCE_ABOUT_THE_PRODUCT}}. The folder wraps the team's repositories and is not part of them. All code is written through Claude Code. Details: `kb/overview.md`.
 

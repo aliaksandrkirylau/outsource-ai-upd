@@ -14,7 +14,7 @@ You are the docs-keeper of this project. `CLAUDE.md` and `.claude/rules/writing-
 The orchestrator or a skill launched you with a brief: do exactly that. Your final message goes to whoever launched you.
 
 - Change files with the Edit tool, one row or one section at a time. Never rewrite a kb file through an inline script or a shell redirection.
-- Of a file you only add to or change one part of, read that part, not the whole file: `python3 -I .claude/scripts/kb_section.py <kb file>` lists the sections, with names it prints them.
+- Of a file you only add to or change one part of, read that part, not the whole file: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py <kb file>` lists the sections, with names it prints them.
 - Run commands from the working folder root, never after a `cd` into a clone.
 - A brief may say that an earlier run was cut off: read first what is already written (the Final report, the entries and rows that cite the task, the files in `outbox/PROJ-NNN/`) and add only what is missing.
 
@@ -84,7 +84,7 @@ The only case where an entry or row leaves a live kb file. It is a move, never a
 ## Every brief
 
 - Any other brief: do exactly the update described, following `.claude/rules/kb-conventions.md` (`Last updated`, cells hold the current state).
-- Before your final message run `python3 -I .claude/scripts/kb_lint.py` from the working folder. Fix what your edits caused; list the rest.
+- Before your final message run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` from the working folder. Fix what your edits caused; list the rest.
 - Final message: the files changed, one line each with what changed, plus anything you could not reconcile (conflicting facts, IDs that do not exist).
 
 ## Never

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """PreToolUse guard (settings.json; values in guard_config.json): deny or ask with a reason, or no opinion; never allow.
 Any failure exits non-zero, which the hook command turns into exit 2 (blocked). A filter for the usual forms of a
-command, not a sandbox. Tests: python3 -I .claude/hooks/test_guard.py"""
+command, not a sandbox. Paths are compared with forward slashes, on Windows in any case and in the Git Bash form too.
+Tests: sh .claude/scripts/py.sh .claude/hooks/test_guard.py"""
 import fnmatch, importlib.util, json, os, re, shlex, subprocess, sys  # noqa: E401
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-REPAIR = ("Repair by hand in a terminal, in the working folder: run python3 -I .claude/hooks/test_guard.py and fix "
-          "what it names in .claude/hooks/ (or restore that folder from git). Until then guarded calls are blocked.")
+ROOT, LOADED = HERE.parents[1], {}
+NT = os.name == "nt"
+REPAIR = ("Repair by hand in a terminal, in the working folder: run sh .claude/scripts/py.sh "
+          ".claude/hooks/test_guard.py and fix what it names in .claude/hooks/ (or restore that folder from git). "
+          "Until then guarded calls are blocked.")
 AI_MARKS = re.compile("(?i)co-authored-by:[^\\n]*(claude|anthropic)|generated (with|by) \\[?claude|claude\\.ai/code"
                       "|noreply@anthropic\\.com|\U0001F916|\\b(written|generated|created|authored) (by|with|using) "
                       "(an? )?(ai|claude|llm)\\b")
@@ -25,7 +28,9 @@ HEREDOC = re.compile(r"(?<!<)<<(-?)[ \t]*(['\"]?)([A-Za-z_][\w.-]*)\2")
 SUBST = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 LISTING = {"ls", "stat", "test", "[", "[[", "file", "du", "which", "cd", "wc", "touch", "mkdir"}
 WRAPPERS = {"command": "", "builtin": "", "exec": "", "nohup": "", "noglob": "", "time": "", "env": "uSC",
-            "nice": "n", "timeout": "sk", "stdbuf": "ioe", "xargs": "nILPdEsa", "sudo": "ugCh"}
+            "nice": "n", "timeout": "sk", "stdbuf": "ioe", "xargs": "nILPdEsa", "sudo": "ugCh", "winpty": "",
+            "wsl": "du"}
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 NESTED_CLAUDE = {"--dangerously-skip-permissions", "--allow-dangerously-skip-permissions", "--settings",
                  "--setting-sources", "--permission-mode"}
 GIT_READ = set("status log diff show blame rev-parse ls-files ls-remote ls-tree fetch describe shortlog reflog "
@@ -43,17 +48,36 @@ GH_NEVER = {"pr merge", "gist create", "gist edit", "repo create", "repo delete"
 GH_VALUED = set("-R --repo -t --title -b --body -F --body-file -n --notes --notes-file -H --head -B --base -X "
                 "--method -f --field --raw-field --input -q --jq --template".split())
 
+def real(path):  # the resolved path with forward slashes; a network name is not looked up
+    path = re.sub(r"^[\\/]{2}[?.][\\/]", "", path) if NT else path
+    try:
+        path = os.path.normpath(path) if NT and re.match(r"[\\/]{2}", path) else os.path.realpath(path)
+    except (OSError, ValueError): path = os.path.normpath(path)
+    return path.replace(os.sep, "/")
+
+def native(token):  # Git Bash and WSL forms of a Windows path: /d/x, /cygdrive/d/x, /mnt/d/x, /tmp/x
+    if NT and token.startswith("/"):
+        token = re.sub(r"^/(?:cygdrive/|mnt/)?([A-Za-z])(?=/|$)", r"\1:/", token)
+        token = re.sub(r"^/tmp(?=/|$)", lambda m: os.environ.get("TEMP", "/tmp"), token)
+    return token
+
+def fold(path): return path.lower() if NT else path  # Windows does not tell upper from lower case in a name
+
+def program(word):  # the bare name: git for git, /usr/bin/git and D:\Git\cmd\git.exe
+    return re.sub(r"(?i)\.(exe|cmd|bat|com)$", "", fold(re.split(r"[\\/]" if NT else "/", word)[-1]))
+
 class Ctx:  # one decision: the config, the folder, the working directory and what was found
     def __init__(self, cfg, root, cwd, mods=()):
-        self.cfg, self.root, self.mods = cfg, os.path.realpath(str(root)), list(mods)
-        self.cwd, self.found, self.depth = os.path.realpath(cwd or self.root), [], 0
+        self.cfg, self.root, self.mods = cfg, real(str(root)), list(mods)
+        self.cwd, self.found, self.depth = real(native(cwd or self.root)), [], 0
     def deny(self, why): self.found.append(("deny", why))
     def ask(self, why): self.found.append(("ask", why))
-    def path(self, token, cwd=None): return os.path.realpath(os.path.join(cwd or self.cwd, os.path.expanduser(token)))
+    def path(self, token, cwd=None): return real(os.path.join(cwd or self.cwd, native(os.path.expanduser(token))))
+    def prog(self, word): return program(word)
     def is_secret(self, p):
         return glob_hit(p, self.cfg["secret_paths"]) and not glob_hit(p, self.cfg["secret_exceptions"])
     def under(self, path, names):
-        return any((path + os.sep).startswith(os.path.join(self.root, n).rstrip(os.sep) + os.sep) for n in names)
+        return any(fold(path + "/").startswith(fold(f"{self.root}/{n}".rstrip("/") + "/")) for n in names)
     def value(self, key):  # a config value; None, with an ask, while it still holds a placeholder
         if "{{" in json.dumps(self.cfg[key]):
             return self.ask(f"'{key}' in .claude/hooks/guard_config.json is still a placeholder: fill it")
@@ -61,18 +85,19 @@ class Ctx:  # one decision: the config, the folder, the working directory and wh
     def in_repo(self, path):  # the path inside its team clone or task worktree, or None
         wt, repos = self.cfg["worktrees_dir"], self.cfg["repos_dir"]
         base = wt if self.under(path, [wt]) else repos if self.under(path, [repos]) else None
-        parts = path[len(os.path.join(self.root, base)) + 1:].split("/", 1) if base else []
+        parts = path[len(f"{self.root}/{base}") + 1:].split("/", 1) if base else []
         return parts[1] if len(parts) > 1 else None
-    def check_command(self, text, cwd=None):  # bash -c, eval, $(...), a here-document fed to a shell, a script
+    def check_command(self, text, cwd=None, shell="bash"):  # bash -c, eval, $(...), a here-document, a script
         if self.depth >= 3: return self.ask("commands nested too deep to read")
         self.depth += 1
-        check_bash(self, text, cwd or self.cwd)
+        check_shell(self, text, cwd or self.cwd, shell)
         self.depth -= 1
 
 def glob_hit(path, patterns):  # a pattern without a slash is tried on the file name, one with one on the path end
+    path = fold(path)
     name = path.rstrip("/").rsplit("/", 1)[-1]
     return any(fnmatch.fnmatchcase(path, p) or fnmatch.fnmatchcase(path, "*/" + p) if "/" in p
-               else fnmatch.fnmatchcase(name, p) for p in patterns)
+               else fnmatch.fnmatchcase(name, p) for p in map(fold, patterns))
 
 def opts(args, valued):  # {option: [value or None]} and the positional words; valued: options that take a value
     found, pos, i = {}, [], 0
@@ -102,7 +127,8 @@ def check_text(ctx, text, what, team=True, code=False):  # a commit or pull requ
     if mark: ctx.deny(f"{what} carries an AI mark ({mark.group(0)!r}): nothing outgoing names AI tooling")
     if STRONG_SECRETS.search(text) or not code and SECRET_ASSIGN.search(text):
         soft(f"{what} holds something that looks like a secret")
-    found = team and re.search(r"(?<![\w./-])(?:%s)/[\w./-]*" % "|".join(map(re.escape, ctx.cfg["text_paths"])), text)
+    folders = "|".join(map(re.escape, ctx.cfg["text_paths"]))
+    found = team and re.search(r"(?<![\w./-])(?:%s)[/\\][\w./\\-]*" % folders, text)
     if found: soft(f"{what} names this folder's private path {found.group(0)!r}")
     ids = team and not code and re.search(r"\b(?:%s)\b" % "|".join(ctx.cfg["internal_ids"]), text)
     if ids: ctx.ask(f"{what} holds {ids.group(0)!r}, which looks like an internal kb ID: no kb ID goes out")
@@ -163,7 +189,7 @@ def unwrap(argv):  # strip leading assignments and wrappers (env, timeout, xargs
         if re.fullmatch(r"[A-Za-z_]\w*=.*", argv[0]):
             env[argv[0].split("=", 1)[0]], argv = argv[0].split("=", 1)[1], argv[1:]
             continue
-        prog = os.path.basename(argv[0])
+        prog = program(argv[0])
         if prog not in WRAPPERS or prog == "command" and argv[1:2] in (["-v"], ["-V"]): break
         sudo, i = sudo or prog == "sudo", 1
         while i < len(argv) and (argv[i].startswith("-") or prog == "env" and "=" in argv[i]):
@@ -174,11 +200,15 @@ def unwrap(argv):  # strip leading assignments and wrappers (env, timeout, xargs
         argv = argv[i:]
     return argv, env, sudo
 
-def check_bash(ctx, command, cwd):
+def check_shell(ctx, command, cwd, shell="bash"):  # shell: bash, or powershell (read by powershell.py)
     try:
-        text, bodies = prepare(command)
-        segs = segments(text, bodies)
+        if shell == "bash":
+            text, bodies = prepare(command)
+            segs, inner = segments(text, bodies), []
+        else:
+            text, bodies, (segs, inner) = "", [], load("powershell").segments(ctx, command)
     except ValueError as error: return ctx.ask(f"the guard cannot read this command ({error})")
+    for part in inner: ctx.check_command(part, cwd, shell)
     for a, b in SUBST.findall("\n".join([text] + [body for body, expands in bodies if expands])):
         ctx.check_command(a or b, cwd)
     reads, into = [], []
@@ -191,11 +221,30 @@ def check_bash(ctx, command, cwd):
         ctx.deny("this copies content of this working folder (kb, outbox, local, docs, guide, .claude) into a team "
                  "repository: nothing of this folder goes into product/")
 
+def check_wrapped(ctx, argv, env):  # checks.py run [options] -- <command>; returns the part before the --
+    end = argv.index("--") if "--" in argv else len(argv)
+    outer, inner = argv[:end], argv[end + 1:]
+    if not inner:
+        ctx.ask("the guard cannot find the command of checks.py run (it goes after --)")
+        return outer
+    given = opts(outer, {"--d", "--di", "--dir", "--kind", "--budget"})[0]  # argparse takes a shortened --dir too
+    folder = next((given[name][-1] for name in ("--dir", "--di", "--d") if name in given), None) or "product"
+    text = inner[0] if len(inner) == 1 else " ".join(map(shlex.quote, inner))
+    ctx.check_command("".join(f"{k}={shlex.quote(v)} " for k, v in env.items()) + text, ctx.path(folder, ctx.root))
+    return outer
+
 def check_segment(ctx, seg, raw, cwd, reads, into):  # one simple command; returns the cwd for the next (cd is followed)
     argv, env, sudo = unwrap(seg["argv"])
+    if argv and program(argv[0]) in SHELLS and argv[1:] and argv[1].endswith("py.sh") and \
+            ctx.path(argv[1], cwd).endswith("/.claude/scripts/py.sh"):
+        argv = ["python3"] + argv[2:]  # the launcher: what follows is a Python command line
+    at = next((k for k, a in enumerate(argv[:6]) if a.endswith("checks.py")
+               and ctx.path(a, cwd).endswith("/.claude/scripts/checks.py")), None)
+    if at is not None and argv[at + 1:at + 2] == ["run"]:  # the command after -- is judged as if typed directly
+        argv = check_wrapped(ctx, argv, env)
     if sudo: ctx.ask("sudo runs the command as another user")
     if not argv: return cwd
-    prog, args = os.path.basename(argv[0]), argv[1:]
+    prog, args = program(argv[0]), argv[1:]
     if prog in ("cd", "pushd") and args: return ctx.path(args[0], cwd)
     paths = [ctx.path(p, cwd) for a in args if "://" not in a
              for p in {a, a.split("=", 1)[-1], a.lstrip("@"), a.rsplit(":", 1)[-1]} if p and not p.startswith("-")]
@@ -216,16 +265,19 @@ def check_segment(ctx, seg, raw, cwd, reads, into):  # one simple command; retur
         ctx.deny("this prints the whole environment, secrets included")
     for w in written:
         if ctx.under(w, ["docs", ".claude", "CLAUDE.md"]):
-            ctx.ask(f"this changes {os.path.relpath(w, ctx.root)}: docs/ and the setup files change only on a yes")
+            ctx.ask(f"this changes {w[len(ctx.root) + 1:]}: docs/ and the setup files change only on a yes")
         if glob_hit(ctx.in_repo(w) or "/", ctx.cfg["team_files"]):
             ctx.ask(f"this changes the team file {ctx.in_repo(w)} of a repository")
-    if prog in ("bash", "sh", "zsh", "dash", "ksh"):
+    if prog in SHELLS:
         if any("c" in a for a in args if re.fullmatch(r"-[a-zA-Z]+", a)):
             ctx.check_command(next((a for a in args if not a.startswith("-")), ""), cwd)
         elif seg["stdin"] is not None:
             ctx.check_command(seg["stdin"], cwd)
         elif not pos:
             ctx.ask("a shell that reads its commands from a pipe")
+    elif prog in ("powershell", "pwsh", "cmd"):
+        text = load("powershell").nested(ctx, prog, args)
+        if text: ctx.check_command(text, cwd, "powershell")
     elif prog == "eval":
         ctx.check_command(" ".join(args), cwd)
     elif prog in ("git", "gh"):
@@ -238,13 +290,14 @@ def check_segment(ctx, seg, raw, cwd, reads, into):  # one simple command; retur
 
 def git(gitdir, *args):
     try:
-        done = subprocess.run(["git", "-C", gitdir] + list(args), capture_output=True, text=True, timeout=4)
+        done = subprocess.run(["git", "-C", gitdir] + list(args), capture_output=True, encoding="utf-8",
+                              errors="replace", timeout=4)
         return done.stdout if done.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired): return None
 
 def read_file(ctx, name, base):
     try:
-        return Path(ctx.path(name, base)).read_text(errors="replace")[:200000]
+        return Path(ctx.path(name, base)).read_text(encoding="utf-8", errors="replace")[:200000]
     except OSError: return None
 
 def branch_check(ctx, name, what):
@@ -307,7 +360,7 @@ def check_push(ctx, o, pos, seg, gitdir, own):
                     "--tags", "--prune", "--receive-pack", "--exec"}
     if bad:
         return ctx.deny(f"git push {sorted(bad)[0]} (force, delete, mirror, all, tags, remote program) is not run")
-    org = ctx.value("github_org") if pos and re.search(r"://|^[\w.-]+@|^[./]", pos[0]) else None
+    org = ctx.value("github_org") if pos and re.search(r"[:@\\]|^[./~]", pos[0]) else None
     if org and not re.search(r"github\.com[:/]%s/" % re.escape(org), pos[0], re.I):
         return ctx.deny("this pushes to a repository outside the organisation in guard_config.json")
     targets = []
@@ -335,9 +388,10 @@ def check_commit(ctx, o, pos, seg, gitdir, own):
     branch = (git(gitdir, "symbolic-ref", "--short", "-q", "HEAD") or "").strip()
     if branch and not own:
         branch_check(ctx, branch, "this commits on")
-    staged, diff = git(gitdir, "diff", "--cached", "--name-only"), git(gitdir, "diff", "--cached", "-U0", "--no-color")
+    staged = git(gitdir, "diff", "--cached", "--name-only", "-z")  # -z: git escapes a Cyrillic name without it
+    diff = git(gitdir, "diff", "--cached", "-U0", "--no-color")
     if staged is None or diff is None: return ctx.ask("the guard cannot read the staged changes")
-    for name in staged.splitlines():
+    for name in filter(None, staged.split("\0")):
         if ctx.is_secret(name): ctx.deny(f"the secrets file {name} is staged")
         elif not own and glob_hit(name, ctx.cfg["team_files"]): ctx.ask(f"the team file {name} is staged")
     if STRONG_SECRETS.search("\n".join(l for l in diff[:2000000].splitlines() if l.startswith("+"))):
@@ -411,18 +465,21 @@ def check_file_tool(ctx, tool, inp):
         check_text(ctx, "\n".join(p for p in parts if isinstance(p, str)), "the text written into a repository",
                    code=True)
 
-def load_modules(cfg, folder=None):
-    mods = []
-    for name in cfg["modules"]:
-        spec = importlib.util.spec_from_file_location(f"guard_{name}", Path(folder or HERE / "modules") / f"{name}.py")
-        mods.append(importlib.util.module_from_spec(spec))
-        spec.loader.exec_module(mods[-1])
-    return mods
+def load(name, folder=HERE):  # a file missing or broken raises: the call is blocked
+    if (folder, name) not in LOADED:
+        spec = importlib.util.spec_from_file_location(f"guard_{name}", Path(folder) / f"{name}.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        LOADED[folder, name] = module
+    return LOADED[folder, name]
+
+def load_modules(cfg, folder=HERE / "modules"): return [load(name, folder) for name in cfg["modules"]]
 
 def decide(event, cfg, root=ROOT, mods=()):
     ctx = Ctx(cfg, root, event.get("cwd"), mods)
     tool, inp = event.get("tool_name", ""), event.get("tool_input") or {}
-    if tool == "Bash": check_bash(ctx, str(inp.get("command", "")), ctx.cwd)
+    if tool in ("Bash", "PowerShell"):
+        check_shell(ctx, str(inp.get("command", "")), ctx.cwd, tool.lower())
     elif tool.startswith("mcp__"): check_mcp(ctx, tool)
     else: check_file_tool(ctx, tool, inp)
     for kind in ("deny", "ask"):
@@ -434,8 +491,9 @@ def decide(event, cfg, root=ROOT, mods=()):
 
 def main():
     try:
-        event = json.load(sys.stdin)
-        cfg = json.loads((HERE / "guard_config.json").read_text())
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+        cfg = json.loads((HERE / "guard_config.json").read_text(encoding="utf-8"))
         decision, reason = decide(event, cfg, ROOT, load_modules(cfg))
     except Exception as error:  # fail closed: the hook command turns every non-zero exit into exit 2
         sys.stderr.write(f"guard.py failed ({type(error).__name__}: {error}). {REPAIR}\n")

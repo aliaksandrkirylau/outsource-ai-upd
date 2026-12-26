@@ -41,13 +41,13 @@ Commands with run examples, the task pipeline, where facts live and what Claude 
 | Close the day | `/worklog`; paste the lines into the Jira worklog |
 | Day off | `/worklog YYYY-MM-DD day off`: Hours 0 |
 | Prepare the sprint review | `/checkup`, then `/demo-prep`: a run sheet in `kb/prep/review.md` |
-| Check the kb tables | `python3 -I .claude/scripts/kb_lint.py` |
-| Check the setup | `python3 -I .claude/scripts/setup_check.py` and `python3 -I .claude/hooks/test_guard.py` |
-| Add a team repository (also on day one) | By hand in your terminal: `git clone <url> product/<repo>`, its repo-local `user.name` and `user.email` as in `CLAUDE.md` §Project, then `python3 -I .claude/scripts/sync_clone_settings.py`. Claude may not set an identity or a remote. Then a row in `kb/repos/README.md`, ask Claude for `kb/repos/<repo>.md`, and `setup_check.py` |
+| Check the kb tables | `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` |
+| Check the setup | `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` and `sh .claude/scripts/py.sh .claude/hooks/test_guard.py` |
+| Add a team repository (also on day one) | By hand in your terminal: `git clone <url> product/<repo>`, its repo-local `user.name` and `user.email` as in `CLAUDE.md` §Project, then `sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py`. Claude may not set an identity or a remote. Then a row in `kb/repos/README.md`, ask Claude for `kb/repos/<repo>.md`, and `setup_check.py` |
 | Fill the guard's project values | `.claude/hooks/guard_config.json`: each `{{...}}` takes the value of the same name in `CLAUDE.md` §Project; then check `protected_branches`, `task_branch`, `team_files` (`guide/adapting.md` §First setup) |
-| Turn a guard module on (`cloud`, `shell_deep`) | Add its name to `modules` in `guard_config.json`, run `python3 -I .claude/hooks/test_guard.py`, start a new session |
-| Every call is refused with a hook error | The guard is broken. In a terminal in the working folder: `python3 -I .claude/hooks/test_guard.py`, fix what it names in `.claude/hooks/` (or `git restore .claude/hooks/` with the optional local history). Never set `disableAllHooks` |
-| Start a session inside a clone | Better not. Otherwise `python3 -I .claude/scripts/sync_clone_settings.py` after each new clone and each change of `.claude/settings.json`; `--check` reports a clone out of sync |
+| Turn a guard module on (`cloud`, `shell_deep`) | Add its name to `modules` in `guard_config.json`, run `sh .claude/scripts/py.sh .claude/hooks/test_guard.py`, start a new session |
+| Every call is refused with a hook error | No Python 3.8 or newer on PATH, or the guard is broken. In a terminal in the working folder: `sh .claude/scripts/py.sh .claude/hooks/test_guard.py`, fix what it names in `.claude/hooks/` (or `git restore .claude/hooks/` with the optional local history). Never set `disableAllHooks` |
+| Start a session inside a clone | Better not. Otherwise `sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py` after each new clone and each change of `.claude/settings.json`; `--check` reports a clone out of sync |
 | Somebody asked for something no ticket holds | `/process-meeting`: it lands as a `scope-request` in the backlog and waits for your decision |
 | The workflow misbehaves or needs a change | `/claude-setup what went wrong or what to change`, in a separate session |
 | Find a decision or a question | `grep -n -A 9 "^### D-NNN" kb/decisions.md`; `grep -n "Q-NN" kb/open-questions.md`; not there: `grep -rn "D-NNN" kb/archive` |
@@ -134,7 +134,7 @@ Steps marked YOU need you.
 | Intake and select | `jira-intake` first. Then the first `todo` row of `kb/delivery-plan.md` whose `Depends on` tickets are done and whose `Needs` questions are answered or closed; your argument overrides. The ticket is written into the card, and each clone is fetched and fast-forwarded to its base branch | `DRAFT` |
 | Card | The planner writes the card from the ticket and the code: goal, scope in and out, criteria with how each is checked, the approach per repository, open questions. A gap the code must handle that no source covers is a criterion marked `(assumed)` with its question | `DRAFT` |
 | YOU: checkpoint 1 | Approve or correct (a short grill with recommended answers). On approval: one branch and one worktree per repository, each `git worktree add` with its permission prompt; the card's open questions go into `kb/open-questions.md` for you to raise. You are told the Jira move that is due | `CONFIRMED` |
-| Build | coder, then reviewer (RETURN at most 2 times), then tester (DEFECT at most 2 times; MANUAL becomes a check for you), all in the worktree. Nothing is committed | `IN-PROGRESS` |
+| Build | coder, then reviewer and tester at the same time (`Risk: small`: the reviewer alone; `high`: the card was reviewed before you saw it), all in the worktree. RETURN and DEFECT go back in one list, at most 2 rounds; mere notes are fixed without a second review; MANUAL becomes a check for you. Nothing is committed | `IN-PROGRESS` |
 | kb | The docs-keeper writes the final report, `proposed` decisions, findings and the outgoing texts in `outbox/PROJ-NNN/` | `READY-FOR-CHECK` |
 | YOU: checkpoint 2 | The ticket is re-read first. Then: each criterion PASS or MANUAL, new decisions, checks run, steps to check by hand, findings, and every outgoing text word for word (commit message, pull request title and body). Accept, or give remarks: they send the card back to `IN-PROGRESS` for a new build round (no limit on remarks rounds), and a criterion a remark changes or adds is rewritten in the card | `READY-FOR-CHECK` |
 | YOU: publish | Per repository: stage, commit, push of the task branch, `gh pr create`, from the accepted files. Each command shows the normal permission prompt: read what it sends. You are told the Jira move that is due | `IN-REVIEW` |
@@ -143,7 +143,7 @@ Steps marked YOU need you.
 
 `/task PROJ-NNN` on a card that exists goes on at its status: `DRAFT` with a fresh read of the ticket and checkpoint 1; `CONFIRMED` with the missing worktrees and the build; `IN-PROGRESS` at the point the last report shows; `READY-FOR-CHECK` with the checkpoint 2 report or the publishing where it stopped; `IN-REVIEW` with the review step; `BLOCKED: Q-NN` reads the question and goes on once it is answered or closed.
 
-It stops and asks you when: a third RETURN or DEFECT; a person in the team must answer first (it logs the question, sets `BLOCKED: Q-NN`, gives you the message, offers the next ticket); a choice changes scope, architecture or security beyond the card; the ticket changed in Jira since the card read it; anything destructive or outward the flow does not name; a clone that is not clean or not on its base branch; a wrong git identity, a file that looks like a secret, a team rule or CI file in the change.
+It stops and asks you when: a third blocking round; a person in the team must answer first (it logs the question, sets `BLOCKED: Q-NN`, gives you the message, offers the next ticket); a choice changes scope, architecture or security beyond the card; the ticket changed in Jira since the card read it; anything destructive or outward the flow does not name; a clone that is not clean or not on its base branch; a wrong git identity, a file that looks like a secret, a team rule or CI file in the change.
 
 ## Agents and automatic skills
 
@@ -152,9 +152,9 @@ Launched by `/task`; you never call them.
 | Agent | Model | Does |
 |---|---|---|
 | planner | Opus | The card: testable criteria, what must not happen, manual checks, collisions with other tickets. Reads the ticket from the card |
-| coder | Sonnet; Opus for the topics the task skill names (security, concurrency, migrations, infrastructure) and from the second return | Code and unit tests in the task's worktree; fixes RETURN, DEFECT, your remarks, review remarks, red CI. Never commits |
-| reviewer | Opus | Review against the card and the repository's rules; never edits code. CLEAN or RETURN |
-| tester | Sonnet | Runs what can run here, reads deployed systems only as `kb/environments.md` allows, writes the rest as manual checks. PASS, DEFECT or MANUAL |
+| coder | Sonnet; Opus for `Risk: high` (security, concurrency, migrations, infrastructure and the like) and from the second blocking round | Code and unit tests in the task's worktree; fixes RETURN, DEFECT, your remarks, review remarks, red CI. Never commits |
+| reviewer | Opus | Reviews against the card and the repository's rules, and tries to break the change; checks the card of a high-risk task; never edits code. CLEAN, CLEAN WITH NOTES or RETURN. Risk levels: `.claude/rules/kb-conventions.md` §Risk and proof levels |
+| tester | Sonnet | Proves each criterion by its level: reads the test, or runs what can run here, reads deployed systems only as `kb/environments.md` allows, writes the rest as manual checks. PASS, DEFECT or MANUAL |
 | docs-keeper | Sonnet | Keeps the kb consistent and drafts the outgoing texts; `/checkup`, `jira-intake` and other skills also use it |
 
 | Skill (automatic) | Rule |
@@ -200,6 +200,7 @@ Router: `kb/README.md`.
 | The code of a task in work | `product/task-worktrees/<repo>-PROJ-NNN-...` | One git worktree per task and repository; its path is in the card header. Removed after the merge, on your yes |
 | Project map and rules | `CLAUDE.md` | Loads every session |
 | Limits in force | `.claude/settings.json`, `.claude/hooks/guard.py`, `.claude/hooks/guard_config.json` | Allow, ask and deny lists; the guard with the project's values |
+| Receipts of the full checks | `.claude/scripts/checks.py`, receipts in `local/checks/`: `... checks.py status --dir <worktree>`; a valid receipt is not run again, `--force` does it anyway | |
 | Checks | `.claude/scripts/kb_lint.py`, `.claude/scripts/setup_check.py`, `.claude/hooks/test_guard.py` | |
 | Writing and kb rules | `.claude/rules/` | |
 | Agents and skills | `.claude/agents/`, `.claude/skills/` | Changed only via `/claude-setup` |

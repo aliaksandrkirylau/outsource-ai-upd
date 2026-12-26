@@ -15,7 +15,7 @@ Everything refused here is run by the developer by hand.
 import fnmatch
 import os
 
-INTERPRETERS = {"bash", "sh", "zsh", "dash", "python", "python3", "node", "ruby", "perl", "uv", "poetry"}
+INTERPRETERS = {"bash", "sh", "zsh", "dash", "python", "python3", "py", "node", "ruby", "perl", "uv", "poetry"}
 RUNNER_VALUE_OPTIONS = {"-f", "-C", "-j", "-l", "-o", "-W", "--file", "--directory", "--justfile", "-d"}
 
 
@@ -45,7 +45,7 @@ def hit(name, patterns):
 
 def check(ctx, argv, env, seg, cwd):
     cloud = ctx.cfg.get("cloud", {})
-    prog, args = os.path.basename(argv[0]), argv[1:]
+    prog, args = ctx.prog(argv[0]), argv[1:]
     assigned = list(env) + [a.split("=", 1)[0] for a in args if "=" in a and not a.startswith("-")]
     for name in assigned:
         if hit(name, cloud.get("refuse_env", [])):
@@ -68,6 +68,6 @@ def check(ctx, argv, env, seg, cwd):
     script = prog
     if prog in INTERPRETERS:
         rest = [a for a in args if not a.startswith("-") and a not in ("run", "exec")]
-        script = os.path.basename(rest[0]) if rest else ""
+        script = ctx.prog(rest[0]) if rest else ""
     if script and hit(script, cloud.get("deploy_scripts", [])):
         ctx.deny(f"{script} is a deploy script (cloud.deploy_scripts): the developer runs it by hand")

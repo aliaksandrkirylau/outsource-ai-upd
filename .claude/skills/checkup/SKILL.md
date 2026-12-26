@@ -35,7 +35,7 @@ What the developer reads follows `.claude/rules/writing-style.md` §Text the dev
 ## Step 2: knowledge base consistency
 
 Check and collect findings; do not fix yet.
-- Run `python3 -I .claude/scripts/kb_lint.py` first: cell counts, status words, IDs that exist, card against plan row, citations. Its findings are mechanical unless the right fix is unclear (a short row: mechanical when the missing cell is clear from the row text).
+- Run `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` first: cell counts, status words, IDs that exist, card against plan row, citations. Its findings are mechanical unless the right fix is unclear (a short row: mechanical when the missing cell is clear from the row text).
 - `Status` (ours) against `Jira status`: a mismatch is a finding for the developer with the Jira move that is due (`kb/process.md` §Jira workflow), never fixed by changing our status.
 - Every backlog row with Kind `finding` and Status `open` has a live owner: its `Task` cell lists at least one task whose status in `delivery-plan.md` is `todo`, `in-progress` or `blocked`. Otherwise it is an orphan finding: record it with a suggested owner (the live task whose area fits) or "none fits".
 - Every standing constraint (`kb/requirements.md`) still has its source: the cited file exists in the repository, the cited page is in the Confluence index. A `proposed` row whose source has since been accepted or implemented is a finding.
@@ -73,7 +73,7 @@ Sort each finding into one of four:
 
 ## Step 3: setup check (report only)
 
-Run `python3 -I .claude/scripts/setup_check.py` first (unfilled placeholders, hook wiring, git identity, kb lint). Then read `CLAUDE.md`, `kb/README.md` and the frontmatter and file references of `.claude/skills/*/SKILL.md`, `.claude/agents/*.md`, `.claude/rules/*.md`. Report:
+Run `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` first (unfilled placeholders, hook wiring, git identity, agent names, line ends, Python, kb lint). Then read `CLAUDE.md`, `kb/README.md` and the frontmatter and file references of `.claude/skills/*/SKILL.md`, `.claude/agents/*.md`, `.claude/rules/*.md`. Report:
 - a path, skill, agent or section that is referenced but does not exist;
 - skills present in `.claude/skills/` but missing in `CLAUDE.md` §Workflow (user-invocable ones), and the reverse;
 - an agent's `skills:` entry without a skill folder;

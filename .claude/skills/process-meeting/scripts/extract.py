@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract readable Markdown from .docx, .pptx and .xlsx files (stdlib only).
 
-Usage: python3 -I extract.py <file>   (prints Markdown to stdout)
+Usage: sh .claude/scripts/py.sh .claude/skills/process-meeting/scripts/extract.py <file>   (prints Markdown to stdout)
 
 docx: headings, paragraphs, bullet items, tables, and review comments with their anchors.
 pptx: text per slide, plus speaker notes.
@@ -113,6 +113,7 @@ def xlsx(path):
 
 
 if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace', newline='\n')
     if len(sys.argv) != 2:
         sys.exit('usage: extract.py <file.docx|file.pptx|file.xlsx>')
     ext = sys.argv[1].rsplit('.', 1)[-1].lower()

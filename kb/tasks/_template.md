@@ -2,7 +2,7 @@
 
 <!-- One file per task: kb/tasks/PROJ-NNN-<slug>.md. The task ID is the key of its Jira ticket. Created by the orchestrator (/task Step 1) from this template.
      One writer per header field. Orchestrator /task, alone: Status, Blocked from, Jira, Jira read, Jira updated, Sprint, Estimate, Base read at, Branch,
-     Worktree, PR, Model, Created, Confirmed, Done. Planner: Repos, Requirements, Depends on, Decisions in force. Nobody else writes a header field.
+     Worktree, PR, Model, Created, Confirmed, Done. Planner: Risk, Repos, Requirements, Depends on, Decisions in force. Nobody else writes a header field.
      Section owners: orchestrator /task (Ticket, Approval, and in the Card only a criterion a remark changes or adds), planner (Card), coder (Implementation report), reviewer (Review), tester (Test protocol),
      docs-keeper (Final report, Outgoing texts). Never edit another role's section or field. Labels below are grepped: keep them character-exact. -->
 
@@ -11,6 +11,7 @@
 - Jira: PROJ-NNN, https://<Jira site of CLAUDE.md §Project>/browse/PROJ-NNN
 - Jira read: YYYY-MM-DD HH:MM (when the Ticket section below was taken from Jira)
 - Jira updated: <the ticket's `updated` value at that read, as Jira returned it>
+- Risk: small | normal | high (<sign>)
 - Repos: <short names from kb/repos/README.md, in the order their pull requests must merge>
 - Base read at: none yet (then one entry per repository, joined by `; `: `<repo> <short commit> of origin/<base>, YYYY-MM-DD HH:MM`, the code the Card was planned against)
 - Branch: <by the repository's convention; the same name in every repository of the task>
@@ -47,16 +48,16 @@ Also `BLOCKED: Q-NN` (a person must answer first): `Blocked from:` then holds th
 - <tempting adjacent work, named explicitly, with the ticket or backlog ID that owns it>
 
 ### Acceptance criteria
-Every criterion names how it is verified. The tester runs exactly these, in their current wording. Error and edge cases are criteria where the ticket, a constraint or a decision covers them. One the code must still handle without such a source ends in `(assumed)` and has its question under Open questions; any other is an Open question only.
-- [ ] AC-1: ... | verified by: <command, test, scenario or manual check, with the expected result>
-- [ ] AC-2: ... (assumed) | verified by: ...
+At most 15; close cases are one criterion with a table of cases in its test. Every criterion names how it is verified and its proof level (`check:`, .claude/rules/kb-conventions.md §Risk and proof levels). Error and edge cases are criteria where the ticket, a constraint or a decision covers them. One the code must still handle without such a source ends in `(assumed)` and has its question under Open questions; any other is an Open question only.
+- [ ] AC-1: ... | check: auto | verified by: <command, test, scenario or manual check, with the expected result>
+- [ ] AC-2: ... (assumed) | check: run | verified by: ...
 
 ### Approach
 <The technical plan per repository: modules and functions touched, config keys, tests to add, what already exists in the code (cited as <repo>:<path>:<line>).
 The key technical choice with up to three options, the recommended one first, one line of trade-off each. For two repositories: the order in which their pull requests must merge. One commit per repository is the rule; more only when named here, with the files of each.>
 
 ### Risks and assumptions
-- Assumption: ... (source or reason)
+- Assumption: <a reversible choice made without asking> (reason)
 
 ### Open questions
 - AC-2 (assumed): <question> | working assumption: <behaviour built> | owner: <person in the team>, P2
@@ -75,7 +76,8 @@ The key technical choice with up to three options, the recommended one first, on
      `Docs: updated <files>` or `Docs: none needed, <reason>`; assumptions taken; findings outside scope. -->
 
 ## Review
-<!-- reviewer: verdict CLEAN | RETURN, per round, with <repo>:<file>:<line> evidence for every point. -->
+<!-- reviewer: verdict CLEAN | CLEAN WITH NOTES | RETURN, per round, with <repo>:<file>:<line> evidence for every point;
+     Risk high: first a block `### Card review: CLEAN | RETURN`. Risk small: with the proof per AC. -->
 
 ## Test protocol
 <!-- tester: per AC: command or scenario, actual result, PASS | FAIL | MANUAL; the baseline used. Verdict PASS | DEFECT | MANUAL, per round. -->
