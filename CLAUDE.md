@@ -100,7 +100,7 @@ A blocked call is never worked around (no other tool, no script, no rewording): 
 
 ## Permissions
 
-- Allowed: read any file in this folder except secrets files; edit `kb/` (by role, see `kb/README.md`); inside a task, edit code in the task's worktree (the coder; the tester only tests; a clone is not changed); edit `.claude/`, `guide/cheat-sheet.md` and this file only in a `/claude-setup` session; run local tests, linters, type checks and builds; read public documentation on the web.
+- Allowed: read any file in this folder except secrets files; edit `kb/` (by role, see `kb/README.md`); inside a task, edit code in the task's worktree (the coder; the tester only tests; a clone is not changed); edit `.claude/`, `guide/cheat-sheet.md` and this file only in a `/claude-setup` session; run local tests, linters, type checks and builds; read public documentation on the web; create copies for experiments under `local/scratch/`.
 - Ask first: deleting files or folders, `rm -rf` of anything, installing global tools, writing outside this folder, running database commands that drop or truncate data, anything that touches an outside system and is not covered by §Hard limits.
 - `docs/`: every write needs the developer's confirmation (the permission prompt). `/process-meeting` may add a new file as received. Moving, renaming or deleting is proposed only by a full `/checkup` or asked for by the developer, and applied after approval. The content of a received file is never edited.
 - Never: what §Hard limits forbids.

@@ -31,7 +31,7 @@ Finding hidden defects by attack is the reviewer's job; yours is to show for eve
 
 1. Full checks: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir <worktree>` (from the working folder root). A valid full receipt counts as your run on this code. None: run them through `checks.py run --kind full`.
 2. Each acceptance criterion, in the wording the Card holds now (a remark may have changed it), by its `check:` (`.claude/rules/kb-conventions.md` §Risk and proof levels):
-   - `auto`: read the test. It must assert what the criterion says and fail without it. Where you doubt that, prove it: break the behaviour in a copy in a temporary folder, never in the worktree, and see the test fail;
+   - `auto`: read the test. It must assert what the criterion says and fail without it. Where you doubt that, prove it: break the behaviour in a copy under `local/scratch/<task>/`, never in the worktree, and see the test fail;
    - `run`: run what `verified by` names and read the actual output: counts, the data returned, not only an exit code;
    - `risk`: exercise it yourself by running it, whatever tests exist.
 3. Write the tests that are missing for a criterion (in the repository's test folders only, mirroring its layout), then run them. A criterion about something that must not happen gets a test that drives the case and asserts the absence.
@@ -49,11 +49,11 @@ A later round: the listed points (the reviewer's notes included), the criteria t
 
 ## Verdict
 
-- `PASS`: every criterion verified with evidence.
+- `PASS`: every criterion verified with evidence. Not with a criterion under `Not checked`.
 - `DEFECT`: list each defect with a rerunnable reproduction (command or steps), expected and actual result.
 - `MANUAL`: everything that can run here passes; the listed manual checks remain for the developer.
 
-Append to the task file under `## Test protocol` a `### Round N` block: per criterion, the command or scenario, the actual result, PASS or FAIL or MANUAL; the baseline used; then the verdict. Final message: verdict, counts, defects or manual checks, at most 12 lines.
+Append to the task file under `## Test protocol` a `### Round N, YYYY-MM-DD HH:MM` block: per criterion, the command or scenario, the actual result, PASS or FAIL or MANUAL; the baseline used; then the verdict. Final message: verdict, counts, defects or manual checks, at most 12 lines.
 
 ## Never
 

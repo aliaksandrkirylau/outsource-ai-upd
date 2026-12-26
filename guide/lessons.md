@@ -5,7 +5,7 @@ Read this before removing a rule: it says what the rule is for. Rows marked **(h
 | Area | Rule | Why |
 |---|---|---|
 | Pipeline | Two checkpoints, nothing else needs the developer | The card and the result are the two places where a human decision changes the outcome: scope before any code, acceptance before anything is published. Everything between is routing |
-| Pipeline | Acceptance criteria name how they are verified | The tester runs exactly what the card names, so "done" is not argued about at the end |
+| Pipeline | Acceptance criteria name how they are verified | The tester proves each criterion by the level the card names, so "done" is not argued about at the end |
 | Pipeline | The reviewer never edits code | A reviewer that fixes what it finds hides the finding and then reviews its own fix. Findings go back to the coder with `file:line` |
 | Pipeline | The tester proves each criterion by its level: reads the automated test, runs the system where a run is the proof, always runs access, money and data loss **(happened)** | "Rerun everything" was measured on a real build: 41 of 171 minutes, 151 criteria, no defect found. An implementation report that says "tested" is still a claim. The traps: an endpoint that answers 200 with empty or wrong data, a permission check that is wired but never denies |
 | Pipeline | The path follows the risk level of the card **(happened)** | Every task went through every role: a database layer and a public endpoint cost the same. In the measured build a task grew four times dearer in five tasks, and 64 percent of the growth was checking |
@@ -15,7 +15,7 @@ Read this before removing a rule: it says what the rule is for. Rows marked **(h
 | Pipeline | Notes do not start a second review **(happened)** | Two rounds about points the reviewer itself called minor cost 14 minutes, the three real returns 11 |
 | Pipeline | A receipt instead of a repeated full run **(happened)** | The full suite ran at least 75 times in five tasks, at least 12 times on code that had just passed. The receipt is written by `checks.py`, not by an agent, and it is bound to the content of the files: the code is uncommitted until the accept, so a commit hash would prove nothing |
 | Pipeline | Time limits for the checking roles **(happened)** | A tester waited 15 real minutes for a deadline that a controlled clock would have reached at once |
-| Pipeline | Loop limits (two returns, two defect rounds), then stop | The third failure is a signal to question the card or the design, which is the developer's call |
+| Pipeline | At most two blocking rounds, then stop | The third is a signal to question the card or the design, which is the developer's call |
 | Pipeline | The coder runs on the cheaper model; the stronger one for the topics where a miss costs most and after a second blocking round **(happened)** | Chosen to save time and usage. The stronger model stays where a mistake is expensive and where the cheaper one has already failed twice |
 | Pipeline | Backlog rows owned by a task are pulled into its card by the planner **(happened)** | The planner did not read the backlog, so a finding logged for a task reached its card only by luck, and nobody closed such rows on accept |
 | Pipeline | The base commit and the pre-existing changes are recorded at approval | The reviewer needs a diff base, and the commit step must not sweep in files that were already changed before the task |

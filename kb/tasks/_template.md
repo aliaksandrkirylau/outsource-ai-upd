@@ -67,12 +67,12 @@ The key technical choice with up to three options, the recommended one first, on
 <!-- orchestrator /task. Checkpoint 1: date, "approved as is" or the corrections and grill answers, and per repository the base branch, the base commit
      (git -C <worktree> rev-parse HEAD right after the worktree was created) and the pre-existing changes (git -C <worktree> status --porcelain, or "none").
      Later, each as a dated line or block written before the next agent is launched: a change of the ticket that a re-read found and the developer's answer;
-     `Remarks at checkpoint 2, YYYY-MM-DD HH:MM:`; `Accepted, YYYY-MM-DD HH:MM: <the outgoing text files the developer saw>`, one per round;
+     `Remarks at checkpoint 2, YYYY-MM-DD HH:MM:`; `Loop limit, YYYY-MM-DD HH:MM: <the decision>`; `Accepted, YYYY-MM-DD HH:MM: <the outgoing text files the developer saw>`, one per round;
      `Review remarks, YYYY-MM-DD HH:MM:` with, per remark, its comment ID, its kind and the choice; `Published, YYYY-MM-DD HH:MM: round N` once a review round is out;
      what the developer said about a publish. -->
 
 ## Implementation report
-<!-- coder, one `### Round N` block per round: what changed per AC (files); commands run with results, for a new test the failing run before the passing one;
+<!-- coder, one `### Round N, YYYY-MM-DD HH:MM` block per round: what changed per AC (files); commands run with results, for a new test the failing run before the passing one;
      `Docs: updated <files>` or `Docs: none needed, <reason>`; assumptions taken; findings outside scope. -->
 
 ## Review

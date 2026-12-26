@@ -47,7 +47,7 @@ Branch `feature/PROJ-NNN-<kebab-description>`; commit subject `<type>(PROJ-NNN):
 ## /task
 
 - Most criteria about what a caller hears end as `MANUAL` (a real call, a deploy to dev, the contact-centre side): expected, not a failure.
-- Stronger coder model for: turn-taking and interruptions, the realtime session state machine, SIP and transfer, the worker lifecycle (drain, scale-in, a lost worker), cancellation of asynchronous work, logging of what a caller says, Terraform. In `voice-gw` and `orchestrator` most cards, so checkpoint 1 named the model.
+- Signs of `high` added to `.claude/rules/kb-conventions.md` §Risk and proof levels (stronger coder model, card review): turn-taking and interruptions, the realtime session state machine, SIP and transfer, the worker lifecycle (drain, scale-in, a lost worker), cancellation of asynchronous work, logging of what a caller says, Terraform. In `voice-gw` and `orchestrator` most cards, so checkpoint 1 named the model.
 - A check of the CI server outside GitHub is read by the developer unless its log is reachable.
 
 ## verification-before-completion

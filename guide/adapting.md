@@ -66,7 +66,7 @@ Agents and skills ship without rules for any language or product. A project adds
 | Card rules, negative criteria | `.claude/agents/planner.md` §Rules for the card |
 | Review checklist items | `.claude/agents/reviewer.md` §Checklist, after item 11 (the comment there) |
 | May run, never run | `.claude/agents/tester.md`, the comment under §What you may run, and what you may not |
-| Topics for the stronger coder model | `.claude/skills/task/SKILL.md` Step 4, the coder model line |
+| Topics for the stronger coder model and for a card review | The signs of `high` in `.claude/rules/kb-conventions.md` §Risk and proof levels |
 | Kinds of proof | `verification-before-completion` §What counts, rows of the table (the comment below it) |
 | Trap families | `systematic-debugging` §Known traps of this project (the comment below the list) |
 | Facts of one repository (commands, conventions, traps) | `kb/repos/<repo>.md` §Commands, §Conventions, §Known traps |
@@ -87,7 +87,7 @@ The folder can be a local git repository, so that a wrong overwrite of a kb file
 | The language you talk in | `CLAUDE.md` §Always. Files stay English |
 | No daily, no sprint review, no worklog | Delete the skill (`daily-prep`, `demo-prep`, `worklog`) and its row in `CLAUDE.md` §Workflow |
 | Models and cost | `model:` in `.claude/agents/*.md`; the escalation rule in the task skill |
-| Loop limits (2 returns, 2 defect rounds) | The task skill |
+| Loop limit (2 blocking rounds) | The task skill |
 | The ban on em and en dashes | `.claude/rules/writing-style.md` §Dashes and the dash check in `kb_lint.py` |
 | Another kb file | The file with the standard header, a row in `kb/README.md` (both tables), its name in the cell count list of `kb_lint.py` |
 

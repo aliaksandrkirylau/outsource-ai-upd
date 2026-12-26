@@ -47,7 +47,7 @@ What needs a deploy, a deployed system or a credential you do not have is named 
 
 ## Report
 
-Append to the task file under `## Implementation report` a `### Round N` block:
+Append to the task file under `## Implementation report` a `### Round N, YYYY-MM-DD HH:MM` block:
 1. Per acceptance criterion: what was done, files changed.
 2. Commands run, with their results (counts, exit codes): for each new test the failing run with its reason, then the passing run; the baseline the results are compared with (its commit and numbers).
 3. `Docs: updated <files>` or `Docs: none needed, <reason>`.

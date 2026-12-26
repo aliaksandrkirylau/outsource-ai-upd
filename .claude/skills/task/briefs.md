@@ -2,14 +2,14 @@
 
 Fill the `<...>`, drop a line that does not apply, add only what this round needs. A brief names files and sections, it never pastes their contents, and it never repeats what the agent's own file says. No extra checks out of curiosity: a check goes into a brief only when its result can change the verdict.
 
-A later round goes to the same agent (SendMessage) while it is still there: it knows the code already. Otherwise launch a new one with the same brief.
+A later round goes to the same agent (SendMessage) while it is still there: it knows the code already. Otherwise launch a new one with the same brief. The coder's model changes to Opus: always a new one, a running agent keeps its model.
 
 ## planner
 
 ```
 Task PROJ-NNN: <title>. Card: <new | revise kb/tasks/PROJ-NNN-slug.md>.
 Plan row and constraints: <NFR-NN, ...>. Repositories: <repo at commit of Base read at>. Decisions in force here: <D-NNN, ...>. Questions and risks: <Q-NN, R-NN>.
-Backlog rows of this task: <BL-NN>. 
+Backlog rows of this task: <BL-NN>.
 <Revise: the developer's corrections | the points of the card review | the answer to Q-NN | the ticket's differences | the base that moved: both commits and the changed files.>
 <An earlier run may have been cut off: look at what is there first.>
 ```

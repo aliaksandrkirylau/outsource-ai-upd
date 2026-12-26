@@ -34,7 +34,7 @@ The orchestrator alone writes the `Status:` line of a task card and every other 
 
 ## After a task (brief: "task PROJ-NNN finished, update kb")
 
-Read the task file (Card, Implementation report, Review, Test protocol). Then:
+Read the task file (Card, Implementation report, Review, Test protocol; `Risk: small` has no Test protocol, its proof stands in the Review). Then:
 
 1. Task file: write `## Final report` (one line per point; it cites the reports above, never copies them): what was done per criterion, test evidence summary, decisions taken (with the new D-NNN IDs), manual checks for the developer, findings logged, kb files you changed.
 2. `kb/decisions.md`: append one `proposed` entry only for a decision that `.claude/rules/kb-conventions.md` §Changing things calls one. Everything else (a timing value, where a helper lives, a library internal, a test detail) goes into the Final report under `### Choices made`, one line each, without an ID. When unsure, it is a choice.
@@ -52,7 +52,7 @@ Write what will leave this machine as files in `outbox/PROJ-NNN/` and list them 
 | File | Holds |
 |---|---|
 | `<repo>-commit-r<round>.txt` | The commit message: the subject in the repository's style (`kb/repos/<repo>.md` §Conventions), imperative, what changed for the user of the product or of the code; a short body when the why is not obvious. One commit per repository and round; where the Card's Approach names more, one file each (`<repo>-commit-r<round>-<n>.txt`), listed with the files it covers |
-| `<repo>-pr-title.txt`, `<repo>-pr-body.md` | The pull request (round 1): the title in the same style, one line; the body by the repository's pull request template. Acceptance criteria copied from the card without their numbers, ticked only where the Test protocol says PASS, a manual one marked as such. The test plan lists the checks that really ran, with counts, and what was not run |
+| `<repo>-pr-title.txt`, `<repo>-pr-body.md` | The pull request (round 1): the title in the same style, one line; the body by the repository's pull request template. Acceptance criteria copied from the card without their numbers, ticked only where the Test protocol (`Risk: small`: the Review) says PASS, a manual one marked as such. The test plan lists the checks that really ran, with counts, and what was not run |
 | `<repo>-reply-r<round>-<n>.md` | One reply per remark of a review round: what changed and where, or why nothing changed, in two to four sentences. Listed with the comment ID and the kind (review thread or conversation) the brief gives |
 | `jira-comment.md` | Only when a comment is due: what was done and what is left, for a reader in the team. The developer pastes it |
 

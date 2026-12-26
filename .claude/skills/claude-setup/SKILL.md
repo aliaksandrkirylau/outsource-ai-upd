@@ -70,7 +70,7 @@ From now until the end of this session you work only on the Claude Code setup. D
 | `.claude/settings.json` at all | `sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py` where clones carry local settings |
 | The Jira workflow as the team uses it (a status, a column) | `kb/process.md` §Jira workflow, `jira-intake` (the mismatch rule), the task skill (the moves it names) |
 | The team's conventions (branch name, commit subject, pull request template) | `kb/repos/<repo>.md` §Conventions first (the fact lives there), then the docs-keeper's outgoing texts and `guard_config.json` where it holds a pattern |
-| The stack knowledge (a trap family, a kind of proof, a checklist item) | `.claude/agents/reviewer.md` (checklist), `planner.md` (rules for the card), `tester.md` (what it may run), `verification-before-completion` (proof table), `systematic-debugging` (families), task skill Step 4 (the stronger-model topics). Worked example: `guide/examples/voice-project/agents-and-skills.md` |
+| The stack knowledge (a trap family, a kind of proof, a checklist item) | `.claude/agents/reviewer.md` (checklist), `planner.md` (rules for the card), `tester.md` (what it may run), `verification-before-completion` (proof table), `systematic-debugging` (families), `.claude/rules/kb-conventions.md` §Risk and proof levels (the signs of `high`: stronger coder, card review). Worked example: `guide/examples/voice-project/agents-and-skills.md` |
 | The names or the form of the outgoing text files | The docs-keeper's §Outgoing texts (the owner), the task skill's `publish.md`, `kb/tasks/_template.md` |
 | A writing rule | `.claude/rules/writing-style.md`, the skills and agents that write text for the team, `kb/comms.md`, `kb/sent-messages.md` (verbatim, never edited) |
 
