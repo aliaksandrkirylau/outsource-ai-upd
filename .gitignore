@@ -15,13 +15,9 @@ product/
 *.p12
 *.pfx
 
-# Customer files and local helpers never go into a repository by default.
+# Your spec and local helpers stay on this machine.
 docs/**
 !docs/.gitkeep
-!docs/meetings/
-!docs/meetings/.gitkeep
-outbox/**
-!outbox/.gitkeep
 local/**
 !local/.gitkeep
 

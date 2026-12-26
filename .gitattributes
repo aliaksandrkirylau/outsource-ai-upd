@@ -1,0 +1,2 @@
+# LF everywhere: a shell script with CRLF does not run, and hooks are shell scripts.
+* text=auto eol=lf

@@ -3,7 +3,14 @@
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [
-      "Bash(git -C product add -- *)"
+      "Bash(git -C product add *)",
+      "Bash(git -C product commit *)",
+      "Bash(git -C product push -u origin main)",
+      "Bash(git -C product push origin main)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/plan.py *)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/kb_section.py *)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/setup_check.py)",
+      "Bash(sh .claude/scripts/py.sh .claude/scripts/checks.py status *)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -49,34 +56,19 @@
       "Bash(git remote set-*)",
       "Bash(git remote r*)",
       "Bash(git -C * remote add *)",
-      "Bash(git -C * remote set-*)"
-    ],
-    "ask": [
-      "Bash(git commit *)",
-      "Bash(git * commit *)",
-      "Bash(git push *)",
-      "Bash(git * push *)",
+      "Bash(git -C * remote set-*)",
       "Edit(/docs/**)",
-      "Bash(rm *docs/*)",
-      "Bash(mv *docs/*)",
-      "Bash(cp *docs/*)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(sudo *)",
       "Bash(aws *)",
       "Bash(gcloud *)",
       "Bash(az *)",
       "Bash(kubectl *)",
       "Bash(terraform *)",
-      "Bash(ssh *)",
-      "Bash(scp *)",
-      "Bash(sudo *)",
       "Bash(npm install -g*)",
-      "Bash(brew install*)",
-      "Bash(dropdb *)",
-      "Bash(*DROP TABLE*)",
-      "Bash(*drop table*)",
-      "Bash(*DROP DATABASE*)",
-      "Bash(*drop database*)",
-      "Bash(*TRUNCATE *)",
-      "Bash(*truncate table*)"
+      "Bash(npm i -g*)",
+      "Bash(brew install*)"
     ]
   },
   "attribution": {
@@ -87,12 +79,13 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/commit_check.py\"",
-            "timeout": 30
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_commit_check.sh\" || exit 2",
+            "timeout": 30,
+            "onFailure": "block"
           }
         ]
       }

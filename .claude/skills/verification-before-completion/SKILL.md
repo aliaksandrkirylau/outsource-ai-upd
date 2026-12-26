@@ -14,7 +14,7 @@ The traps this guards against: an endpoint that answers 200 with empty or wrong 
 
 Before any success claim:
 1. Identify the command, request or scenario that proves it.
-2. Run it now, fully. If you may not run it or cannot, it is not verified: say so.
+2. Run it now, fully. For the full checks a valid receipt is the same as a run now: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product` compares the code on disk with the code of the last green run. If you may not run it or cannot, it is not verified: say so.
 3. Read the whole output: exit code, counts, and the actual data.
 4. Does it confirm the claim? If not, state the real status with the evidence. If yes, state the claim with the evidence.
 
@@ -24,7 +24,7 @@ The project's commands live in `product/CLAUDE.md` §Commands. The shape of the 
 
 | Claim | Proof | Not proof |
 |---|---|---|
-| Tests pass | the test run: N passed, 0 failed, delta against the baseline | an earlier run, "should pass" |
+| Tests pass | the test run: N passed, 0 failed, delta against the baseline | an earlier run without a valid receipt, "should pass" |
 | It builds | type check, tests and the production build, each exit 0 | lint alone |
 | Endpoint works | a real request (test client or curl with a session) and the expected body | status 200, "the route exists" |
 | Access is enforced | the allowed user gets the data AND a user without the grant is refused, through the UI, the direct URL and the API | a decorator in the code |
@@ -40,4 +40,4 @@ The project's commands live in `product/CLAUDE.md` §Commands. The shape of the 
 
 ## When something cannot be verified
 
-If a check needs something agents cannot reach (the customer's identity provider, the customer's cloud, a real mailbox), say so explicitly: "not verified: <reason>". The tester turns it into a manual check for the developer. Never imply success to fill the gap.
+If a check needs something agents cannot reach (a server, a paid service, a real mailbox, a token), say so explicitly: "not verified: <reason>". It goes into `product/NEXT-STEPS.md` with the step that would show it. Never imply success to fill the gap.
