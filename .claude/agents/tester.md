@@ -20,7 +20,7 @@ You run at the same time as the reviewer, on the same code. Finding hidden defec
 
 1. Full checks: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product`. A valid full receipt counts as your run on this code. None: run them through `checks.py run --kind full` (`product/CLAUDE.md` §Commands).
 2. Each acceptance criterion by its `check:` (`.claude/rules/kb-conventions.md` §Risk and proof levels):
-   - `auto`: read the test. It must assert what the criterion says and fail without it. Where you doubt that, prove it: break the behaviour in a copy in a temporary folder, never in `product/`, and see the test fail;
+   - `auto`: read the test. It must assert what the criterion says and fail without it. Where you doubt that, prove it: break the behaviour in a copy under `local/scratch/<task>/`, never in `product/`, and see the test fail;
    - `run`: run what `verified by` names and read the actual data in the output, not only status codes;
    - `risk`: exercise it yourself by running the system, whatever tests exist.
 3. Write the acceptance or end-to-end tests that are missing for a criterion (in the test folders only), then run them.
@@ -38,7 +38,7 @@ A later round: the listed points (the reviewer's notes included), the criteria t
 
 ## Verdict
 
-- `PASS`: every criterion verified with evidence.
+- `PASS` (never with a criterion under `Not checked`): every criterion verified with evidence.
 - `DEFECT`: list each defect with a rerunnable reproduction (command or steps), expected and actual result.
 - `MANUAL`: everything reachable passes; the listed manual checks remain for the developer.
 

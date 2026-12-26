@@ -35,7 +35,7 @@ For a task that has a card, in any session. Read the header and Approval (the ca
 
 | Card status | Next step |
 |---|---|
-| `DRAFT` | Step 2, the brief saying that a draft exists: the planner checks it against the kb and the code as they are now (with `Risk: high` and no `### Card review` block of a finished review, the card review too). Then Step 3 |
+| `DRAFT` | Step 2, the brief saying that a draft exists: the planner checks it against the kb and the code as they are now (with `Risk: high` the card review too, as far as it is missing: no block: the review; one block with `RETURN`: the revision, then the second look; two blocks: done, open points are questions). Then Step 3 |
 | `CONFIRMED` | Step 4 |
 | `IN-PROGRESS` | Step 4, at the point the next table shows |
 | `READY-FOR-CHECK` | With an `Accepted:` line below the last `### Remarks before Round N` block (or with no such block): Step 7. Otherwise: Step 6, the report built from `## Final report` |
@@ -49,12 +49,12 @@ Where the work stands, by the last `### Round N` headings (the reviewer's and th
 | `### Remarks before Round N` in `## Approval`, no Implementation report Round N | `coder`, Round N, with those remarks |
 | No Implementation report | `coder`, Round 1 |
 | Implementation report Round N, a verdict of Round N that Step 4 asks for is missing | The missing one of `reviewer` and `tester`, Round N (both missing: both at once) |
-| All verdicts of Round N are there, a `RETURN`, a `DEFECT` or notes among them, no Implementation report Round N+1 (notes on a round that only fixed notes do not count) | `coder`, Round N+1, with all the points |
+| All verdicts of Round N are there, a `RETURN`, a `DEFECT` or notes among them, no Implementation report Round N+1 (notes on a round that only fixed notes do not count) | `coder`, Round N+1, with all the points; a third blocking round without a `Loop limit` line after it: Stop condition 1 |
 | All verdicts of the last round are there and nothing is open | Step 5 in `IN-PROGRESS` |
 
 The first row that fits counts.
 
-On a resume every brief says that an earlier run may have been cut off: the agent first looks at what is already there (the working tree, the kb) and adds only what is missing. The loop limit of Step 4 counts the rounds the card holds after its last Remarks block.
+On a resume every brief says that an earlier run may have been cut off: the agent first looks at what is already there (the working tree, the kb) and adds only what is missing. The loop limit of Step 4 counts the rounds the card holds after its last Remarks block or `Loop limit` line.
 
 ## Step 2: draft
 
@@ -66,7 +66,7 @@ Launch `planner` with a brief: task ID and row, requirement IDs, decisions in fo
 
 ## Step 3: checkpoint 1 (the developer)
 
-Show the planner's digest in the developer's language, compactly and in its order, the risk level with its reason and what the card review changed, then the path of the card. The developer may set another risk level (the planner writes it into the header). Name each assumed criterion as such, with its question for the customer. Read a section of the Card yourself (`kb_section.py`) only when the developer asks about a point the digest does not hold.
+Show the planner's digest in the developer's language, compactly and in its order, the risk level with its reason and what the card review changed, then the path of the card. The developer may set another risk level (the planner writes it into the header); raised to `high`: first the card review of Step 2, then show what it changed. Name each assumed criterion as such, with its question for the customer. Read a section of the Card yourself (`kb_section.py`) only when the developer asks about a point the digest does not hold.
 
 Ask: approve, or correct. Then wait.
 - Approved: the points below, then Step 4.
@@ -89,6 +89,7 @@ Set `Status: IN-PROGRESS` and launch `docs-keeper`: "T-NNN in progress" (with it
 | `CLEAN`, and `PASS` or `MANUAL` | Step 5. The manual checks are kept for Step 6 |
 
 At most 2 blocking rounds; at the third the developer decides (Stop conditions). Notes of a round that itself only fixed notes go to `kb/backlog.md` as findings (Step 5), not into another round.
+`Not checked` in a verdict names a criterion or an attack of the brief: send that agent back for it once. Still open: it is a check by hand in the Step 6 report, never silently a PASS.
 
 A task that turns out to carry a sign of `high` (`.claude/rules/kb-conventions.md` §Risk and proof levels) moves up: let `planner` change `Risk:`, go on by the new level and say so at checkpoint 2.
 
@@ -99,7 +100,7 @@ Then write `Model: coder: opus from round N` and keep Opus for every later coder
 
 ## Stop conditions (ask the developer, then wait)
 
-1. The loop limit is reached (a third blocking round).
+1. The loop limit is reached (a third blocking round). Write the answer into `## Approval` as `Loop limit, YYYY-MM-DD HH:MM: <one more round | accepted as it is: which points>`. The count starts again after this line; accepted points are not returned any more and stand in the Step 6 report.
 2. Information only the customer has blocks the task. Launch `docs-keeper`: "T-NNN blocked" with the question (it logs the Q-NN and sets the plan row). Write `Blocked from:` (the status the card has now) and `Status: BLOCKED: Q-NN`. Give the developer the question as a paste-ready message (`.claude/rules/writing-style.md` §Text for the customer) and propose the next unblocked task. The block is lifted only by §Resuming a task.
 3. A choice would change scope, architecture or the security model beyond the card and the decisions in force.
 4. A destructive or outward action is needed (deleting data, deploying, anything on the customer's systems, any git command that changes something). The only exception is the commit and push of Step 7, after the developer's accept.
@@ -108,7 +109,7 @@ Anything else: agents decide, record the assumption in their report, and the dev
 
 ## Step 5: knowledge base
 
-First the full checks must be green on this very code: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product` shows a valid full receipt. None: the verifier of the last round runs them once more.
+First the full checks on this very code: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product` shows a valid full receipt. Missing: run them once yourself through `checks.py run --kind full`. Red: compare with the baseline the coder's report names. The same failures as the baseline: go on and name them at Step 6. A new failure is a DEFECT: back to Step 4.
 
 Launch `docs-keeper`: "task T-NNN finished, update kb" (the Final report, proposed decisions, findings, questions). When it returned: set `Status: READY-FOR-CHECK`.
 

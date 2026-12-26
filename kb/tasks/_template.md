@@ -49,7 +49,7 @@ For the one key technical choice: up to three options, the recommended first, on
 ## Approval
 <!-- orchestrator: checkpoint 1 (date, "approved as is" or the corrections and grill answers, base commit, pre-existing changes or "none",
      with assumed criteria `- Assumptions logged: AC-2 Q-NN`).
-     Later: `### Remarks before Round N` (date, the developer's remarks, written before the coder runs; a remark that changes a criterion
+     Later: `Loop limit, YYYY-MM-DD HH:MM: <the decision>`; `### Remarks before Round N` (date, the developer's remarks, written before the coder runs; a remark that changes a criterion
      names its AC and the orchestrator rewrites that criterion), the line `Commit message: <text>`
      shown at checkpoint 2, and at the end the line `Accepted: YYYY-MM-DD`. -->
 

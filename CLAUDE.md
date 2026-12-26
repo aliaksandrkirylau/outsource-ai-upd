@@ -74,7 +74,7 @@ Agents: `planner` (task card), `coder`, `reviewer` (read-only on code), `tester`
 
 ## Permissions
 
-- Allowed: read any file in this folder (secrets files excepted); edit `kb/` (by role, see `kb/README.md`) and `product/`; edit `.claude/`, `guide/cheat-sheet.md` and this file only in a `/claude-setup` session; run local tests, linters, type checks, builds and the local stack; read public documentation on the web.
+- Allowed: read any file in this folder (secrets files excepted); edit `kb/` (by role, see `kb/README.md`) and `product/`; edit `.claude/`, `guide/cheat-sheet.md` and this file only in a `/claude-setup` session; run local tests, linters, type checks, builds and the local stack; read public documentation on the web; create copies for experiments under `local/scratch/` and remove one's own there.
 - Ask first: deleting files or folders, installing global tools, writing outside this folder, running database commands that drop or truncate data, anything that touches an external system (the customer's cloud and its command line tools, deployments, DNS, customer accounts, sending email).
 - `docs/`: every write needs the developer's confirmation (the permission prompt). `/process-meeting` may add a new file as received. Moving, renaming or deleting: proposed only by a full `/checkup` or asked for by the developer, applied after approval.
 - Never: edit the content of a file in `docs/`; put secrets or customer documents into the product repository; push or deploy on your own initiative.
