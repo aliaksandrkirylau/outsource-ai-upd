@@ -4,7 +4,7 @@
   sh .claude/scripts/py.sh .claude/scripts/plan.py status    stage, counts, the next task
   sh .claude/scripts/py.sh .claude/scripts/plan.py check     errors of the plan; exit code 1 when there is one
 
-Checks: the stage, a Go date once the run is building, known status and risk words, unique IDs, dependencies that exist
+Checks: the stage, a Go date and the repository once the run is building, no open task in the last stages or behind a blocked one, known status and risk words, unique IDs, dependencies that exist
 and stand earlier in the table, a section with criteria per task, a commit for every done task, and no more than
 one task in progress.
 """
@@ -27,8 +27,9 @@ def field(text, name):
 def tasks(text):
     rows = []
     for line in text.split("\n"):
-        if re.match(r"\|\s*T-\d+\s*\|", line):
+        if re.match(r"\|[\s*`]*T-\d+[\s*`]*\|", line):
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            cells[0] = cells[0].strip("*` ")
             rows.append(dict(zip(("id", "task", "risk", "needs", "status", "commit"), cells), cells=len(cells)))
     return rows
 
@@ -71,6 +72,15 @@ def check(text, rows):
         elif not re.search(r"^- \[[ x]\] ", body, re.M):
             errors.append(f"{name}: its section holds no criterion ('- [ ] ...')")
         seen.add(name)
+    blocked = {row["id"] for row in rows if row.get("status") == "blocked"}
+    for row in rows:
+        if row.get("status") in ("todo", "in-progress"):
+            if stage in ("final", "finished"):
+                errors.append(f"{row['id']}: {row['status']}, but Stage is {stage}")
+            for need in sorted(blocked & set(re.findall(r"T-\d+", row["needs"]))):
+                errors.append(f"{row['id']}: depends on {need}, which is blocked: set it to blocked too")
+    if stage in STAGES[1:] and (field(text, "Repository") or "none yet").startswith(("none", "<")):
+        errors.append("Repository holds neither a link nor `local only`")
     if sum(row.get("status") == "in-progress" for row in rows) > 1:
         errors.append("more than one task is in progress")
     return errors

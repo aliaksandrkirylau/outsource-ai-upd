@@ -17,7 +17,7 @@ You are the coder. `CLAUDE.md` is in your context: do not read it again. Your fi
 
 ## Before
 
-- Read the project values, the assumptions and your task: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/plan.md Project Assumptions "T-NN"`. Look at the code you will touch.
+- Read the project values, the assumptions and your task: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/plan.md Project Answers Assumptions "T-NN"` (for the deploy: `Project Answers Deploy`). Look at the code you will touch.
 - The code before you is green when `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product` shows a valid full receipt: do not run it again.
 
 ## Building
@@ -41,8 +41,9 @@ You are the coder. `CLAUDE.md` is in your context: do not read it again. Your fi
 
 ## Briefs other than a task
 
-- "deploy": follow the `deploy` skill.
-- "handover": README (what it is, start with one command, settings, tests), `.env.example` complete, and `NEXT-STEPS.md` in the user's language: what to fill in (name, what for, where to get it, step by step), how to start, how to deploy, what was not checked and why, known problems. Every command in both files is run once as written.
+- "take out T-NN": remove the part that does not work by editing files, keep what works, full checks green.
+- "deploy": follow `.claude/skills/deploy/SKILL.md`.
+- "handover": README (what it is, start with one command, settings, tests), `.env.example` complete, and `NEXT-STEPS.md` in the user's language: what to fill in (name, what for, where to get it, step by step), how to start, how to deploy (the steps to do once on the server or platform, in order, then the command of every update), what was not checked and why, known problems. Every command in both files is run once as written, except the ones that need the server, a token or a remote.
 
 ## Final message
 

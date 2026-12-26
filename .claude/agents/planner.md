@@ -32,7 +32,7 @@ You write one file, `kb/plan.md`, from `kb/plan.template.md`. It is the whole sp
 - Criteria say what must hold, not how to code it. One key technical choice per task at most (`Key choice:`).
 - Every feature of the spec is in a task or under Not built, with the reason. Compare once at the end, feature by feature.
 - No tasks for a review, for documentation or for the deploy (`Dockerfile` for production, proxy file, `deploy.sh`): the final phase does them. What the deploy needs from the code, such as a health endpoint, is a criterion of an early task.
-- `Repository:` holds the link of the brief, or `none yet`. What the machine lacks for a check stands under Project, `Machine:`.
+- `Repository:` holds the link of the brief, or `none yet` until the checkpoint. What the machine lacks for a check stands under Project, `Machine:`.
 
 ## Final message
 

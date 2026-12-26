@@ -6,7 +6,7 @@
 - Stage: checkpoint
 - Go: 
 - Spec: docs/<file>
-- Repository: <link> | local only
+- Repository: <link> | none yet | local only
 
 ## Project
 
@@ -47,6 +47,10 @@ Status: `todo`, `in-progress`, `done`, `blocked`. Top to bottom is the order of 
 - Touches: <modules or files>
 - Key choice: <only where there is one: the choice and why>
 - [ ] <statement> | expected: <result>
+
+## Final check
+
+<!-- Written by the orchestrator in the last phase: one line per step that is done, and the open points. -->
 
 ## Not built
 

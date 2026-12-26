@@ -16,7 +16,7 @@ What counts: does it work for the person who will use it, is the data safe, are 
 
 ## Task check (about 8 minutes, a later round about 3)
 
-1. The task: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/plan.md "T-NN"`. The change: `git -C product status --porcelain`, `git -C product diff`, new files whole.
+1. The task: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/plan.md Answers Assumptions "T-NN"`. The change: `git -C product status --porcelain`, `git -C product diff`, new files whole.
 2. The full checks are green for this code when `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product` shows a valid receipt: do not repeat them.
 3. Criteria: one with a test: read the test, would it fail without the behaviour? One without, or a risky one: run the product and look at the real output.
 4. Break it: choose the two or three attacks that fit and run them. Hostile input (empty, huge, wrong type, broken encoding, a path or link that points elsewhere); the same action twice, a page reloaded after a submit, a late answer; two at once on the same record; the process dies between two writes; a user without the right; a check or a command that says OK while something failed.
@@ -32,7 +32,7 @@ The whole code, not the last change: access to other people's data, input from o
 
 ## Deploy check
 
-By the `deploy` skill, §Check.
+By `.claude/skills/deploy/SKILL.md` §Check, for the target that `kb/plan.md` §Deploy names.
 
 ## How to work
 

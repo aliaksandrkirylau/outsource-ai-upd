@@ -19,7 +19,7 @@ The run never connects to the server. It leaves `deploy.sh`, which the user star
 
 The simplest one that fits the server as it is. What already runs there decides the ports, the proxy and the names, not the other way round.
 
-## Rules for `deploy.sh`
+## Rules for `deploy.sh` on an own server
 
 1. Bash, `set -euo pipefail`, LF line ends (`.gitattributes` in the product), a trap that says at which step it stopped. Started from any folder.
 2. Settings come from `deploy.env` (untracked, `deploy.env.example` beside it): host, user, port, path, domain. The product's own secrets are in an env file on the server that the script never prints and never overwrites; missing names are listed and it stops.
@@ -32,12 +32,21 @@ The simplest one that fits the server as it is. What already runs there decides 
 
 Also: a health endpoint in the product; containers run as a normal user, with a restart rule, log rotation and only the port the proxy needs, bound to `127.0.0.1` behind a proxy.
 
+## Rules for a platform
+
+`deploy.sh` runs the official tool through the package runner (`npx <tool>@<version>`), never a global install. `--check`: the tool answers, the user is signed in, the project is linked, every needed setting exists there by name. The normal run: check, full checks of the product, deploy, health check of the new address; `--rollback` by the platform's own command where it has one. Limits that change the product (no lasting disk, time limits, no background process) are settled in the plan, not here. Nothing on the platform is created by the run: the first link of the project is a step for the user.
+
+## Steps to do once
+
+`NEXT-STEPS.md` lists them in order, each with the exact command and what it should print: the folder and its owner, the env file with the names to fill in, the DNS record, the certificate, the proxy file, the first `./deploy.sh --check`. Only what this server still needs by §Deploy.
+
 ## Check
 
 What can be proved here, all of it run, not read:
 - `bash -n deploy.sh`, and `shellcheck` when it is there;
 - the production build is made and started locally, the health check answers, a restart keeps the data;
-- the script's paths with stand-ins for `ssh`, `scp`, `rsync` and `docker` first in `PATH` that write down their calls: `--check` with everything fine; a missing setting; a port in use; a first deploy; an update; a failed health check that rolls back; a second run at the same time. In the list of calls nothing touches a thing that is not ours;
-- with Docker at hand: a real run against a throwaway container with sshd as the server.
+- own server: the script's paths with stand-ins for `ssh`, `scp`, `rsync` and `docker` first in `PATH` that write down their calls: `--check` with everything fine; a missing setting; a port in use; a first deploy; an update; a failed health check that rolls back; a second run at the same time. In the list of calls nothing touches a thing that is not ours;
+- a platform: `--check` and the run with a stand-in for its tool: not signed in, a missing setting, a failed health check;
+- own server, with Docker at hand: a real run against a throwaway container with sshd as the server.
 
 What only the real server can show is written into `NEXT-STEPS.md`: "not checked on the server", with `./deploy.sh --check` as the first step.
