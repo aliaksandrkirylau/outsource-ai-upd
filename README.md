@@ -1,5 +1,14 @@
 # outsource-ai-upd: personal variant for a project that already exists
 
+## 🚀 Install with one prompt
+
+> [!IMPORTANT]
+> **The prompt is here: [guide/install-prompt.md](guide/install-prompt.md)**
+>
+> Open Claude Code in the folder of your project, paste everything below the line of that file as one message, and answer the questions that follow. The setup lands in `.workflow/` inside the project, hidden from the project's git, and a session opens that studies the project. Nothing else is needed from you.
+
+## What this is
+
 A Claude Code setup around your own small project that already runs: a Telegram bot, a site, a backend service. You connect the project once; the setup studies it and writes down what it found: the architecture, the conventions, the commands, what is live and what is for tests. After that you give tasks in a sentence. Each one is built, tried end to end in the running product (the browser, Telegram, the API, the data), and reported to you. Only after your yes it becomes a commit, in the project's own style and under your own name. The setup is a folder of its own: no file of it, no mention of it and no AI mark ever enters the project's repository.
 
 ## Four variants
