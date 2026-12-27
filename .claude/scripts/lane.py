@@ -670,6 +670,17 @@ def drop(name: str, reason: str) -> int:
 
 
 def status() -> int:
+    if not CARD.is_file():  # before /connect has written the card: only where the project stands
+        if INSIDE.is_file():
+            print(f"The project is the folder around this one, {linked()}: this setup stands inside it, in {ROOT.name}/; product/ is ../ from here")
+        elif linked():
+            print(f"product/ is a link to the folder {linked()} itself, no copy")
+        elif (PRODUCT / ".git").exists():
+            print("product/ holds a repository of its own (a clone, or a folder the user put there)")
+        else:
+            print("No project is tied to this folder yet")
+        print("No project card yet (kb/project.md): /connect writes it")
+        return 0
     text = card()
     branch, rule, prefix = rules(text)
     print(f"Repository: {re.sub(r'//[^/@]+@', '//', field(text, 'Repository'))} | branch {branch} | push {rule}"

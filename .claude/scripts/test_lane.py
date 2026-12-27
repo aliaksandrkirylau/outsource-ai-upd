@@ -484,7 +484,10 @@ def the_setup_stands_inside_the_project(f):
     code, out = f.lane("link", "..")
     expect(code == 0, out)
     exclude = (f.product / ".git" / "info" / "exclude").read_text(encoding="utf-8")
-    expect(exclude.count(f"/{name}/\n") == 1 and f.lane("status")[0] == 0, exclude)
+    expect(exclude.count(f"/{name}/\n") == 1, exclude)
+    (f.root / "kb" / "project.md").unlink()  # as right after the installation, before /connect has written the card
+    code, out = f.lane("status")
+    expect(code == 0 and "stands inside it" in out and "No project card yet" in out, out)
 
 
 TESTS = ((a_task_from_its_start_to_the_pushed_branch, {}), (a_change_after_the_report_needs_a_new_report, {}),
