@@ -35,23 +35,23 @@ More: [guide/how-to-use.md](guide/how-to-use.md).
 
 ```mermaid
 flowchart TD
-    A[/connect: a working copy in product/] --> B[a script collects the facts in seconds]
-    B --> C[scout: reads what matters, runs the project's checks, finds out how it runs here]
-    C --> D[kb/project.md and kb/map.md]
-    D --> E{One talk: rules, settings files, live and test, permissions}
-    E --> E2[the first start of the product here]
-    E2 --> F[/task: a sentence]
-    F --> G[the orchestrator reads the map and decides reading, risk, scenarios]
-    G --> H[one coder in product/: the change, the touched tests, one use in the running product]
-    H -- usual --> I[a look at the diff]
-    H -- high --> J[checker: confirms and attacks]
+    A["/connect: a working copy in product/"] --> B["a script collects the facts in seconds"]
+    B --> C["scout: reads what matters, runs the project's checks, finds out how it runs here"]
+    C --> D["kb/project.md and kb/map.md"]
+    D --> E{"One talk: rules, settings files, live and test, permissions"}
+    E --> E2["the first start of the product here"]
+    E2 --> F["/task: a sentence"]
+    F --> G["the orchestrator reads the map and decides reading, risk, scenarios"]
+    G --> H["one coder in product/: the change, the touched tests, one use in the running product"]
+    H -- usual --> I["a look at the diff"]
+    H -- high --> J["checker: confirms and attacks"]
     H -- tiny --> K
-    I --> K[the end-to-end pass: browser, Telegram, API, data]
+    I --> K["the end-to-end pass: browser, Telegram, API, data"]
     J --> K
-    K --> L[lane.py report: full checks once, the change is fixed as reported]
-    L --> M{The report to you: done, tested, to try by hand, risks}
+    K --> L["lane.py report: full checks once, the change is fixed as reported"]
+    L --> M{"The report to you: done, tested, to try by hand, risks"}
     M -- remarks --> H
-    M -- yes --> N[lane.py approve and land: commit under your name, push by the rule]
+    M -- yes --> N["lane.py approve and land: commit under your name, push by the rule"]
     N --> F
 ```
 
