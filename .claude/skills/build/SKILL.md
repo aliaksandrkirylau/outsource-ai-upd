@@ -73,6 +73,7 @@ Set `Stage: final`. The product is now judged as a whole, as the user will meet 
    - "walk-through": a fresh clone in a temporary folder, only the README is followed, every scenario of the spec is gone through in the running product;
    - "attack": the whole code, hostile input, repeats, two at once, failure in the middle, secrets, what the task checks could not see.
 2. The blocking points of both go to one `coder` in one list; then one `checker` confirms them, in `product/` itself; then §Publish. At most two rounds; what stays open is written into `NEXT-STEPS.md` under "Known problems", honestly.
+   No blocking point: no round; the small notes go to the coder of the next step.
 3. Deploy wanted: `coder`, "deploy", then `checker`, "deploy check" (both by the `deploy` skill). Without a deploy: nothing of it is made. Then §Publish.
 4. `coder`, "handover": the README (what it is, start with one command, tests, settings), `.env.example` complete, `NEXT-STEPS.md`.
 5. Full checks green, commit, push. Then prove the end state: `git -C product status -sb` is clean and not ahead, `git -C product ls-remote origin main` shows the local `HEAD` (local only: the clean tree is enough). Set `Stage: finished`.
@@ -102,4 +103,4 @@ A brief names the task and the sections, never pastes file contents, and asks fo
 - `coder`: `Task T-NN of kb/plan.md. Risk: <level>.` Later: `<the points>`; `take out T-NN: <what does not work>`; `deploy`; `handover`. After an interruption: `The work may be half done: look at the working tree first.`
 - `checker`: `<task check T-NN | walk-through | attack | deploy check>. Risk: <level>. Changed since <commit>.` For `high`: the one to three attacks that fit.
 - `planner`: `spec check of docs/<file>. Repository: <link | none yet>. Found here: <step 1>` or `revise: <what>`.
-- Model: `coder` with `model: "opus"` for `high` and after a second `RETURN`; otherwise as its file says.
+- Model: `coder` with `model: "opus"` for `high`, for "deploy" and after a second `RETURN`; otherwise as its file says.
