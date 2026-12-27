@@ -33,9 +33,11 @@ ssh <user>@<host> 'sh -s' < guide/server-info.sh
 ## While it runs
 
 - Permission mode Auto. The run keeps to its folder and to the one repository; a force push, a changed identity and reading secrets files are refused by the settings.
-- `kb/plan.md` shows the stage and every task. Each finished task is a commit in `main`, so a problem can be traced to its commit.
+- The skeleton is built first; after it up to four tasks at once, each in a folder of its own under `local/work/`. Expect the usage limit to go faster and the machine to be busy.
+- `kb/plan.md` shows the stage, every task and every wave. Each finished task is a commit in `main`, pushed when its wave is complete and the full checks are green, so a problem can be traced to its commit.
+- `sh .claude/scripts/py.sh .claude/scripts/lane.py status` shows what is in work right now.
 - `sh .claude/scripts/py.sh .claude/scripts/plan.py times` shows how long each step took.
-- A usage limit or a closed window stops it. `/build` continues; nothing is lost but the step that was running.
+- A usage limit or a closed window stops it. `/build` continues from the plan and the folders; nothing is lost but the steps that were running.
 - A task that fails three times is marked `blocked` with the reason, and the rest is built.
 
 ## At the end
@@ -55,7 +57,8 @@ cp deploy.env.example deploy.env    # fill it in
 
 | You want | Change |
 |---|---|
-| More checking | `Risk` of the tasks at the checkpoint: say "T-03 as high", it then gets a check of its own; or the table in `CLAUDE.md` §Risk |
-| One task at a time | `TOGETHER = 1` in `.claude/scripts/plan.py` |
+| More checking | `Risk` of the tasks at the checkpoint: say "T-03 as high", the check of its wave then attacks it; or the table in `CLAUDE.md` §Risk |
+| Fewer tasks at once (slower, easier on the usage limit) | `TOGETHER = 2` in `.claude/scripts/plan.py`; 1 is one after the other |
+| Another budget for the full checks | `BUDGET` and `LIMIT` in `.claude/scripts/lane.py` |
 | More speed | `model: sonnet` in `.claude/agents/checker.md`: faster and cheaper, finds less |
 | Other time limits | The headings of `.claude/agents/checker.md` |

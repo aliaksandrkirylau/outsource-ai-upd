@@ -7,7 +7,7 @@ One person, no customer, no team. A spec comes in, a finished, checked and pushe
 | File | What it is |
 |---|---|
 | `docs/` | The spec and other input, as received. Never edited |
-| `kb/plan.md` | The one state file: project values, the user's answers, tasks with status, assumptions, findings. A new session continues from it |
+| `kb/plan.md` | The one state file: project values, the user's answers, the boundaries between the modules, tasks with status, waves, assumptions, findings. A new session continues from it |
 | `product/` | The git repository of the product. Only this folder is pushed to the project's GitHub |
 | `product/NEXT-STEPS.md` | What is left for the user: tokens, settings, deploy |
 | `guide/how-to-use.md` | The manual |
@@ -19,23 +19,24 @@ One person, no customer, no team. A spec comes in, a finished, checked and pushe
 | `/build change <what>` | A change or a fix after the project is finished |
 | `/claude-setup <problem or change>` | Fix this setup itself |
 
-Agents: `planner` (spec check and plan), `coder`, `checker` (reviews and tests in one go). `/build` launches them.
+Agents: `planner` (spec check and plan), `coder`, `checker` (reviews and tests in one go). `/build` launches them; the routine around them (folders, commits, full checks, push) is `.claude/scripts/lane.py`.
 
 ## Balance of speed and quality
 
 - The product must work, keep its data and keep its secrets. It does not have to be perfect: few people will ever read the code.
-- Effort follows risk (§Risk). Nothing is checked twice on the same code, and nobody waits for a check that another step can run beside.
+- The skeleton comes first and fixes the boundaries between the modules. After it up to four tasks are built at the same time, each in a working copy of its own, and each merged wave is checked as a whole beside the next one.
+- Effort follows risk (§Risk). Nothing is checked twice on the same code, and nobody waits for a check that another step can run beside; the one exception is the short check of the skeleton.
 - The simplest solution that meets the spec. A well-known library before own code, one process before several, SQLite before a database server, unless the spec says otherwise.
-- Tests cover the logic, the main scenario of each feature and what can lose data, money or access. No tests for the framework, for getters or for wording.
+- Tests cover the main scenario of each feature and what can lose data, money or access. No tests for the framework, for getters or for wording. A coder runs the tests of its own module; the full checks run once per wave, on the merged code.
 
 ## Risk
 
 | Level | When | Path |
 |---|---|---|
-| `normal` | Everything without a sign of `high`; also deleting one record that the user chose and confirmed | `coder`; the green full checks and one real use are the proof |
-| `high` | Sign-in, access or secrets; money; a migration, or deleting or overwriting in bulk or without being asked; two processes on the same data; opening or running what strangers supply (files, links, messages) | `coder` on Opus, then `checker` on a copy while the next task is already built |
+| `normal` | Everything without a sign of `high`; also deleting one record that the user chose and confirmed | `coder`; its own tests and one real use, then the full checks and the check of its wave |
+| `high` | Sign-in, access or secrets; money; a migration, or deleting or overwriting in bulk or without being asked; two processes on the same data; opening or running what strangers supply (files, links, messages) | `coder` on Opus; the check of its wave confirms its criteria and attacks it, on a copy, while the next wave is already built |
 
-In doubt between two levels: the higher one. A task takes the level of its riskiest part, so keep the risky part in one task instead of spreading it. Every task goes through the final check: a mistake in a `normal` one is found there at the latest.
+In doubt between two levels: the higher one. A task takes the level of its riskiest part, so keep the risky part in one task instead of spreading it. The skeleton is built on Opus whatever its level. Every task goes through the walk-through at the end: a mistake in a `normal` one is found there at the latest.
 
 ## Time
 
@@ -57,10 +58,10 @@ Measured: two thirds of a run were agents waiting for commands, not thinking.
 
 ## Git
 
-- After the "go" the run commits and pushes on its own, only in `product/`, only to the repository named at the checkpoint, only to `main`: one commit per finished task, one per round of fixes. Local helper branches (`work-T-NN`) are never pushed. That is the user's standing order for the run.
+- After the "go" the run commits and pushes on its own, only in `product/`, only to the repository named at the checkpoint, only to `main`: one commit per finished task, one per round of fixes, pushed when a wave is closed with green full checks. Local helper branches (`work-*`) are never pushed. That is the user's standing order for the run.
 - Never: a force push, `--no-verify`, a changed identity or remote, a rewrite of pushed history, a push anywhere else. The user's own git identity is used as it is.
 - Commit messages: English, imperative, short. No co-author trailer, no "Generated with", no AI marker, no internal ID (T-03) in messages, branches or code.
-- `.claude/hooks/commit_check.py` checks this on every commit and push. A refusal is fixed at its cause, never worked around.
+- `.claude/hooks/commit_check.py` checks this on every commit and push typed as a command. `.claude/scripts/lane.py`, which commits and pushes for the run, asks the same check before each of its own. A refusal is fixed at its cause, never worked around.
 - The folder around `product/` is not pushed by the run.
 
 ## Limits of the run

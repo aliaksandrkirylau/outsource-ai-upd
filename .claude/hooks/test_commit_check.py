@@ -77,6 +77,7 @@ CASES = [
     ("commit outside a repository", "git commit -m 'Add form'", "ask", "cannot find the repository", {"cwd": "plain"}),
     ("commit after cd into a folder that is not there", "cd nowhere && git commit -m 'Add form'", "ask", "cannot find the repository"),
     ("task ID", "git commit -m 'T-012 add the login form'", "ask", "T-012"),
+    ("task ID of the plan, two digits", "git commit -m 'Add the login form of T-03'", "ask", "T-03"),
     ("requirement ID", "git commit -m 'Add form (FR-12, see Q-07)'", "ask", "FR-12, Q-07"),
     ("task file name", "git commit -m 'Implement T-012-login-form'", "ask", "T-012"),
     ("words that are not IDs", "git commit -m 'Fix UTF-8, ISO-8859-1, SHA-256 and COVID-19 cases, v1.2-10'", "pass", ""),

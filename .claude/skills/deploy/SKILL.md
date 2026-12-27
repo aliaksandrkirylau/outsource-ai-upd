@@ -30,7 +30,7 @@ The simplest one that fits the server as it is. What already runs there decides 
 5. `deploy.env.example`: `DEPLOY_PATH` and `DEPLOY_NAME` with the name of the product. nginx needs more than the printed file (WebSocket, large uploads): add it in `print_nginx` of `deploy.sh`.
 6. Not touched: `deploy/server.sh`, `deploy/backup.py`, the rest of `deploy.sh`. Their messages stay in English; the steps for the user in `NEXT-STEPS.md` are in the user's language.
 
-The proof here, 5 minutes: `bash -n` for the three scripts; the image is built and started once with a volume, `/health` answers, one record is made, the container is started again and the record is still there; `deploy/backup.py save` in that image gives a file. Every call with a limit (`CLAUDE.md` §Time). No throwaway server, no tests of the scripts: the template had them.
+The proof here, 5 minutes, in two parts. Beside the waves, while the product is still stubs: `bash -n` for the three scripts; the image is built and started once with a volume, `/health` answers. At the end, when the files are brought up to date: the image is built again (the packages come from the cache), one record is made, the container is started again and the record is still there; `deploy/backup.py save` in that image gives a file. Every call with a limit (`CLAUDE.md` §Time). No throwaway server, no tests of the scripts: the template had them.
 
 The product needs more than the template has (a database server, several services with data, no Docker): take the template as the start, follow the rules below, and §Check applies in full.
 

@@ -20,8 +20,8 @@ Request: `$ARGUMENTS`. Empty: ask in one line what to fix or change. This sessio
 
 | A change of | Also look at |
 |---|---|
-| Stage, status or risk words, columns of the task table | `kb/plan.template.md`, `.claude/scripts/plan.py`, the build skill, the agents |
+| Stage, status, risk or verdict words, columns of the task table, the line of a wave | `kb/plan.template.md`, `.claude/scripts/plan.py` and `lane.py` with `test_lane.py`, the build skill, the agents |
 | An agent's name, model or verdict words | the build skill, `CLAUDE.md`, `guide/how-to-use.md` |
-| Git or permission rules | `CLAUDE.md` §Git and §Limits, `.claude/settings.json`, `.claude/hooks/commit_check.py` with its tests, the build skill §Publish |
+| Git or permission rules | `CLAUDE.md` §Git and §Limits, `.claude/settings.json`, `.claude/hooks/commit_check.py` with its tests, `.claude/scripts/lane.py` (it asks the commit check itself), the build skill |
 
 Never weaken a guardrail (force push, secrets, identity, deploy only by the user) unless the user says so explicitly in this session.

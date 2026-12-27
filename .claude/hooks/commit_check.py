@@ -55,7 +55,7 @@ HERE_STRING = re.compile(r"@(['\"])[ \t]*\r?\n(.*?)\r?\n\1@", re.S)  # PowerShel
 COMPUTED = re.compile(r"\$\(|`|\$\{?[A-Za-z_]|\$\Z|\A\s*\Z")  # `$` at the end or nothing: -m $(...) without quotes
 GIT = re.compile(r"(?:.*[/\\])?git(?:\.exe)?", re.I | re.S)
 IDENTITY = r"GIT_(?:AUTHOR|COMMITTER)_(?:NAME|EMAIL)"
-FALLBACK_IDS = "T-NNN D-NNN Q-NN FR-NN NFR-NN BL-NN S-NN A-NN X-NN B-NN R-NN TD-NN E-NN"
+FALLBACK_IDS = "T-NN D-NNN Q-NN FR-NN NFR-NN BL-NN S-NN A-NN X-NN B-NN R-NN TD-NN E-NN"
 SEPARATORS = "();<>|&\n"
 
 

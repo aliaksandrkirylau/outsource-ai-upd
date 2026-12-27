@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""State of kb/plan.md, the one state file of a personal project. The orchestrator changes it through this script.
+"""State of kb/plan.md, the one state file of a personal project. The orchestrator changes it through lane.py and this script.
 
   P="sh .claude/scripts/py.sh .claude/scripts/plan.py"
-  $P status                        stage, counts, the tasks that can start now, open checks
+  $P status                        stage, counts, waves, what is in work, what can start now, open checks
   $P check                         errors of the plan; exit code 1 when there is one
-  $P set T-01 in-progress|todo     the status of a task; in-progress starts its clock
-  $P set T-01 done <commit>        a high task then waits for its check; also: set T-01 blocked
-  $P verdict T-01 ok|returned      the result of the check of a high task
-  $P start "<step>", stop "<step>" the clock of any other step ("check T-01", "walk-through")
+  $P waves                         which tasks run together and how deep the chain of dependencies is
+  $P set T-03 blocked|todo         the status of a task by hand; lane.py open and land set in-progress and done
+  $P verdict 2 ok|returned|known   the result of the check of wave 2; known: returned twice, the points are written down
+  $P start "<step>", stop "<step>" the clock of any other step ("walk-through")
   $P times                         minutes per step and in all
 
-Checks: the stage, a Go date and the repository once the run is building, no open task or check in the last stages, no open
-task behind a blocked one, known status and risk words, unique IDs, dependencies that exist and stand earlier in the table,
-a section with criteria per task, a commit for every done task, at most two tasks in progress, and only when they
-share no file under Touches.
+A wave is the depth of a task in the chain of dependencies: the first task, the skeleton, is wave 1; every other task
+stands one wave behind its deepest dependency. Tasks start as soon as what they depend on is done, up to TOGETHER at the
+same time; the tasks behind the skeleton wait until its check is ok. A line `- Wave N | <from>..<to> | <tasks> | <state>`
+under Waves is one check: of the done tasks no check has seen, once the shallowest wave among them is complete.
+
+Checks: the stage, a Go date and the repository once the run is building, no open task in the last stages, no open wave
+check and no unchecked task when finished, no open task behind a blocked one, known status and risk words, unique IDs,
+dependencies that exist and stand earlier in the table, every task rests on the first one, at most MAX_WAVES waves
+without a written reason (`- Long chain:`), a filled section Boundaries, a section with criteria per task, a commit for
+every done task, at most TOGETHER tasks in progress, and only when they share no file under Touches.
 """
 import re
 import sys
@@ -25,7 +31,10 @@ PLAN = ROOT / "kb" / "plan.md"
 STAGES = ("checkpoint", "building", "final", "finished")
 STATUSES = ("todo", "in-progress", "done", "blocked")
 RISKS = ("normal", "high")
-TOGETHER = 2  # tasks in work at the same time
+TOGETHER = 4  # tasks in work at the same time
+MAX_WAVES = 4  # depth of the chain of dependencies; a deeper plan needs `- Long chain: <reason>`
+VERDICTS = ("pending", "ok", "returned", "known")
+WAVE = re.compile(r"^- Wave (\d+) \| (\S+) \| ([^|\n]*) \| (\w+)$", re.M)
 CLOCK = "%Y-%m-%d %H:%M"
 
 
@@ -63,9 +72,45 @@ def apart(text, one, other):
     return not any(a == b or a.startswith(b + "/") or b.startswith(a + "/") for a in first for b in second)
 
 
-def open_check(text, row):
-    """A done high task without the line `- Check: ok`."""
-    return (row.get("risk"), row.get("status")) == ("high", "done") and field(section(text, row["id"]) or "", "Check") != "ok"
+def part(text, name):
+    """The text of the section `## <name>` without its comments."""
+    match = re.search(rf"^## {name}\b.*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return re.sub(r"<!--.*?-->", "", match.group(1), flags=re.S).strip() if match else ""
+
+
+def needs(row):
+    return re.findall(r"T-\d+", row.get("needs") or "")
+
+
+def depths(rows):
+    """The wave of each task: 1 for the one that rests on nothing, else one behind its deepest dependency."""
+    depth = {}
+    for row in rows:  # a dependency stands above its task, `check` says so
+        depth[row["id"]] = 1 + max((depth.get(need, 0) for need in needs(row)), default=0)
+    return depth
+
+
+def chain(rows, depth):
+    """The longest chain of dependencies, from the skeleton to its deepest task."""
+    by_id, name, path = {row["id"]: row for row in rows}, max(depth, key=depth.get), []
+    while name:
+        path.append(name)
+        name = max((need for need in needs(by_id[name]) if need in depth), key=depth.get, default=None)
+    return path[::-1]
+
+
+def waves(text):
+    """The wave checks written so far, oldest first."""
+    return [{"n": int(m.group(1)), "span": m.group(2), "tasks": re.findall(r"T-\d+", m.group(3)), "state": m.group(4)}
+            for m in WAVE.finditer(text)]
+
+
+def due(text, rows):
+    """The done tasks no wave check has seen, once the shallowest wave among them is complete; else nothing."""
+    seen, depth = {name for wave in waves(text) for name in wave["tasks"]}, depths(rows)
+    fresh = [row["id"] for row in rows if row.get("status") == "done" and row["id"] not in seen]
+    level = min((depth[name] for name in fresh), default=0)
+    return [] if any(row.get("status") in ("todo", "in-progress") and depth[row["id"]] <= level for row in rows) else fresh
 
 
 def check(text, rows):
@@ -90,7 +135,7 @@ def check(text, rows):
             errors.append(f"{name}: status {row['status']!r}, expected one of: {', '.join(STATUSES)}")
         if row["risk"] not in RISKS:
             errors.append(f"{name}: risk {row['risk']!r}, expected one of: {', '.join(RISKS)}")
-        for need in re.findall(r"T-\d+", row["needs"]):
+        for need in needs(row):
             if need not in seen:
                 errors.append(f"{name}: depends on {need}, which does not stand above it")
         if row["status"] == "done" and not re.search(r"[0-9a-f]{7,}", row["commit"]):
@@ -106,27 +151,38 @@ def check(text, rows):
         if row.get("status") in ("todo", "in-progress"):
             if stage in ("final", "finished"):
                 errors.append(f"{row['id']}: {row['status']}, but Stage is {stage}")
-            for need in sorted(blocked & set(re.findall(r"T-\d+", row["needs"]))):
+            for need in sorted(blocked & set(needs(row))):
                 errors.append(f"{row['id']}: depends on {need}, which is blocked: set it to blocked too")
-    if stage in ("final", "finished"):
-        errors += [f"{row['id']}: high, but its check is not ok yet, and Stage is {stage}" for row in rows if open_check(text, row)]
+    if stage == "finished":
+        errors += [f"wave {wave['n']}: its check is {wave['state']}, and Stage is finished" for wave in waves(text)
+                   if wave["state"] not in ("ok", "known")]
+        errors += [f"{name}: done, but no wave check has seen it, and Stage is finished" for name in due(text, rows)]
+    depth = depths(rows)
+    errors += [f"{row['id']}: rests on nothing; every task after the first rests on the skeleton {rows[0]['id']} (Depends on)"
+               for row in rows[1:] if depth[row["id"]] == 1]
+    if rows and max(depth.values()) > MAX_WAVES and not field(text, "Long chain"):
+        errors.append(f"the plan is {max(depth.values())} waves deep ({' > '.join(chain(rows, depth))}), at most {MAX_WAVES}: let the "
+                      "tasks rest on the Boundaries instead of on each other, or write the reason as `- Long chain: <why>`")
+    if rows and not part(text, "Boundaries"):
+        errors.append("the section Boundaries is empty: the skeleton is built from it and every later task rests on it")
     if stage in STAGES[1:] and (field(text, "Repository") or "none yet").startswith(("none", "<")):
         errors.append("Repository holds neither a link nor `local only`")
     active = [row["id"] for row in rows if row.get("status") == "in-progress"]
     if len(active) > TOGETHER:
         errors.append(f"{len(active)} tasks are in progress, at most {TOGETHER} may be")
-    elif len(active) == 2 and not apart(text, *active):
-        errors.append(f"{active[0]} and {active[1]} are in progress together, but Touches shares a file or names none in backticks")
+    errors += [f"{one} and {other} are in progress together, but Touches shares a file or names none in backticks"
+               for at, one in enumerate(active[:TOGETHER]) for other in active[at + 1:TOGETHER] if not apart(text, one, other)]
     return errors
 
 
 def startable(text, rows):
     """The tasks to start now, beside those in progress."""
-    done = {row["id"] for row in rows if row.get("status") == "done"}
+    done, depth = {row["id"] for row in rows if row.get("status") == "done"}, depths(rows)
+    skeleton = any(wave["n"] == 1 and wave["state"] in ("ok", "known") for wave in waves(text))
     active, found = [row["id"] for row in rows if row.get("status") == "in-progress"], []
     for row in rows:
-        if row.get("status") == "todo" and set(re.findall(r"T-\d+", row["needs"])) <= done and len(active) < TOGETHER:
-            if all(apart(text, row["id"], other) for other in active):
+        if row.get("status") == "todo" and set(needs(row)) <= done and len(active) < TOGETHER:
+            if (skeleton or depth[row["id"]] == 1) and all(apart(text, row["id"], other) for other in active):
                 active.append(row["id"])
                 found.append(row)
     return found
@@ -146,20 +202,37 @@ def replace_cells(text, task_id, **values):
     raise ValueError(f"no task {task_id} in the table")
 
 
-def set_verdict(text, task_id, word):
-    match = re.search(rf"^### {task_id}\b.*?\n(.*?)(?=^##|\Z)", text, re.M | re.S)
-    if match is None:
-        raise ValueError(f"no section '### {task_id}'")
-    body = match.group(1)
-    new = re.sub(r"^- Check:.*$", f"- Check: {word}", body, count=1, flags=re.M) if field(body, "Check") is not None \
-        else body.rstrip("\n") + f"\n- Check: {word}\n\n"
-    return text[:match.start(1)] + new + text[match.end(1):]
+def add_line(text, heading, line):
+    """Add a line at the end of the section `heading`; the section is made at the end of the file when it is missing."""
+    if heading not in text:
+        text = text.rstrip("\n") + f"\n\n{heading}\n"
+    at = text.index(heading)
+    after = re.search(r"^## ", text[at + 3:], re.M)
+    end = at + 3 + after.start() if after else len(text)
+    return text[:end].rstrip("\n") + "\n" + line + "\n" + ("\n" + text[end:] if after else "")
+
+
+def add_wave(text, span, names):
+    """Write the next wave check as pending; return the text and its number."""
+    number = len(waves(text)) + 1
+    return add_line(text, "## Waves", f"- Wave {number} | {span} | {', '.join(names)} | pending"), number
+
+
+def set_wave(text, number, word, span=None):
+    found = next((m for m in WAVE.finditer(text) if m.group(1) == str(number)), None)
+    if found is None:
+        raise ValueError(f"no wave {number} under Waves")
+    if word not in VERDICTS:
+        raise ValueError(f"verdict is one of: {', '.join(VERDICTS)}")
+    text = text[:found.start()] + f"- Wave {number} | {span or found.group(2)} | {found.group(3)} | {word}" + text[found.end():]
+    step = f"check wave {number}"
+    if word == "pending":
+        return clock(text, step, stop=False)
+    return clock(text, step, stop=True) if re.search(rf"^- {step} \| [\d: -]+ \| running$", text, re.M) else text
 
 
 def clock(text, step, stop):
     """Start or stop the clock of a step: a line `- <step> | <start> | <end> | <minutes> min` under Timings."""
-    if "## Timings" not in text:
-        text = text.rstrip("\n") + "\n\n## Timings\n"
     now, running = datetime.now().strftime(CLOCK), re.compile(rf"^- {re.escape(step)} \| ([\d: -]+) \| running$", re.M)
     found = running.search(text)
     if stop:
@@ -170,10 +243,7 @@ def clock(text, step, stop):
     line = f"- {step} | {now} | running"
     if found:  # an interrupted step starts again
         return text[:found.start()] + line + text[found.end():]
-    at = text.index("## Timings")
-    after = re.search(r"^## ", text[at + 3:], re.M)
-    end = at + 3 + after.start() if after else len(text)
-    return text[:end].rstrip("\n") + "\n" + line + "\n" + ("\n" + text[end:] if after else "")
+    return add_line(text, "## Timings", line)
 
 
 def times(text):
@@ -193,14 +263,12 @@ def change(text, words):
     mode, name = words[0], words[1]
     if mode in ("start", "stop"):
         return clock(text, name, mode == "stop")
+    word = words[2] if len(words) > 2 else ""
+    if mode == "verdict":
+        return set_wave(text, name, word)
     row = next((r for r in tasks(text) if r["id"] == name), None)
     if row is None:
         raise ValueError(f"no task {name} in the table")
-    word = words[2] if len(words) > 2 else ""
-    if mode == "verdict":
-        if word not in ("ok", "returned"):
-            raise ValueError("verdict is ok or returned")
-        return set_verdict(text, name, word)
     if word not in STATUSES:
         raise ValueError(f"status is one of: {', '.join(STATUSES)}")
     if word == "in-progress" and row["status"] != word and row not in startable(text, tasks(text)):
@@ -211,16 +279,47 @@ def change(text, words):
     text = replace_cells(text, name, status=word, **({"commit": commit[:10]} if word == "done" else {}))
     if word == "in-progress":
         return clock(text, name, stop=False)
-    if f"- {name} | " in text and re.search(rf"^- {name} \| [\d: -]+ \| running$", text, re.M):
-        text = clock(text, name, stop=True)
-    return set_verdict(text, name, "pending") if word == "done" and row["risk"] == "high" else text
+    return clock(text, name, stop=True) if re.search(rf"^- {name} \| [\d: -]+ \| running$", text, re.M) else text
+
+
+def show_waves(text, rows):
+    """The lines of `waves`: the tasks of each wave and the pairs in it that cannot run together."""
+    depth = depths(rows)
+    for level in range(1, max(depth.values(), default=0) + 1):
+        names = [row["id"] for row in rows if depth[row["id"]] == level]
+        yield f"wave {level} ({len(names)}): " + ", ".join(names)
+        pairs = [f"{one} and {other}" for at, one in enumerate(names) for other in names[at + 1:] if not apart(text, one, other)]
+        if pairs:
+            yield "  one after the other, Touches shares a file or names none: " + "; ".join(pairs)
+    if rows:
+        yield f"{max(depth.values())} waves, at most {MAX_WAVES} without a reason; the longest chain: {' > '.join(chain(rows, depth))}"
+
+
+def show(text, rows):
+    """The lines of `status`."""
+    counts = ", ".join(f"{sum(r.get('status') == s for r in rows)} {s}" for s in STATUSES)
+    yield f"stage: {field(text, 'Stage')}; repository: {field(text, 'Repository')}; tasks: {counts}"
+    depth = depths(rows)
+    levels = [[row for row in rows if depth[row["id"]] == level] for level in range(1, max(depth.values(), default=0) + 1)]
+    yield "waves: " + (" | ".join(f"{at}: {sum(r.get('status') in ('done', 'blocked') for r in level)} of {len(level)}"
+                                  for at, level in enumerate(levels, 1)) or "none")
+    for row in rows:
+        if row.get("status") == "in-progress":
+            yield f"in work: {row['id']} {row['task']} (risk {row['risk']})"
+    free = startable(text, rows) if field(text, "Stage") in ("checkpoint", "building") else []
+    yield "can start now: " + ("; ".join(f"{r['id']} {r['task']} (risk {r['risk']})" for r in free) or "none")
+    waiting = [f"wave {wave['n']} ({wave['state']})" for wave in waves(text) if wave["state"] not in ("ok", "known")]
+    if waiting:
+        yield "checks still open: " + ", ".join(waiting)
+    if due(text, rows):
+        yield "a wave is complete and not closed: lane.py close (" + ", ".join(due(text, rows)) + ")"
 
 
 def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     mode = sys.argv[1] if len(sys.argv) > 1 else "status"
-    if mode not in ("status", "check", "times") and not (mode in ("set", "verdict", "start", "stop") and len(sys.argv) > 2):
+    if mode not in ("status", "check", "times", "waves") and not (mode in ("set", "verdict", "start", "stop") and len(sys.argv) > 2):
         print(__doc__)
         return 2
     if not PLAN.is_file():
@@ -240,17 +339,8 @@ def main():
         mode = "status"
     rows = tasks(text)
     errors = check(text, rows)
-    if mode == "status":
-        counts = ", ".join(f"{sum(r.get('status') == s for r in rows)} {s}" for s in STATUSES)
-        print(f"stage: {field(text, 'Stage')}; repository: {field(text, 'Repository')}; tasks: {counts}")
-        for row in rows:
-            if row.get("status") == "in-progress":
-                print(f"in work: {row['id']} {row['task']} (risk {row['risk']})")
-        free = startable(text, rows) if field(text, "Stage") in ("checkpoint", "building") else []
-        print("can start now: " + ("; ".join(f"{r['id']} {r['task']} (risk {r['risk']})" for r in free) or "none"))
-        waiting = [f"{r['id']} ({field(section(text, r['id']) or '', 'Check') or 'pending'})" for r in rows if open_check(text, r)]
-        if waiting:
-            print("checks still open: " + ", ".join(waiting))
+    if mode in ("status", "waves"):
+        print("\n".join(show(text, rows) if mode == "status" else show_waves(text, rows)))
     for error in errors:
         print(f"ERROR {error}")
     if mode == "check" and not errors:

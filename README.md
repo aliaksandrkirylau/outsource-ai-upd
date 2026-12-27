@@ -1,6 +1,6 @@
 # outsource-ai-upd: personal variant
 
-A Claude Code setup that turns a spec into a finished small project: one person, no customer, no team. You answer questions once, at the start. After that the run plans, codes, checks, commits and pushes on its own, and leaves you a working project in `main` with a list of the tokens and settings only you can fill in.
+A Claude Code setup that turns a spec into a finished small project: one person, no customer, no team. You answer questions once, at the start. After that the run plans, builds up to four tasks at once, checks, commits and pushes on its own, and leaves you a working project in `main` with a list of the tokens and settings only you can fill in.
 
 ## Three variants
 
@@ -31,14 +31,17 @@ More: [guide/how-to-use.md](guide/how-to-use.md).
 
 ```mermaid
 flowchart TD
-    A[Spec] --> B[planner: gaps, stack, tasks]
+    A[Spec] --> B[planner: gaps, stack, boundaries, tasks in waves]
     B --> C{The checkpoint: your answers and the go}
-    C --> D[coder: up to two tasks at once, with tests]
-    D --> G[commit and push to main]
-    G -- next task --> D
-    G -- high risk --> F[checker: on a copy, beside the next task]
+    C --> S[coder: the skeleton, then a short check of its boundaries]
+    S --> D[up to four coders at once, each in a working copy of its own]
+    S --> P[beside them: deploy files and README]
+    D --> G[wave complete: full checks once on the merged code, push to main]
+    G -- next wave --> D
+    G --> F[checker: the merged wave on a copy, beside the next wave]
     F -- return --> D
-    G -- all done --> H[at the same time: walk-through, attack, deploy files and README]
+    G -- last wave --> H[at the same time: last wave check, walk-through, deploy files and README brought up to date]
+    P --> H
     H --> I[one round of fixes]
     I --> J[finished and pushed]
 ```
@@ -48,9 +51,13 @@ Where the time is saved, and what that costs:
 | Choice | Saves | Costs |
 |---|---|---|
 | One plan for the whole project instead of a card per task | A spec round per task | Details are decided by the coder and noted as assumptions |
-| One checker instead of a reviewer and a tester | Half of the checking time | One pair of eyes less per task; the final check looks at everything again |
-| Only risky tasks get a check of their own, beside the next task | A wait per task | A mistake in another task is found only at the end |
-| Two tasks at once when their files are apart | The wait for the shorter one | A merge now and then |
+| One checker instead of a reviewer and a tester | Half of the checking time | One pair of eyes less per task; the walk-through at the end goes through everything again |
+| The skeleton first, then up to four tasks at once, each in a working copy of its own | Most of the time a chain of tasks takes | The usage limit is spent faster and the computer is busier; a mistake in the skeleton or in a boundary costs every task behind it; mistakes at the seams show when the copies are merged |
+| Each merged wave is checked once, beside the next wave | A check and a wait per task | A mistake is found one wave later, and its fix lands on top of newer work |
+| A coder runs the tests of its module; the full checks run once per wave, on the merged code | A full run per task and per working copy | A break in another module shows at the end of the wave, not at once |
+| Tests for the main scenario, money, access and data, not for everything | Writing and running them | An edge case can pass unnoticed |
+| Deploy files and README are written beside the tasks | The last ten minutes | They are brought up to date at the end |
+| One script for the routine (`lane.py`), one call that tells an agent all it needs | Ten steps of the orchestrator per task, the reading round of every agent | One more script that has to be right |
 | A finished deploy template | Writing and proving the scripts | It fits one container behind nginx; more has to be added |
 | A limit for every command (`checks.py limit`) | Hanging commands | Nothing |
 | Style is no reason to return work | Rounds about names and structure | The code is plain, not polished |
@@ -69,7 +76,7 @@ CLAUDE.md                      rules of the run; nothing to fill in
   skills/verification-before-completion/, systematic-debugging/
   agents/                      planner, coder, checker
   hooks/                       the commit check: secrets, AI marks, force push
-  scripts/                     py.sh (finds a working Python), checks.py (receipts, time limits), plan.py (state, clocks), kb_section.py, setup_check.py
+  scripts/                     py.sh (finds a working Python), lane.py (working copies, commits, full checks, push, briefs), plan.py (state, waves, clocks), checks.py (receipts, time limits), kb_section.py, setup_check.py
   settings.json                permissions and the hook
 docs/                          your spec, as you wrote it
 kb/plan.md                     the state of the run (made by /build from kb/plan.template.md)
