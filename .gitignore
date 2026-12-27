@@ -1,8 +1,12 @@
 .DS_Store
 __pycache__/
 
-# The product repository is a separate clone inside the working folder.
+# The project is a separate clone inside this folder, with a git of its own.
 product/
+
+# What is known about the connected project stays on this machine; only the templates belong to the setup.
+kb/*
+!kb/*.template.md
 
 # Secrets never go into a repository.
 .env
@@ -15,9 +19,7 @@ product/
 *.p12
 *.pfx
 
-# Your spec and local helpers stay on this machine.
-docs/**
-!docs/.gitkeep
+# Throwaway settings, logs and receipts stay on this machine.
 local/**
 !local/.gitkeep
 

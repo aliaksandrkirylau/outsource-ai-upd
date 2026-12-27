@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shows what already runs on a server, so that deploy.sh fits it. It only reads and changes nothing.
 # On your machine:  ssh <user>@<host> 'sh -s' < guide/server-info.sh
-# Paste the output at the checkpoint. It prints no environment variables and no file contents; look it over before you paste.
+# Paste the output into the chat. It prints no environment variables and no file contents; look it over before you paste.
 part() { printf '\n== %s\n' "$1"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 

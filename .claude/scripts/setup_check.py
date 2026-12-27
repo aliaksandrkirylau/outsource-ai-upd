@@ -6,8 +6,8 @@ Prints one line per finding and a summary. Exit code 1 when there is an ERROR.
 It only reports: it changes nothing and reads nothing outside this folder (never ~/.claude/).
 
 Checks:
-  - `{{PLACEHOLDER}}` tokens and `<!-- TEMPLATE` comments left in CLAUDE.md, kb/, .claude/ and product/CLAUDE.md
-    (left out on purpose: KEEP);
+  - `{{PLACEHOLDER}}` tokens and `<!-- TEMPLATE` comments left in CLAUDE.md, the filled files of kb/ and .claude/
+    (left out on purpose: KEEP and the templates kb/*.template.md); nothing of product/ is read;
   - every .claude/agents/*.md has a frontmatter with a description and the name of its file;
   - every skill an agent lists under `skills:` exists in .claude/skills/, and no `skills:` key is empty;
   - .claude/settings.json parses, every permission rule has the form Tool or Tool(content), bypass mode is
@@ -16,7 +16,8 @@ Checks:
     run through sh exactly as the settings wire it, lets a plain command pass and denies a commit with an AI trailer;
   - .claude/scripts/py.sh finds a working Python, and no .sh file of this setup holds a CR;
   - git has a name and an email for the commits;
-  - the result of plan.py check, when there is a plan.
+  - when a project is connected: the card names a branch and a known push rule, and product/ is a repository;
+  - when this folder is a git repository: it ignores product/, local/ and the filled files of kb/.
 """
 from __future__ import annotations
 
@@ -35,9 +36,8 @@ from checks import find_sh  # noqa: E402
 
 WRAPPER = ".claude/hooks/run_commit_check.sh"
 PLACEHOLDER = re.compile(r"\{\{[A-Z][A-Z0-9_]*\}\}")
-# Placeholders are looked for in CLAUDE.md, kb/, .claude/ and product/CLAUDE.md only. Never scanned: guide/ (the
-# manual, the template of the product's CLAUDE.md and the stack packs keep their placeholders), README.md, docs/,
-# local/, the rest of product/.
+# Placeholders are looked for in CLAUDE.md, the filled files of kb/ and .claude/ only. Never scanned: guide/,
+# README.md, local/, product/ (the project is the user's: nothing in it is this setup's to judge).
 KEEP = (".claude/scripts/setup_check.py", ".claude/CHANGELOG.md")  # they name placeholders, they hold none
 LATE: dict[str, str] = {}
 TEMPLATE_COMMENT = re.compile(r"<!--\s*TEMPLATE\b")
@@ -79,7 +79,7 @@ def shell(command: str, event: str = "") -> subprocess.CompletedProcess:
 
 
 def check_placeholders() -> None:
-    files = [ROOT / "CLAUDE.md", ROOT / "product" / "CLAUDE.md"] + sorted((ROOT / "kb").rglob("*.md"))
+    files = [ROOT / "CLAUDE.md"] + sorted(p for p in (ROOT / "kb").rglob("*.md") if not p.name.endswith(".template.md"))
     files += [p for p in setup_files() if p.suffix in TEXT]
     left = 0
     for path in files:
@@ -104,7 +104,7 @@ def check_placeholders() -> None:
             left += 1
             report.append(f"{rel(path)}: the TEMPLATE comment at line {comment} is still there: delete it once the file is filled{tail}")
     if not left:
-        passed.append("no placeholder and no TEMPLATE comment left in CLAUDE.md, kb/, .claude/ and product/CLAUDE.md")
+        passed.append("no placeholder and no TEMPLATE comment left in CLAUDE.md, the filled files of kb/ and .claude/")
 
 
 def check_agents() -> None:
@@ -219,14 +219,41 @@ def check_identity() -> None:
     passed.append("git has a name and an email for the commits")
 
 
-def check_plan() -> None:
-    if not (ROOT / "kb" / "plan.md").is_file():
-        passed.append("no plan yet: it is made by /build")
+def check_card() -> None:
+    card = ROOT / "kb" / "project.md"
+    if not card.is_file():
+        passed.append("no project connected yet: /connect <link or path>")
         return
-    done = subprocess.run([sys.executable, "-X", "utf8", "-I", "-B", str(CLAUDE / "scripts" / "plan.py"), "check"],
-                          capture_output=True, encoding="utf-8", errors="replace")
-    text = (done.stdout.strip() or done.stderr.strip() or "plan.py printed nothing").replace("\n", "; ")
-    (errors if done.returncode else passed).append(f"kb/plan.md: {text}")
+    text, before = read(card), len(errors)
+
+    def field(label: str) -> str:
+        found = re.search(rf"^- {label}:[ \t]*(.*)$", text, re.M)
+        value = found.group(1).strip() if found else ""
+        return "" if "<" in value else value
+
+    if not field("Branch"):
+        errors.append("kb/project.md: `- Branch:` is not filled: lane.py does not know where the work goes")
+    if field("Push").split(" ")[0] not in ("working", "none", "separate"):
+        errors.append("kb/project.md: `- Push:` is not working, none or separate")
+    if not (ROOT / "product" / ".git").exists():
+        errors.append("kb/project.md is there and product/ is no repository: clone the project again (/connect)")
+    if not field("Confirmed"):
+        warnings.append("kb/project.md: the working rules are not confirmed yet, no task can start: /connect ends with the yes")
+    if len(errors) == before:
+        passed.append(f"kb/project.md: branch {field('Branch')}, push {field('Push')}")
+
+
+def check_wrapper() -> None:
+    top = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--show-toplevel"], capture_output=True, encoding="utf-8", errors="replace")
+    if top.returncode != 0 or Path(top.stdout.strip()).resolve() != ROOT:
+        passed.append("this folder is no git repository of its own")
+        return
+    open_names = [name for name in ("product/x", "local/x", "kb/project.md", "kb/map.md", "kb/tasks.md")
+                  if subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", name]).returncode != 0]
+    if open_names:
+        errors.append(f".gitignore: the git of this folder does not ignore {', '.join(open_names)}: the project and what is known about it would be committed here")
+    else:
+        passed.append("the git of this folder ignores product/, local/ and the filled files of kb/")
 
 
 def main() -> int:
@@ -236,7 +263,8 @@ def main() -> int:
     check_hooks(*check_settings())
     check_shell_files()
     check_identity()
-    check_plan()
+    check_card()
+    check_wrapper()
     for label, lines in (("ERROR", errors), ("WARN ", warnings), ("OK   ", passed)):
         for line in lines:
             print(label, line)

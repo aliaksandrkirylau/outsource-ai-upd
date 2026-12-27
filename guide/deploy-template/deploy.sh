@@ -175,7 +175,7 @@ check_site() {
     echo "Done: $url"
   else
     echo "WARNING: $APP_TITLE runs on the server, but $url does not answer as expected: ${answer:0:200}" >&2
-    echo "Look at the nginx file and the certificate, the steps are in NEXT-STEPS.md. No rollback is needed for this." >&2
+    echo "Look at the nginx file and the certificate. No rollback is needed for this." >&2
   fi
 }
 

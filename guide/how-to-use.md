@@ -1,64 +1,54 @@
-# How to use the personal variant
+# How to use the variant for a project that already exists
 
 ## Commands
 
 | Command | What happens |
 |---|---|
-| `/build docs/spec.md <link>` | Checks the spec, asks once, builds everything, pushes |
-| `/build` | Goes on after an interruption; on a finished project shows what works and what waits for you |
-| `/build change <what>` | A new wish or a bug: planned, built, checked and pushed the same way |
+| `/connect <link or path>` | Once: clones the project into `product/`, studies it, writes the card and the map, asks you to confirm the rules |
+| `/connect again` | The project changed a lot outside this folder: the card and the map are brought up to date |
+| `/task <what to change>` | A sentence or a few: the change is made, checked, committed and pushed by your rule |
+| `/task` | Goes on after an interruption, or says that nothing is open |
 | `/claude-setup <what>` | Changes the setup itself, in a separate session |
 
-## A good spec
+## Connecting
 
-The run asks about what is missing, so nothing here is a must. It goes faster and closer to your idea when the spec says:
-- for whom it is and the one scenario that must work;
-- the features, and what is explicitly not wanted;
-- where the data comes from and what must never be lost;
-- who signs in, if anybody;
-- outside services, and which plan of them you use;
-- where it will run: only on your machine, a server, a platform;
-- the look, if you care: a reference, a language.
+A link, or the path of the project's folder on this machine. Either way the project comes as a fresh clone: your own folder is only read, so your uncommitted work, your untracked files and your real `.env` are out of reach. A local project with a remote is cloned from that remote; what you have not pushed is not in the clone, and the message says how much that is. A local project without a remote is cloned from the folder, and you take the commits back with `git pull <this folder>/product <branch>`.
 
-## The checkpoint
+Then, in ten to fifteen minutes for about 5000 lines:
 
-One message: what will be built, the questions with recommended answers, what is assumed without asking, the repository, the deploy, the tasks. Correct anything there: after the "go" you are not asked again. What the run decides later stands in `kb/plan.md` under Assumptions, and the important ones in the final report.
+1. A script collects the cheap facts in seconds: size, languages, manifests, entry points, commands, tests, CI, deploy files, migrations, branches, last commits, the names of the settings. `sh .claude/scripts/py.sh .claude/scripts/facts.py` shows them at any time.
+2. The scout reads what matters and writes `kb/project.md` (the card) and `kb/map.md` (the map). It installs the packages and runs the project's own checks where that is safe, with throwaway settings, and writes down how long they took and what was red.
+3. You get one message and confirm the rules. Look at three things: the branch, the push rule (does a push start a deploy by itself?), and the list of fragile places. Both files are plain text: correct them whenever you see something wrong.
 
-A server that already runs something: the run asks you to start this on your machine and to paste the output. It only reads and prints no secrets.
+## A task
 
-```
-ssh <user>@<host> 'sh -s' < guide/server-info.sh
-```
+Write what should be different, as you would tell a colleague who knows the project: `/task after a failed payment the user should get a message with a retry button`. Several at once are fine; they are done one after another.
 
-## While it runs
+What happens, without further questions: the map is read, the change is made by one coder in the project's own style, the touched tests run, the change is used once for real where that is safe, a risky change is checked by a second agent, the commit is made in your style and pushed by your rule, the map is corrected. You get four to eight lines: what is different, the commit, what was checked, **what was not tried and how you can try it**, and the step that brings it to your users.
 
-- Permission mode Auto. The run keeps to its folder and to the one repository; a force push, a changed identity and reading secrets files are refused by the settings.
-- The skeleton is built first; after it up to four tasks at once, each in a folder of its own under `local/work/`. Expect the usage limit to go faster and the machine to be busy.
-- `kb/plan.md` shows the stage, every task and every wave. Each finished task is a commit in `main`, pushed when its wave is complete and the full checks are green, so a problem can be traced to its commit.
-- `sh .claude/scripts/py.sh .claude/scripts/lane.py status` shows what is in work right now.
-- `sh .claude/scripts/py.sh .claude/scripts/plan.py times` shows how long each step took.
-- A usage limit or a closed window stops it. `/build` continues from the plan and the folders; nothing is lost but the steps that were running.
-- A task that fails three times is marked `blocked` with the reason, and the rest is built.
+At most one question comes back, and only when your sentence can be read in two ways that give different results.
 
-## At the end
+## What is never done here
 
-`product/NEXT-STEPS.md` holds what is left for you: tokens and settings with the place to get each one, how to start, how to deploy, what was not checked and why, known problems.
+- The product, a bot, a worker or a migration is never started with real settings. Do not copy your `.env` into `product/`: a task refuses to start while one is there.
+- No deploy, no connection to a server, no message to real people, no paid call.
+- No force push, no changed identity, no rewritten history, no touch on changes the flow did not make.
 
-Deploy, when the plan has one:
+## While it runs, and after a break
 
-```
-cp deploy.env.example deploy.env    # fill it in
-./deploy.sh --check                 # changes nothing, names every problem
-./deploy.sh                         # deploys; the previous version comes back when the health check fails
-./deploy.sh --rollback              # back by hand
-```
+- Permission mode Auto. A force push, a changed identity and reading secrets files are refused by the settings.
+- `kb/tasks.md` shows every task with its status and commit. `sh .claude/scripts/py.sh .claude/scripts/lane.py status` shows what is open right now, `... lane.py times` the minutes per task.
+- A usage limit or a closed window stops the work. `/task` goes on from the journal and the working tree.
+- A task that fails is dropped with its reason; what it had changed is kept in a stash of `product/` (`git -C product stash list`), nothing is deleted.
+- You worked on the project elsewhere and pushed: nothing to do, a task brings the branch up to date before it starts. The branch here and the remote went apart: the task stops and names the command; joining them is yours.
 
 ## Turning the balance
 
 | You want | Change |
 |---|---|
-| More checking | `Risk` of the tasks at the checkpoint: say "T-03 as high", the check of its wave then attacks it; or the table in `CLAUDE.md` §Risk |
-| Fewer tasks at once (slower, easier on the usage limit) | `TOGETHER = 2` in `.claude/scripts/plan.py`; 1 is one after the other |
+| Another push rule | `- Push:` in `kb/project.md`: `working`, `none` or `separate` (with `- Branch prefix:`) |
+| More checking for a task | Say it in the task: "as high". Or add the place to §Fragile places of `kb/map.md` |
+| The full checks to run, or not to | The row `Full checks` in the card's section Commands: a task runs it when it is there |
 | Another budget for the full checks | `BUDGET` and `LIMIT` in `.claude/scripts/lane.py` |
-| More speed | `model: sonnet` in `.claude/agents/checker.md`: faster and cheaper, finds less |
-| Other time limits | The headings of `.claude/agents/checker.md` |
+| A cheaper independent check | `model: sonnet` in `.claude/agents/checker.md`: faster, finds less |
+| A deploy for a project that has none | Ask for it as a task; `guide/deploy-template/` is the start, and you run `./deploy.sh` yourself |

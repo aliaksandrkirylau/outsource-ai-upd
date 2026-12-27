@@ -40,4 +40,4 @@ The project's commands live in `product/CLAUDE.md` §Commands. The shape of the 
 
 ## When something cannot be verified
 
-If a check needs something agents cannot reach (a server, a paid service, a real mailbox, a token), say so explicitly: "not verified: <reason>". It goes into `product/NEXT-STEPS.md` with the step that would show it. Never imply success to fill the gap.
+If a check needs something agents cannot reach (a server, a paid service, a real mailbox, a token), say so explicitly: "not verified: <reason>". It goes into the report of the task, with the step by which the user can see it. Never imply success to fill the gap.
