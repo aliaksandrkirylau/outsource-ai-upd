@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Tests of lane.py: sh .claude/scripts/py.sh .claude/scripts/test_lane.py
+"""Tests of lane.py and of the rule of the commit check that only lane.py commits in product/:
+sh .claude/scripts/py.sh .claude/scripts/test_lane.py
 
 Every test gets a temporary working folder with copies of the scripts and of the commit check, a project card, and a
 product repository cloned from a bare one beside it, whose working branch is `master`, so that a push has somewhere
 to go. The full checks of the card add a line to a file outside the repository: the real runs are counted. Nothing
 is left behind. Prints `lane tests: N of N passed`; exit code 1 when a test fails.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -81,6 +83,15 @@ class Folder:
                               cwd=str(self.root), env=ENV, capture_output=True)
         return done.returncode, done.stdout.decode("utf-8") + done.stderr.decode("utf-8")
 
+    def accept(self, name):
+        """The change is reported, and the user's yes for it is recorded."""
+        for step in (("report", name, "--quick"), ("approve", name, "--", "Yes, take it")):
+            code, out = self.lane(*step)
+            expect(code == 0, out)
+
+    def last_files(self):
+        return self.git("show", "--name-only", "--format=")
+
     def journal(self):
         return (self.root / "kb" / "tasks.md").read_text(encoding="utf-8")
 
@@ -115,6 +126,18 @@ def a_task_from_its_start_to_the_pushed_branch(f):
     expect(code == 0 and "stats | product | branch master | risk normal" in out and "model opus" not in out and "up to date" in out, out)
     expect("| stats | Add a stats command / for admins | normal | in-progress | |" in f.journal() and "- Started: " in f.journal(), f.journal())
     f.write("src/stats.py", "S = 1\n")
+    code, out = f.lane("land", "stats", "-m", "Add the stats command")
+    expect(code == 1 and "is not reported" in out, out)
+    code, out = f.lane("approve", "stats", "--", "ok")
+    expect(code == 1 and "has to be reported first" in out, out)
+    code, out = f.lane("report", "stats")
+    expect(code == 0 and "REPORTED stats" in out and "src/stats.py" in out and "| normal | waiting | |" in f.journal() and f.count("runs.txt") == 1, out)
+    start = f.head()
+    code, out = f.lane("land", "stats", "-m", "Add the stats command")
+    expect(code == 1 and "no approval of the user is recorded" in out and f.head() == start and f.git("status", "--porcelain") != "", out)
+    code, out = f.lane("approve", "stats")
+    expect(code == 1 and "the user's own words" in out and "- Approved: " not in f.journal(), out)
+    expect(f.lane("approve", "stats", "--", "Да, принимаю")[0] == 0 and "the user wrote: Да, принимаю" in f.journal(), "approve")
     code, out = f.lane("land", "stats", "-m", "Добавить команду статистики")
     expect(code == 0 and "pushed to origin master" in out and "src/stats.py" in out, out)
     expect(f.remote_refs() == {"refs/heads/master": f.head()}, "the remote holds something else than master at the new commit")
@@ -129,6 +152,67 @@ def a_task_from_its_start_to_the_pushed_branch(f):
     expect(f.lane("times")[1].count("stats") == 1, "times")
 
 
+def a_change_after_the_report_needs_a_new_report(f):
+    expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
+    f.write("src/a.py", "A = 1\n")
+    f.accept("alpha")
+    start = f.head()
+    f.write("src/a.py", "A = 2\n")
+    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    expect(code == 1 and "not the one the user approved" in out and f.head() == start and "| normal | in-progress | |" in f.journal(), out)
+    expect(f.lane("report", "alpha", "--quick")[0] == 0, "report")
+    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    expect(code == 1 and "no approval of the user is recorded" in out and f.head() == start, "the approval of the older report still counted: " + out)
+    code, out = f.lane("start", "alpha")
+    expect(code == 0 and "taken up again" in out and "| normal | in-progress | |" in f.journal(), out)
+    f.accept("alpha")
+    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    expect(code == 0 and (f.product / "src" / "a.py").read_text() == "A = 2\n" and f.head() != start, out)
+
+
+def tasks_wait_side_by_side_and_land_on_their_own(f):
+    expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
+    f.write("src/a.py", "A = 1\n")
+    f.write("src/app.py", "MODE = 'alpha'\n")
+    expect(f.lane("report", "alpha", "--quick")[0] == 0, "report")
+    code, out = f.lane("start", "beta", "--", "Add beta")
+    expect(code == 0 and f.git("status", "--porcelain") == "" and "lane waiting alpha" in f.git("stash", "list"), out)
+    f.write("src/b.py", "B = 1\n")
+    expect(f.lane("report", "beta", "--quick")[0] == 0, "report")
+    code, out = f.lane("status")
+    expect("waiting: alpha (normal) Add alpha | put aside | WAITS FOR THE USER'S APPROVAL" in out and "waiting: beta (normal) Add beta | in product/" in out, out)
+    code, out = f.lane("report", "alpha", "--quick")
+    expect(code == 1 and "does not stand in product/" in out, out)
+    code, out = f.lane("show", "alpha")
+    expect(code == 0 and "as it was reported" in out and (f.product / "src" / "a.py").is_file() and not (f.product / "src" / "b.py").exists()
+           and "| alpha | Add alpha | normal | waiting | |" in f.journal() and "lane waiting beta" in f.git("stash", "list"), out)
+    expect(f.lane("approve", "alpha", "--", "alpha is fine")[0] == 0, "approve")
+    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    expect(code == 0 and f.last_files() == "src/a.py\nsrc/app.py", out + f.last_files())
+    expect(f.git("status", "--porcelain") == "" and "lane waiting beta" in f.git("stash", "list") and "alpha" not in f.git("stash", "list"), "beta was not kept aside")
+    code, out = f.lane("land", "beta", "-m", "Add beta")
+    expect(code == 1 and "no approval" in out, out)
+    expect(f.lane("approve", "beta", "--", "ok, beta too")[0] == 0, "approve")
+    code, out = f.lane("land", "beta", "-m", "Add beta")
+    expect(code == 0 and f.last_files() == "src/b.py" and f.git("stash", "list") == "", out)
+    expect(f.remote_refs() == {"refs/heads/master": f.head()} and f.git("rev-list", "--count", "HEAD") == "3", "two commits, both pushed")
+
+
+def a_change_that_waited_and_no_longer_fits(f):
+    expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
+    f.write("src/app.py", "MODE = 'alpha'\n")
+    f.accept("alpha")
+    expect(f.lane("start", "beta", "--", "Add beta")[0] == 0, "start")
+    f.write("src/app.py", "MODE = 'beta'\n")
+    f.accept("beta")
+    expect(f.lane("land", "beta", "-m", "Add beta")[0] == 0, "land")
+    head = f.head()
+    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    expect(code == 3 and "no longer fits the code" in out and f.head() == head, out)
+    expect("<<<<<<<" in (f.product / "src" / "app.py").read_text() and "| alpha | Add alpha | normal | in-progress | |" in f.journal()
+           and "- Conflict: " in f.journal(), f.journal())
+
+
 def the_commit_check_runs_inside(f):
     expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
     start = f.head()
@@ -136,9 +220,10 @@ def the_commit_check_runs_inside(f):
     def refused(message, part, files):
         for name, text in files.items():
             f.write(name, text)
-        code, out = f.lane("land", "alpha", "-m", message, "--quick")
+        f.accept("alpha")
+        code, out = f.lane("land", "alpha", "-m", message)
         expect(code == 5 and part in out and "Nothing is committed or pushed" in out, out)
-        expect(f.head() == start and "| alpha | Add alpha | normal | in-progress | |" in f.journal(), "a refused landing left a commit or a status: " + out)
+        expect(f.head() == start and "| alpha | Add alpha | normal | waiting | |" in f.journal(), "a refused landing left a commit or a status: " + out)
 
     refused("Add alpha\n\n" + TRAILER, "AI mark", {"src/a.py": "A = 1\n"})
     refused("Add alpha for T-02", "internal ID", {})
@@ -148,13 +233,23 @@ def the_commit_check_runs_inside(f):
     shutil.rmtree(str(f.product / "kb"))
     refused("Add alpha", "key or a token", {"src/a.py": f"KEY = '{AWS_KEY}'\n"})
     f.write("src/a.py", "A = 2\n")
-    code, out = f.lane("land", "alpha", "-m", "Add alpha", "--quick")
+    f.accept("alpha")
+    code, out = f.lane("land", "alpha", "-m", "Add alpha")
     expect(code == 0 and f.git("log", "-1", "--format=%s%b") == "Add alpha" and f.count("runs.txt") == 0, out)
 
 
-def a_push_asks_the_commit_check_too(f):
+def only_the_script_commits_in_the_product(f):
     expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
     f.write("src/a.py", "A = 1\n")
+    save, send = "com" + "mit", "pu" + "sh"  # put together here, so that no command line that carries this file is taken for one
+    for command, cwd in ((f"git -C product {save} -m 'Add alpha'", f.root), (f"cd product && git add -A && git {save} -m 'Add alpha'", f.root),
+                         (f"git {save} -m 'Add alpha'", f.product), (f"git -C product {send} origin master", f.root)):
+        event = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": str(cwd), "tool_input": {"command": command}})
+        done = subprocess.run([sys.executable, "-I", "-B", str(f.root / ".claude" / "hooks" / "commit_check.py")], input=event.encode("utf-8"),
+                              cwd=str(cwd), env=ENV, capture_output=True)
+        answer = done.stdout.decode("utf-8")
+        expect(done.returncode == 0 and '"deny"' in answer and "only by lane.py" in answer, f"{command}: {answer}{done.stderr.decode('utf-8')}")
+    f.accept("alpha")
     code, out = f.lane("land", "alpha", "-m", "Add alpha", "--no-push")
     expect(code == 0 and "not pushed (--no-push)" in out, out)
     pushed, check = f.remote_refs(), f.root / ".claude" / "hooks" / "commit_check.py"
@@ -169,6 +264,7 @@ def the_rule_none_commits_and_pushes_nothing(f):
     before = f.remote_refs()
     expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
     f.write("src/a.py", "A = 1\n")
+    f.accept("alpha")
     code, out = f.lane("land", "alpha", "-m", "Add alpha")
     expect(code == 0 and "not pushed: the rule of the card" in out and f.remote_refs() == before and f.head() != before["refs/heads/master"], out)
     code, out = f.lane("push")
@@ -180,6 +276,11 @@ def the_rule_separate_pushes_a_branch_per_task(f):
     code, out = f.lane("start", "alpha", "--", "Add alpha")
     expect(code == 0 and "branch feature/alpha" in out and f.git("branch", "--show-current") == "feature/alpha", out)
     f.write("src/a.py", "A = 1\n")
+    expect(f.lane("report", "alpha", "--quick")[0] == 0, "report")
+    code, out = f.lane("start", "beta", "--", "Add beta")
+    expect(code == 0 and f.git("branch", "--show-current") == "feature/beta" and not (f.product / "src" / "a.py").exists(), out)
+    expect(f.lane("drop", "beta")[0] == 0 and f.git("branch", "--show-current") == "master", "drop")
+    expect(f.lane("approve", "alpha", "--", "yes")[0] == 0, "approve")
     code, out = f.lane("land", "alpha", "-m", "Add alpha")
     expect(code == 0 and "pushed to origin feature/alpha" in out, out)
     expect(f.remote_refs() == {"refs/heads/master": before, "refs/heads/feature/alpha": f.head("feature/alpha")}, str(f.remote_refs()))
@@ -193,21 +294,22 @@ def a_start_touches_nothing_it_did_not_make(f):
     code, out = f.lane("start", "alpha", "--", "Add alpha")
     expect(code == 1 and "no task of the journal made" in out and "mine" in (f.product / "src" / "app.py").read_text(), out)
     f.git("checkout", "-q", "--", "src/app.py")
-    f.write(".env", "TOKEN=s3cr3t\n")
-    code, out = f.lane("start", "alpha", "--", "Add alpha")
-    expect(code == 1 and "settings file stands in product/ (.env)" in out and "s3cr3t" not in out, out)
-    expect("WARNING a settings file" in f.lane("status")[1], "status is silent about the .env")
-    (f.product / ".env").unlink()
     f.write("kb/project.md", f.card.replace("- Confirmed: 2026-12-27", "- Confirmed: "), f.root)
     code, out = f.lane("start", "alpha", "--", "Add alpha")
     expect(code == 1 and "not confirmed" in out and not (f.root / "kb" / "tasks.md").exists(), out)
     f.write("kb/project.md", f.card, f.root)
-    expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
+    f.write(".env", "TOKEN=s3cr3t\n")
+    code, out = f.lane("start", "alpha", "--", "Add alpha")
+    expect(code == 0 and "s3cr3t" not in out, "the project's own settings file, which its git ignores, stopped the start: " + out)
     f.write("src/a.py", "A = 1\n")
     code, out = f.lane("start", "beta", "--", "Add beta")
     expect(code == 1 and "alpha is in progress" in out, out)
     code, out = f.lane("start", "alpha")
     expect(code == 0 and "taken up again" in out and f.journal().count("- Started: ") == 1, out)
+    f.accept("alpha")
+    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    expect(code == 0 and f.last_files() == "src/a.py" and (f.product / ".env").is_file(), out)
+    expect("s3cr3t" not in out + f.lane("brief", "alpha")[1] + f.lane("status")[1], "a value of the settings was printed")
 
 
 def a_start_brings_the_branch_up_to_date_and_joins_nothing(f):
@@ -215,6 +317,7 @@ def a_start_brings_the_branch_up_to_date_and_joins_nothing(f):
     code, out = f.lane("start", "alpha", "--", "Add alpha")
     expect(code == 0 and "brought up to date: 1 new commits" in out and (f.product / "src" / "other.py").is_file(), out)
     f.write("src/a.py", "A = 1\n")
+    f.accept("alpha")
     expect(f.lane("land", "alpha", "-m", "Add alpha", "--no-push")[0] == 0, "land")
     f.elsewhere("src/other.py", "O = 2\n")
     head = f.head()
@@ -235,19 +338,18 @@ def a_drop_keeps_the_work_in_a_stash(f):
     expect((f.product / "src" / "a.py").is_file() and "alpha" in (f.product / "src" / "app.py").read_text(), "the stash lost the work")
 
 
-def red_full_checks_stop_the_landing(f):
+def red_full_checks_stop_the_report(f):
     expect(f.lane("start", "alpha", "--", "Add alpha")[0] == 0, "start")
-    head = f.head()
     f.write("RED", "")
     f.write("src/a.py", "A = 1\n")
-    code, out = f.lane("land", "alpha", "-m", "Add alpha")
-    expect(code == 1 and "RED: the full checks fail" in out and f.head() == head and "| in-progress |" in f.journal(), out)
+    code, out = f.lane("report", "alpha")
+    expect(code == 1 and "RED: the full checks fail" in out and "| in-progress |" in f.journal() and "Reported" not in f.journal(), out)
     (f.product / "RED").unlink()
     f.write("local/lane.lock", "", f.root)
-    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    code, out = f.lane("report", "alpha")
     expect(code == 6 and "busy" in out, out)
     (f.root / "local" / "lane.lock").unlink()
-    code, out = f.lane("land", "alpha", "-m", "Add alpha")
+    code, out = f.lane("report", "alpha")
     expect(code == 0 and f.count("runs.txt") == 1, out)
 
 
@@ -267,11 +369,13 @@ def a_brief_holds_what_an_agent_needs(f):
     expect(code == 1 and "is not filled" in out, out)
 
 
-TESTS = ((a_task_from_its_start_to_the_pushed_branch, {}), (the_commit_check_runs_inside, {}), (a_push_asks_the_commit_check_too, {}),
+TESTS = ((a_task_from_its_start_to_the_pushed_branch, {}), (a_change_after_the_report_needs_a_new_report, {}),
+         (tasks_wait_side_by_side_and_land_on_their_own, {}), (a_change_that_waited_and_no_longer_fits, {}),
+         (the_commit_check_runs_inside, {}), (only_the_script_commits_in_the_product, {}),
          (the_rule_none_commits_and_pushes_nothing, {"rule": "none"}),
          (the_rule_separate_pushes_a_branch_per_task, {"rule": "separate", "prefix": "feature/"}),
          (a_start_touches_nothing_it_did_not_make, {}), (a_start_brings_the_branch_up_to_date_and_joins_nothing, {}),
-         (a_drop_keeps_the_work_in_a_stash, {}), (red_full_checks_stop_the_landing, {}), (a_brief_holds_what_an_agent_needs, {}))
+         (a_drop_keeps_the_work_in_a_stash, {}), (red_full_checks_stop_the_report, {}), (a_brief_holds_what_an_agent_needs, {}))
 
 
 def attempt(item):

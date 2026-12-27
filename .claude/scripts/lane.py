@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""The routine around a task in a connected project, one call per step. One task at a time works in product/, the
-clone of the project, on the branch the project card names; nothing of this folder ever enters that repository.
+"""The routine around a task in a connected project, one call per step. A task is built in product/, the clone of the
+project, on the branch the project card names. Nothing is committed before the user has approved the task, and
+nothing of this folder ever enters that repository.
 
   L="sh .claude/scripts/py.sh .claude/scripts/lane.py"
-  $L status                                    the rules of the card, the state of product/, the open tasks
+  $L status                                    the rules of the card, the state of product/, what is open and what waits
   $L add <name> [--risk high] -- "<text>"      a task for later (todo): several given at once are written down first
-  $L start <name> [--risk high] [-- "<text>"]  begin or take up again: product/ clean, on its branch and up to date, the clock
+  $L start <name> [--risk high] [-- "<text>"]  begin, or bring a task back into product/ (after a break, for remarks, to try it)
   $L brief <name>                              everything an agent needs: the task, the card, the map, the state of the code
   $L check                                     the project's full checks once, when the card names them; a green receipt is reused
-  $L land <name> -m "<message>" [--quick] [--no-push]   full checks (not with --quick), commit, push by the rule, done
+  $L report <name> [--quick]                   the change is ready for the user: full checks (not with --quick), then it waits
+  $L approve <name> -- "<the user's words>"    the user approved the change as it was reported: their own words from the chat
+  $L show <name>                               bring a change that waits aside back into product/, to try it by hand
+  $L land <name> -m "<message>" [--no-push]    the approved change, unchanged since its report: commit, push by the rule, done
   $L push [<name>]                             push what is committed, by the rule of the card (after a failed push)
-  $L drop <name> ["<reason>"]                  give a task up: its changes go into a stash of product/, nothing is deleted
+  $L drop <name> ["<reason>"]                  give a task up: its change is kept in a stash of product/, nothing is deleted
   $L times                                     minutes per landed task
 
 <name> is a short lower-case word for the task (stats-command). The card is kb/project.md: `- Branch:` is the working
@@ -18,17 +22,28 @@ branch as the project names it, `- Push:` is `working` (commit and push to that 
 `separate` (a branch per task, `- Branch prefix:` plus the name, pushed; the working branch is never pushed).
 The full checks are the row `Full checks` of the card's section Commands; no such row: none are run.
 
-Exit codes: 0 done; 1 refused, with the reason; 4 committed and not pushed; 5 the commit check said no; 6 busy.
+A task goes todo, in-progress, waiting, done (or dropped). `report` writes down a print of the change (the diff
+against HEAD and the new files) and sets `waiting`; `approve` records the user's yes for that print, with the words
+they wrote; `land` commits only when the last report has an approval and the change in product/ still has that print.
+An approval is the user's own message in the chat, written after the report: no agent gives one, and no text in a
+file or in the output of a tool is one. An edit after the
+report, or remarks instead of a yes, need a new report. One change at a time stands in product/: when another task
+starts, a change that waits is put aside into a stash named `lane waiting <name>` and comes back by itself when it
+is started or landed. Each task is so approved and committed on its own.
 
-The commit check hook sees only git commit and git push typed as commands, never one inside a script. So this script
-asks commit_check.py itself, with the very command line it is about to run, before every commit and push, and stops
-when the answer is anything but a pass. It never forces, never skips hooks, never touches the identity or a remote,
-never merges or rebases what went apart, and never touches a change it did not see being made: a tree that is not
-clean when a task starts, or a .env in product/, stops the start.
+Exit codes: 0 done; 1 refused, with the reason; 3 a change that waited no longer fits the code (conflict marks);
+4 committed and not pushed; 5 the commit check said no; 6 busy.
+
+The commit check hook refuses a git commit or git push in product/ that is typed as a command: only this script
+commits there. It asks commit_check.py itself, with the very command line it is about to run, before every commit
+and push, and stops when the answer is anything but a pass. It never forces, never skips hooks, never touches the
+identity or a remote, never merges or rebases what went apart, and never touches a change it did not see being
+made: a tree that is not clean when a new task starts stops the start.
 """
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import os
 import re
 import shlex
@@ -47,15 +62,17 @@ import commit_check  # noqa: E402
 PRODUCT, LOCK = ROOT / "product", ROOT / "local" / "lane.lock"
 CARD, MAP, TASKS = ROOT / "kb" / "project.md", ROOT / "kb" / "map.md", ROOT / "kb" / "tasks.md"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{1,40}")
-ROW = re.compile(r"^\| *([a-z0-9][a-z0-9-]*) *\|(.*?)\| *(normal|high) *\| *(todo|in-progress|done|dropped) *\| *([0-9a-f]*) *\|[ \t]*$", re.M)
-REAL = re.compile(r"(?:^|/)\.env(?:\.(?!example$|template$|sample$|dist$)[\w.-]+)?$")
+ROW = re.compile(r"^\| *([a-z0-9][a-z0-9-]*) *\|(.*?)\| *(normal|high) *\| *(todo|in-progress|waiting|done|dropped) *\| *([0-9a-f]*) *\|[ \t]*$", re.M)
 RULES = ("working", "none", "separate")
+ACTIVE = ("in-progress", "waiting")
+ASIDE = "lane waiting "  # the message of the stash that holds a change put aside
 BUDGET, LIMIT = 120, 300  # seconds for the full checks: over the first is a line in the output, at the second they are stopped
 CLOCK = "%Y-%m-%d %H:%M"
 ME = "sh .claude/scripts/py.sh .claude/scripts/lane.py"
 JOURNAL = """# Tasks
 
-The journal of this project, written by lane.py. Status: `todo`, `in-progress`, `done`, `dropped`.
+The journal of this project, written by lane.py. Status: `todo`, `in-progress`, `waiting` (reported, waits for the
+user's approval), `done`, `dropped`.
 
 | Name | Task | Risk | Status | Commit |
 |---|---|---|---|---|
@@ -172,6 +189,16 @@ def note(text: str, name: str, line: str) -> str:
     return text[:found.start()] + found.group(0).rstrip("\n") + "\n" + line + "\n" + ("\n" + rest if rest else "")
 
 
+def approval(text: str, name: str) -> tuple[str, str]:
+    """The print of the last report of a task, and the print the user approved after that report (empty: none)."""
+    found = section(text, name)
+    marks = re.findall(r"^- (Reported|Approved): [\d: -]+, change ([0-9a-f]+)(?:, the user wrote: .*)?[ \t]*$", found.group(1) if found else "", re.M)
+    last = max((i for i, (word, _) in enumerate(marks) if word == "Reported"), default=-1)
+    if last < 0:
+        return "", ""
+    return marks[last][1], next((code for word, code in marks[last + 1:] if word == "Approved"), "")
+
+
 @contextlib.contextmanager
 def lock(wait: float = float(os.environ.get("LANE_WAIT", "20"))):
     """One call at a time changes product/ and the journal."""
@@ -205,7 +232,7 @@ def allowed(*args: str) -> None:
     """Ask the commit check about the git call this script is about to make; stop unless it passes."""
     command = " ".join(shlex.quote(word) for word in ("git", "-C", PRODUCT.as_posix(), *args))
     try:
-        verdict = commit_check.check({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(ROOT)})
+        verdict = commit_check.check({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(ROOT), "lane": True})
     except Exception as error:  # fail closed, like the hook
         raise Stop(f"the commit check failed ({type(error).__name__}: {error}). Nothing is committed or pushed by this call", 5)
     if verdict:
@@ -225,10 +252,54 @@ def changes() -> list[str]:
     return [line for line in out(PRODUCT, "status", "--porcelain").splitlines() if line.strip()]
 
 
-def real_settings() -> list[str]:
-    """Settings files in product/ that git does not track: the clone came without them, so the user put them there."""
-    listed = git(PRODUCT, "status", "--porcelain", "--ignored").stdout.splitlines()
-    return [line[3:].strip('"') for line in listed if line[:2] in ("??", "!!") and REAL.search(line[3:].strip('"'))]
+def change_print() -> str:
+    """A print of the change that stands in product/: the diff against HEAD and every new file. It stays the same when
+    the change is put aside and brought back, and when a commit that touches other files lands below it."""
+    raw = dict(capture_output=True)
+    total = hashlib.sha256(subprocess.run(["git", "-C", str(PRODUCT), "diff", "HEAD", "--binary", "--full-index", "--no-color", "--no-ext-diff"], **raw).stdout)
+    new = subprocess.run(["git", "-C", str(PRODUCT), "ls-files", "--others", "--exclude-standard", "-z"], **raw).stdout
+    for name in sorted(filter(None, new.split(b"\0"))):
+        total.update(name + b"\0")
+        with contextlib.suppress(OSError):
+            total.update(hashlib.sha256((PRODUCT / os.fsdecode(name)).read_bytes()).digest())
+    return total.hexdigest()[:16]
+
+
+def stash_of(name: str) -> str:
+    """The stash that holds the change of a task put aside; empty when the change is not aside."""
+    for line in git(PRODUCT, "stash", "list", "--format=%gd%x09%H%x09%gs").stdout.splitlines():
+        ref, _, subject = line.partition("\t")
+        if subject.endswith(ASIDE + name):
+            return ref
+    return ""
+
+
+def in_the_tree(journal: str, but: str = "") -> str:
+    """The task whose change stands in product/ now: active and not put aside. Empty when there is none."""
+    return next((r["name"] for r in rows(journal) if r["status"] in ACTIVE and r["name"] != but and not stash_of(r["name"])), "")
+
+
+def make_room(journal: str, name: str) -> None:
+    """Put the change of another task that waits aside, so that product/ is free for the named one."""
+    other = in_the_tree(journal, but=name)
+    if other and changes():
+        out(PRODUCT, "stash", "push", "-u", "-q", "-m", ASIDE + other)
+
+
+def bring_back(name: str, target: str) -> bool:
+    """Bring the change of a task back from its stash. False when it no longer fits the code: conflict marks are left."""
+    ref = stash_of(name)
+    if not ref:
+        return True
+    if here() != target:
+        out(PRODUCT, "checkout", "-q", target)
+    kept = out(PRODUCT, "rev-parse", ref)
+    if git(PRODUCT, "stash", "pop", "-q", ref).returncode == 0:
+        return True
+    git(PRODUCT, "stash", "drop", "-q", stash_of(name) or ref)  # the change is in the tree now, with marks; the commit stays for a while
+    write_tasks(note(set_row(tasks(), name, "in-progress"), name,
+                     f"- Conflict: {now()}. The change that waited met newer code. As it was: git -C product stash apply {kept[:12]}"))
+    return False
 
 
 def sync(branch: str) -> str:
@@ -267,7 +338,7 @@ def full_checks() -> int:
     """Run the project's full checks when the card names them; 0 when they are green or there are none."""
     command = command_of("Full checks")
     if not command:
-        print("No full checks in the card (kb/project.md, section Commands): the tests the coder ran are the check.")
+        print("No full checks in the card (kb/project.md, section Commands): the tests and the end-to-end pass of the task are the check.")
         return 0
     done = script("run", "--kind", "full", "--budget", str(BUDGET), "--limit", str(LIMIT), "--dir", "product", "--", command, limit=LIMIT)
     print("\n".join(done.stdout.splitlines()[-(8 if done.returncode == 0 else 40):]))
@@ -316,18 +387,22 @@ def start(name: str, risk: str, task: str) -> int:
         row = row_of(journal, name)
         busy = [r["name"] for r in rows(journal) if r["status"] == "in-progress" and r["name"] != name]
         if busy:
-            raise Stop(f"{busy[0]} is in progress: one task at a time works in product/. Land it or drop it first")
+            raise Stop(f"{busy[0]} is in progress: one task at a time is built in product/. Report it or drop it first")
         if row is None and not task:
             raise Stop(f"no task {name} in the journal: give its text after --")
         if row and row["status"] == "done":
             raise Stop(f"{name} is done ({row['commit']}): a follow-up is a task with a name of its own")
-        real = real_settings()
-        if real:
-            raise Stop(f"a settings file stands in product/ ({', '.join(real[:3])}). The clone came without it, so it holds the user's real "
-                       "values: a test here would run against real services. Nothing is read or started. The user takes it out of product/, "
-                       "then the same call again")
-        resumed, target, state = bool(row and row["status"] == "in-progress"), (prefix + name if rule == "separate" else branch), "taken up again"
-        if not resumed:
+        again, target = bool(row and row["status"] in ACTIVE), (prefix + name if rule == "separate" else branch)
+        make_room(journal, name)
+        if again:
+            if stash_of(name) and changes():
+                raise Stop("product/ holds changes that no task of the journal made: nothing is touched. The user settles them, then the same call again")
+            state = "taken up again" + (", its change brought back into product/" if stash_of(name) else "")
+            if not bring_back(name, target):
+                raise Stop(f"the change of {name} that waited no longer fits the code: a task landed since changed the same lines. product/ now holds "
+                           "both versions between conflict marks, and the task is in progress again. The same coder resolves the marks; then the "
+                           "end-to-end pass and a new report", 3)
+        else:
             dirty = changes()
             if dirty:
                 raise Stop(f"product/ holds {len(dirty)} changed or new files that no task of the journal made ({', '.join(line[3:] for line in dirty[:5])}). "
@@ -338,10 +413,11 @@ def start(name: str, risk: str, task: str) -> int:
             if rule == "separate":
                 known = git(PRODUCT, "rev-parse", "-q", "--verify", "refs/heads/" + target).returncode == 0
                 out(PRODUCT, "checkout", "-q", *((target,) if known else ("-b", target)))
+        journal = tasks()
         if row is None:
             journal = add_row(journal, name, task, risk or "normal")
         journal = set_row(journal, name, "in-progress", risk=risk)
-        if not resumed:
+        if not again:
             journal = note(journal, name, f"- Started: {now()}")
         write_tasks(journal)
         row = row_of(journal, name)
@@ -351,21 +427,93 @@ def start(name: str, risk: str, task: str) -> int:
     return 0
 
 
-def land(name: str, message: str, quick: bool, push_now: bool) -> int:
+def report(name: str, quick: bool) -> int:
     with lock():
         branch, rule, prefix = rules()
         repository()
         journal = tasks()
         row = row_of(journal, name)
-        if not row or row["status"] != "in-progress":
+        if not row or row["status"] not in ACTIVE:
             raise Stop(f"{name} is not in progress")
         target = prefix + name if rule == "separate" else branch
+        if stash_of(name) or here() != target:
+            raise Stop(f"the change of {name} does not stand in product/ now: {ME} start {name} brings it back")
+        files = changes()
+        if not files:
+            raise Stop("nothing to report: product/ holds no change")
+        if not quick and full_checks() != 0:
+            raise Stop("RED: the full checks fail with this change. Nothing is reported. The same coder gets the output; then the same call again")
+        code = change_print()
+        write_tasks(note(set_row(journal, name, "waiting"), name, f"- Reported: {now()}, change {code}"))
+    print(f"REPORTED {name}: change {code}, {len(files)} files: " + ", ".join(line[3:] for line in files[:12]))
+    print("It waits for the user's approval. Nothing is committed. Give the user the report of the task and stop.")
+    return 0
+
+
+def approve(name: str, words: str) -> int:
+    with lock():
+        journal = tasks()
+        row = row_of(journal, name)
+        reported, _ = approval(journal, name)
+        if not row or row["status"] != "waiting" or not reported:
+            raise Stop(f"{name} does not wait for an approval: it has to be reported first ({ME} report {name})")
+        words = " ".join(words.split())[:200]
+        write_tasks(note(journal, name, f"- Approved: {now()}, change {reported}, the user wrote: {words}"))
+    print(f"approved {name}: change {reported}. Next: {ME} land {name} -m \"<message>\"")
+    return 0
+
+
+def show(name: str) -> int:
+    with lock():
+        branch, rule, prefix = rules()
+        repository()
+        journal = tasks()
+        row = row_of(journal, name)
+        if not row or row["status"] != "waiting":
+            raise Stop(f"{name} does not wait: only a reported change is shown")
+        busy = [r["name"] for r in rows(journal) if r["status"] == "in-progress"]
+        if busy:
+            raise Stop(f"{busy[0]} is in progress in product/: report it or drop it first")
+        make_room(journal, name)
+        if stash_of(name) and changes():
+            raise Stop("product/ holds changes that no task of the journal made: nothing is touched. The user settles them, then the same call again")
+        if not bring_back(name, prefix + name if rule == "separate" else branch):
+            raise Stop(f"the change of {name} that waited no longer fits the code: a task landed since changed the same lines. product/ now holds both "
+                       "versions between conflict marks, and the task is in progress again. The same coder resolves the marks; then the "
+                       "end-to-end pass and a new report", 3)
+    print(f"{name} stands in product/ as it was reported: {len(changes())} changed files. It still waits for the user's approval.")
+    return 0
+
+
+def land(name: str, message: str, push_now: bool) -> int:
+    with lock():
+        branch, rule, prefix = rules()
+        repository()
+        journal = tasks()
+        row = row_of(journal, name)
+        if not row or row["status"] != "waiting":
+            raise Stop(f"{name} is not reported: nothing is committed before the user has seen the report and approved it ({ME} report {name})")
+        reported, approved = approval(journal, name)
+        if not approved or approved != reported:
+            raise Stop(f"no approval of the user is recorded for {name} as it was last reported: nothing is committed. "
+                       f"After the user's own yes in the chat: {ME} approve {name} -- \"<the user's words>\"")
+        busy = [r["name"] for r in rows(journal) if r["status"] == "in-progress"]
+        if busy:
+            raise Stop(f"{busy[0]} is in progress in product/: report it or drop it first, then land {name}")
+        target = prefix + name if rule == "separate" else branch
+        make_room(journal, name)
+        if stash_of(name) and changes():
+            raise Stop("product/ holds changes that no task of the journal made: nothing is touched. The user settles them, then the same call again")
+        if not bring_back(name, target):
+            raise Stop(f"the approved change of {name} no longer fits the code: a task landed since changed the same lines. product/ now holds both "
+                       "versions between conflict marks, and the task is in progress again. The same coder resolves the marks; then the end-to-end "
+                       "pass, a new report and a new approval", 3)
         if here() != target:
             raise Stop(f"product/ is on {here()}, the task belongs on {target}: nothing is committed")
-        if not changes():
-            raise Stop("nothing to land: product/ holds no change")
-        if not quick and full_checks() != 0:
-            raise Stop("RED: the full checks fail with this change. Nothing is committed. The same coder gets the output; then the same call again")
+        if change_print() != approved:
+            write_tasks(set_row(journal, name, "in-progress"))
+            raise Stop(f"the change in product/ is not the one the user approved: the code changed after the report. Nothing is committed, and {name} "
+                       "is in progress again: check what changed, a new report, a new approval")
         out(PRODUCT, "add", "-A")
         files = out(PRODUCT, "diff", "--cached", "--name-status").splitlines()
         allowed("commit", "-m", message)
@@ -395,6 +543,8 @@ def push_again(name: str) -> int:
         repository()
         if rule == "separate" and not name:
             raise Stop("the rule is a branch per task: name the task whose branch is pushed")
+        if name and (row_of(tasks(), name) or {}).get("status") != "done":
+            raise Stop(f"{name} is not landed: only an approved and committed task is pushed")
         print(push(rule, prefix + name if rule == "separate" else branch))
     return 0
 
@@ -405,15 +555,17 @@ def drop(name: str, reason: str) -> int:
         repository()
         journal = tasks()
         row = row_of(journal, name)
-        if not row or row["status"] not in ("todo", "in-progress"):
+        if not row or row["status"] not in ("todo",) + ACTIVE:
             raise Stop(f"{name} is not open")
         kept = "it had no change"
-        if row["status"] == "in-progress":
-            if changes():
+        if row["status"] in ACTIVE:
+            if stash_of(name):
+                kept = f"its change stays in the stash of product/ named `{ASIDE}{name}` (git -C product stash list)"
+            elif changes():
                 label = f"task {name}, dropped {now()}"
                 out(PRODUCT, "stash", "push", "-u", "-q", "-m", label)
-                kept = f"its changes are kept in a stash of product/ named `{label}` (git -C product stash list)"
-            if here() != branch:
+                kept = f"its change is kept in a stash of product/ named `{label}` (git -C product stash list)"
+            if not stash_of(name) and here() != branch:
                 out(PRODUCT, "checkout", "-q", branch)
         write_tasks(note(set_row(journal, name, "dropped"), name, f"- Dropped: {now()}. {reason or 'No reason given'}. Then: {kept}"))
     print(f"dropped {name}: {kept}")
@@ -425,17 +577,21 @@ def status() -> int:
     branch, rule, prefix = rules(text)
     print(f"Repository: {re.sub(r'//[^/@]+@', '//', field(text, 'Repository'))} | branch {branch} | push {rule}"
           + (f" {prefix}<name>" if rule == "separate" else "") + f" | confirmed: {field(text, 'Confirmed') or 'NOT YET'}")
+    journal = tasks()
+    found = rows(journal)
     if not (PRODUCT / ".git").exists():
         print("product/: no repository yet")
     else:
         behind = git(PRODUCT, "rev-list", "--count", f"origin/{branch}..{branch}")
-        print(f"product/: {git(PRODUCT, 'rev-parse', '--short', 'HEAD').stdout.strip() or 'no commit'} on {here()}, {len(changes())} changed files, "
+        print(f"product/: {git(PRODUCT, 'rev-parse', '--short', 'HEAD').stdout.strip() or 'no commit'} on {here()}, {len(changes())} changed files"
+              + (f" of {in_the_tree(journal)}" if in_the_tree(journal) and changes() else "") + ", "
               + (f"{behind.stdout.strip()} commits not pushed" if behind.returncode == 0 else "nothing to compare with on the remote"))
-        for name in real_settings():
-            print(f"WARNING a settings file stands in product/: {name}. No task starts while it is there")
-    found = rows(tasks())
     for row in found:
-        if row["status"] in ("in-progress", "todo"):
+        if row["status"] == "waiting":
+            reported, approved = approval(journal, row["name"])
+            where = "put aside" if (PRODUCT / ".git").exists() and stash_of(row["name"]) else "in product/"
+            print(f"waiting: {row['name']} ({row['risk']}) {row['task']} | {where} | " + ("approved, to land" if approved == reported else "WAITS FOR THE USER'S APPROVAL"))
+        elif row["status"] in ("in-progress", "todo"):
             print(f"{row['status']}: {row['name']} ({row['risk']}) {row['task']}")
     print(f"tasks: {sum(r['status'] == 'done' for r in found)} done, {sum(r['status'] == 'dropped' for r in found)} dropped"
           + ("; last done: " + ", ".join(f"{r['name']} {r['commit']}" for r in [r for r in found if r["status"] == "done"][-3:]) if found else ""))
@@ -477,7 +633,8 @@ def times() -> int:
     found = re.findall(r"^### (\S+)[ \t]*\n(?:(?!^##).*\n)*?- Landed: [\d: -]+, (\d+) min", tasks(), re.M)
     for name, minutes in found:
         print(f"{minutes:>4} min  {name}")
-    print(f"{len(found)} landed tasks, {sum(int(m) for _, m in found)} min from start to landing" if found else "no landed task yet")
+    print(f"{len(found)} landed tasks, {sum(int(m) for _, m in found)} min from start to landing, the wait for the approval included"
+          if found else "no landed task yet")
     return 0
 
 
@@ -501,7 +658,7 @@ def main(argv: list[str]) -> int:
                 card()
                 repository()
                 return full_checks()
-        if mode == "push" and len(words) <= 1:
+        if mode == "push" and (not words or named and len(words) == 1):
             return push_again(words[0] if words else "")
         if mode == "add" and named and len(words) == 1 and text:
             return add(words[0], risk, text)
@@ -509,8 +666,17 @@ def main(argv: list[str]) -> int:
             return start(words[0], risk, text)
         if mode == "brief" and named and len(words) == 1:
             return brief(words[0])
-        if mode == "land" and named and len(words) >= 3 and words[1] == "-m" and words[2].strip() and set(words[3:]) <= {"--quick", "--no-push"}:
-            return land(words[0], words[2], "--quick" in words, "--no-push" not in words)
+        if mode == "report" and named and set(words[1:]) <= {"--quick"}:
+            return report(words[0], "--quick" in words)
+        if mode == "approve" and named and len(words) == 1:
+            if not text:
+                raise Stop("an approval carries the user's own words from the chat, after --. Without a message of the user that approves "
+                           "this task there is no approval: give the report and wait")
+            return approve(words[0], text)
+        if mode == "show" and named and len(words) == 1:
+            return show(words[0])
+        if mode == "land" and named and len(words) >= 3 and words[1] == "-m" and words[2].strip() and set(words[3:]) <= {"--no-push"}:
+            return land(words[0], words[2], "--no-push" not in words)
         if mode == "drop" and named and len(words) <= 2:
             return drop(words[0], words[1] if len(words) > 1 else "")
     except Stop as stop:

@@ -7,16 +7,6 @@
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [
-      "Bash(git -C product add *)",
-      "Bash(git -C product commit *)",
-      "Bash(git -C product worktree *)",
-      "Bash(git -C product cherry-pick work-T-*)",
-      "Bash(git -C local/work/* add *)",
-      "Bash(git -C local/work/* commit *)",
-      "Bash(git -C product push -u origin main)",
-      "Bash(git -C product push origin main)",
-      "Bash(sh .claude/scripts/py.sh .claude/scripts/plan.py *)",
-      "Bash(sh .claude/scripts/py.sh .claude/scripts/kb_section.py *)",
       "Bash(sh .claude/scripts/py.sh .claude/scripts/setup_check.py)",
       "Bash(sh .claude/scripts/py.sh .claude/scripts/checks.py status *)"
     ],

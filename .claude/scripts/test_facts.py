@@ -70,7 +70,7 @@ def the_facts_of_a_small_project(code, out, root):
 def no_secret_is_printed(code, out, root):
     for value in ("tracked-value-1", "compose-value-2", "remote-value-3", "untracked-value-4", "put-it-here", "example-password"):
         assert value not in out, f"a value was printed: {value}\n{out}"
-    for part in ("SECRETS FILES TRACKED IN GIT (not opened): config/.env.production", "SECRETS FILES IN THE FOLDER, not tracked (not opened): .env",
+    for part in ("SECRETS FILES TRACKED IN GIT (not opened): config/.env.production", "SETTINGS FILES IN THE FOLDER, not tracked (not opened): .env",
                  "Remote origin: https://example.com/demo.git", "--token=***"):
         assert part in out, f"the facts lack {part!r}:\n{out}"
 

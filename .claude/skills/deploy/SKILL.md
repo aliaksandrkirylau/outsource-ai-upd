@@ -18,11 +18,11 @@ It is followed as it is: its script, its layout, its names. The task changes the
 
 ## The proof here
 
-All of it run, not read, each call with a limit (`CLAUDE.md` §Time), and none of it with the user's settings:
+All of it run, not read, each call with a limit (`CLAUDE.md` §Time). The deploy files are tried on this machine only: no step reaches the server.
 
 - `bash -n` for every changed shell script, and `shellcheck` when it is there;
-- a changed Dockerfile: the image is built, in the background, limit 300 seconds; it is started only when it runs without real settings (a health or version command), with the throwaway settings of the card;
-- a changed compose file: `docker compose -f <file> config -q`. The stack is not brought up: its names and ports may be those of the running product on this machine;
+- a changed Dockerfile: the image is built, in the background, limit 300 seconds, and started the way the card's Running it here says, as far as the card's Live and test allows without asking;
+- a changed compose file: `docker compose -f <file> config -q` (with `-q`: without it the command prints the values of the settings). A compose file that the card uses to run the product here is brought up as in any task; the production one is not, when its names and ports are those of the stack that already runs on this machine;
 - a changed script: its paths with stand-ins for `ssh`, `scp`, `rsync` and `docker` first in `PATH` that write down their calls; in the list of calls nothing touches a thing that is not this project's;
 - a changed CI workflow: read it against the documentation of the CI; it cannot be run here, and the report says so.
 

@@ -20,9 +20,9 @@ Request: `$ARGUMENTS`. Empty: ask in one line what to fix or change. This sessio
 
 | A change of | Also look at |
 |---|---|
-| A line of the card that a script reads (`Branch`, `Push`, `Branch prefix`, `Confirmed`, the row `Full checks`), the status or risk words, the columns of the journal | `kb/project.template.md`, `.claude/scripts/lane.py` with `test_lane.py`, `setup_check.py`, the connect and task skills, the agents |
+| A line of the card that a script reads (`Branch`, `Push`, `Branch prefix`, `Confirmed`, the row `Full checks`), the status or risk words, the columns of the journal, the lines `Reported` and `Approved` of a task | `kb/project.template.md`, `.claude/scripts/lane.py` with `test_lane.py`, `setup_check.py`, the connect and task skills, the agents |
 | An agent's name, model or verdict words | the connect and task skills, `CLAUDE.md`, `guide/how-to-use.md` |
 | Git or permission rules | `CLAUDE.md` §Git and §Limits, `.claude/settings.json`, `.claude/hooks/commit_check.py` with its tests, `.claude/scripts/lane.py` (it asks the commit check itself) |
 | What the facts script collects | `.claude/scripts/facts.py` with `test_facts.py`, the scout |
 
-Never weaken a guardrail (force push, secrets, identity, nothing started against real services, deploy only by the user) unless the user says so explicitly in this session.
+Never weaken a guardrail (force push, secrets never shown, identity, the list Ask first, no commit before the user's approval, deploy only by the user) unless the user says so explicitly in this session.

@@ -145,6 +145,16 @@ CASES = [
      {"tool": "PowerShell", "cwd": "work", "stage": {"product/kb/x.md": "x\n"}, "add_in": "product"}),
     ("PowerShell: identity through the environment", "$env:GIT_AUTHOR_NAME = 'Someone'; git commit -m 'Add form'", "deny", "identity", {"tool": "PowerShell"}),
     ("PowerShell: line cannot be split", "git commit -m \"it's", "ask", "cannot split", {"tool": "PowerShell"}),
+    ("typed commit in the product", "git commit -m 'Add form'", "deny", "only by lane.py", {"typed": True}),
+    ("typed commit in the product, with -C", "git -C product commit -m 'Add form'", "deny", "only by lane.py", {"cwd": "work", "typed": True}),
+    ("typed commit in the product, after cd", "cd product && git add -A && git commit -m 'Add form'", "deny", "only by lane.py",
+     {"cwd": "work", "typed": True}),
+    ("typed push in the product", "git push origin main", "deny", "only by lane.py", {"typed": True}),
+    ("typed push in the product, with -C", "git -C product push -u origin main", "deny", "only by lane.py", {"cwd": "work", "typed": True}),
+    ("PowerShell: typed commit in the product", "Set-Location -Path product; git commit -m 'Add notes'", "deny", "only by lane.py",
+     {"tool": "PowerShell", "cwd": "work", "typed": True}),
+    ("typed commit in the working folder's own repository", "git commit -m 'Update the router'", "pass", "", {"cwd": "work", "typed": True}),
+    ("typed status in the product", "git -C product status --short", "pass", "", {"cwd": "work", "typed": True}),
     ("broken event that names a commit", "", "block", "Commit check failed", {"raw": "{not json: git commit"}),
     ("broken event without git", "", "pass", "", {"raw": "{not json"}),
     ("another tool", "", "pass", "", {"raw": json.dumps({"tool_name": "Write", "tool_input": {"content": "git push --force"}})}),
@@ -223,9 +233,11 @@ def answer(command, event, cwd, env):
 
 def event_of(command, folder, options):
     # ensure_ascii=False: Claude Code sends the characters themselves, not \\u escapes
+    # `lane`: the event as lane.py hands it to the check. Without it (option typed) the command counts as typed by an
+    # agent, and a commit or a push in product/ is refused whatever else it holds.
     return options.get("raw", json.dumps({
         "hook_event_name": "PreToolUse", "tool_name": options.get("tool", "Bash"), "tool_input": {"command": command},
-        "cwd": str(folder), "permission_mode": options.get("mode", "default")}, ensure_ascii=False))
+        "cwd": str(folder), "permission_mode": options.get("mode", "default"), "lane": not options.get("typed")}, ensure_ascii=False))
 
 
 def check_case(case, folders, env):

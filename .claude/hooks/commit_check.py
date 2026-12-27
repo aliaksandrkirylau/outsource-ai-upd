@@ -7,7 +7,9 @@ Tests: sh .claude/scripts/py.sh .claude/hooks/test_commit_check.py
 deny  an AI mark in the command or the message (a co-author trailer naming an AI, "Generated with ...",
       the robot emoji); a commit with --no-verify, --author or an identity override; a staged secrets
       file, a well-known key pattern in a staged line, a folder of this setup (PRIVATE) staged in
-      another repository; a force push; a push with --no-verify.
+      another repository; a force push; a push with --no-verify; a commit or a push in product/ of
+      this working folder that is typed as a command (only lane.py commits there, after the user's
+      approval of the task, and it asks this check itself with `lane` set in the event).
       Denied too, because nobody is there to answer a prompt (UNATTENDED):
       an internal ID of the plan in the message of a commit outside the working folder's own repository; a message or a repository the check cannot read.
       The working folder's own repository includes its linked worktrees; a separate clone is another one.
@@ -216,6 +218,16 @@ def check_push(args, deny):
             deny.append("the push skips the hooks of the repository (--no-verify)")
 
 
+def in_product(folder):
+    """True for the clone of the connected project, product/ of this working folder, and every folder inside it."""
+    product = (ROOT / "product").resolve()
+    try:
+        folder = Path(folder).resolve()
+    except OSError:
+        return False
+    return folder == product or product in folder.parents
+
+
 def check(event):
     """Return None (no opinion) or (decision, reason)."""
     command, powershell = event.get("tool_input", {}).get("command", ""), event.get("tool_name") == "PowerShell"
@@ -230,12 +242,15 @@ def check(event):
         if AI_MARK.search(command):
             deny.append("the command carries an AI mark (a co-author trailer, a 'Generated with' line or the robot emoji)")
     for subcommand, args, folder, override in calls:
+        if not event.get("lane") and in_product(folder):
+            deny.append("a commit or a push in product/ is made only by lane.py, after the user approved the task "
+                        "(lane.py approve, then lane.py land): never typed as a command")
         if subcommand == "commit":
             check_commit(args, folder, override, command, deny, ask)
         else:
             check_push(args, deny)
     if ask and not deny and (UNATTENDED or event.get("permission_mode") in ("bypassPermissions", "dontAsk")):
-        deny = ask + ["no prompt is possible here: change the command, for example git -C product commit -m '<message>'"]
+        deny = ask + ["no prompt is possible here: change the command, for example git commit -m '<message>'"]
     if not deny and not ask:
         return None
     return ("deny" if deny else "ask"), "Commit check: " + "; ".join(list(dict.fromkeys(deny or ask))[:8]) + "."

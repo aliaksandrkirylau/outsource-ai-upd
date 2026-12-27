@@ -352,10 +352,15 @@ def settings(p: Project) -> list[str]:
         lines.append(f"- Names read in the code and in no example file ({len(missing)}): " + ", ".join(missing[:40]) + (" ..." if len(missing) > 40 else ""))
     tracked = [n for n in p.files if SECRET.search(n)]
     lines.append("- SECRETS FILES TRACKED IN GIT (not opened): " + ", ".join(tracked[:10]) if tracked else "- No secrets file is tracked")
-    loose = [line[3:] for line in p.git("status", "--porcelain", "--ignored").splitlines() if line[:2] in ("??", "!!") and SECRET.search(line[3:].strip('"'))]
-    if loose:
-        lines.append("- SECRETS FILES IN THE FOLDER, not tracked (not opened): " + ", ".join(loose[:10])
-                     + ". The flow did not put them there: no test and no program of the project runs while they are there")
+    status = [line for line in p.git("status", "--porcelain", "--ignored").splitlines() if line[:2] in ("??", "!!") and SECRET.search(line[3:].strip('"'))]
+    if status:
+        lines.append("- SETTINGS FILES IN THE FOLDER, not tracked (not opened): " + ", ".join(line[3:] for line in status[:10])
+                     + ". The programs load them: what is started here runs with these settings, see the card's Live and test")
+    bare = [line[3:] for line in status if line[:2] == "??"]
+    if bare:
+        lines.append("- NOT IGNORED BY THE PROJECT: " + ", ".join(bare[:10]) + ". Each needs a line in .git/info/exclude, or the next task cannot start")
+    if not status:
+        lines.append("- No settings file stands in the folder: the product cannot be started here with its own settings yet")
     return lines
 
 
