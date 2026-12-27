@@ -39,3 +39,11 @@ Still in the branch without a use: the seven files of the earlier flow that the 
 Files: `CLAUDE.md`, `.claude/scripts/lane.py`, `test_lane.py`, `facts.py`, `test_facts.py`, `.claude/hooks/commit_check.py`, `.claude/settings.json`, `.claude/agents/`, `.claude/skills/connect/`, `task/`, `deploy/`, `claude-setup/`, `kb/project.template.md`, `README.md`, `guide/how-to-use.md`, `guide/lessons.md`.
 
 Test: `test_lane.py`, 13 tests: `land` before a report, without an approval, with an approval of an older report and with code changed after the report commits nothing; an approval without the user's words is refused; two tasks wait side by side and are committed each on its own; a change that waited and no longer fits; a commit and a push typed in `product/` are refused by the hook; a settings file the project ignores neither stops a start nor is committed or printed. `test_facts.py`, `test_checks.py`, `test_commit_check.py`, `setup_check.py`. Not tried: `/connect` and `/task` with real agents, the end-to-end pass in a browser and in Telegram, the Auto mode with `lane.py`.
+
+### 2026-12-27: the files of the earlier flow are removed
+
+Why: nothing of this variant reads them, and the user allowed the deletion that the two entries above left open.
+
+Files: removed: `.claude/skills/build/`, `.claude/agents/planner.md`, `.claude/scripts/plan.py`, `.claude/scripts/kb_section.py`, `kb/plan.template.md`, `guide/product-CLAUDE.template.md`, `docs/.gitkeep`.
+
+Test: the script tests and `setup_check.py`, run again after the removal.
