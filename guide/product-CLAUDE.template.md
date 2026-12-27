@@ -10,8 +10,8 @@
 | Command | What it does |
 |---|---|
 | `<start>` | Starts the product on this machine |
-| `<fast>` | Fast checks while working: at most about 15 seconds |
-| `<full>` | Full checks: lint, types, all tests, build. Aim: 60 seconds |
+| `<test file>` | One test file, while working |
+| `<full>` | Full checks: lint, types, all tests in parallel, build. Aim: 30 seconds, at most 60 |
 
 ## Layout
 

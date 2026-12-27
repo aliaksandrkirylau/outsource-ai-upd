@@ -24,7 +24,7 @@ Agents: `planner` (spec check and plan), `coder`, `checker` (reviews and tests i
 ## Balance of speed and quality
 
 - The product must work, keep its data and keep its secrets. It does not have to be perfect: few people will ever read the code.
-- Effort follows risk (§Risk). Nothing is checked twice on the same code.
+- Effort follows risk (§Risk). Nothing is checked twice on the same code, and nobody waits for a check that another step can run beside.
 - The simplest solution that meets the spec. A well-known library before own code, one process before several, SQLite before a database server, unless the spec says otherwise.
 - Tests cover the logic, the main scenario of each feature and what can lose data, money or access. No tests for the framework, for getters or for wording.
 
@@ -32,11 +32,19 @@ Agents: `planner` (spec check and plan), `coder`, `checker` (reviews and tests i
 
 | Level | When | Path |
 |---|---|---|
-| `small` | Easy to undo, no input from outside, none of the signs below | `coder`; the green full checks are the proof |
-| `normal` | Everything else; also deleting one record that the user chose and confirmed | `coder`, then `checker` |
-| `high` | Sign-in, access or secrets; money; a migration, or deleting or overwriting in bulk or without being asked; two processes on the same data; opening or running what strangers supply (files, links, messages) | `coder` on Opus, then `checker` |
+| `normal` | Everything without a sign of `high`; also deleting one record that the user chose and confirmed | `coder`; the green full checks and one real use are the proof |
+| `high` | Sign-in, access or secrets; money; a migration, or deleting or overwriting in bulk or without being asked; two processes on the same data; opening or running what strangers supply (files, links, messages) | `coder` on Opus, then `checker` on a copy while the next task is already built |
 
-In doubt between two levels: the higher one. A task takes the level of its riskiest part, so keep the risky part in one task instead of spreading it. Every task goes through the final check, `small` ones too.
+In doubt between two levels: the higher one. A task takes the level of its riskiest part, so keep the risky part in one task instead of spreading it. Every task goes through the final check: a mistake in a `normal` one is found there at the latest.
+
+## Time
+
+Measured: two thirds of a run were agents waiting for commands, not thinking.
+
+- A command gets a limit that fits it: 60 seconds unless it is known to take longer. What can hang (docker, a server, an installation, a program that asks something) runs through `sh .claude/scripts/py.sh .claude/scripts/checks.py limit <seconds> -- "<command>"`: it kills the command with its children, which the timeout of the tool does not always do.
+- A server or anything else that stays runs in the background with its output in a file: `<command> > local/<name>.log 2>&1 &`. Then ask it in a loop with an end (`for i in $(seq 20); do curl -sf <url> && break; sleep 0.5; done`). Never a bare `sleep` longer than 2 seconds.
+- A command that hit its limit is not run again as it was: first find out what it waited for.
+- Independent commands go in one message. A long one (an installation, an image) runs in the background while the next file is written.
 
 ## Always
 
@@ -49,7 +57,7 @@ In doubt between two levels: the higher one. A task takes the level of its riski
 
 ## Git
 
-- After the "go" the run commits and pushes on its own, only in `product/`, only to the repository named at the checkpoint, only to `main`: one commit per finished task. That is the user's standing order for the run.
+- After the "go" the run commits and pushes on its own, only in `product/`, only to the repository named at the checkpoint, only to `main`: one commit per finished task, one per round of fixes. Local helper branches (`work-T-NN`) are never pushed. That is the user's standing order for the run.
 - Never: a force push, `--no-verify`, a changed identity or remote, a rewrite of pushed history, a push anywhere else. The user's own git identity is used as it is.
 - Commit messages: English, imperative, short. No co-author trailer, no "Generated with", no AI marker, no internal ID (T-03) in messages, branches or code.
 - `.claude/hooks/commit_check.py` checks this on every commit and push. A refusal is fixed at its cause, never worked around.

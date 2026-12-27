@@ -29,7 +29,7 @@ Risk levels and the path of each: `CLAUDE.md` §Risk.
 
 ## Phase 1: the spec and the checkpoint
 
-1. A look at the ground, all in one call: `sh .claude/scripts/py.sh .claude/scripts/setup_check.py`; `git --version` and the tools the spec needs (Node, Docker and the like); `git config user.name` and `git config user.email` are set. A problem becomes a question of step 3.
+1. A look at the ground, all in one call: `sh .claude/scripts/py.sh .claude/scripts/setup_check.py`; `git --version` and the tools the spec needs (`uv` for Python, Node, Docker and the like); `git config user.name` and `git config user.email` are set. A problem becomes a question of step 3.
    With a link: §Repository now, so that the planner sees the code that is there.
 2. Launch `planner`: "spec check", with the spec's path, the repository link and what step 1 found. It writes `kb/plan.md` as a draft (`Stage: checkpoint`) and returns the gaps and the plan in short form.
 3. **The checkpoint, the only one.** One message to the user, in their language:
@@ -53,34 +53,37 @@ Risk levels and the path of each: `CLAUDE.md` §Risk.
 
 ## Phase 2: the tasks
 
-For every task of `kb/plan.md`, top to bottom, whose `Depends on` are `done`. Do not stop between tasks; one line to the user per finished task is enough.
+Status, commits and clocks are written by `plan.py`, never by hand: `sh .claude/scripts/py.sh .claude/scripts/plan.py` with `set T-NN in-progress`, `set T-NN done <commit>`, `verdict T-NN ok`, `start "<step>"`, `stop "<step>"`. Each prints what can start now. Do not stop between tasks; one line to the user per finished task is enough.
 
-1. Set the task `in-progress`. Launch `coder` (brief below).
-2. `normal` and `high`: `checker`, "task check".
-   - `RETURN`: the points go to the same coder, then the same checker looks at the changed lines only. `small notes` in a verdict never cause a round: the coder of the next task fixes them on the way, or they go to Findings.
-   - A coder that reports red counts as a `RETURN`, for `small` tasks too. Each one is a line in the task's section: `- Returned: <count>, <the points in a few words>`.
-   - A second `RETURN`: `coder` on Opus, a fresh one, with the points and the history. A third: `coder`, "take out": it removes what does not work by editing the files, until the full checks are green. The part that works is committed; the task becomes `blocked` with the reason and the next idea, the tasks that depend on it too. The next task starts on a clean tree.
-3. The full checks are green on this very code: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product`. No valid receipt: run them once yourself, with the command of `product/CLAUDE.md` §Commands (`checks.py run --kind full --dir product -- "<command>"`).
-4. Commit and push (§Publish). Set `done` with the commit hash. Copy the coder's assumptions and findings into `kb/plan.md`, one line each.
+1. **Start everything that can start.** Up to two tasks at the same time, those `plan.py` lists under `can start now`. The first works in `product/`. The second, while the first is still in work, gets a folder of its own:
+   `git -C product worktree add -b work-T-NN ../local/work/T-NN main`. Launch both `coder` agents in one message. Only one task can start: one coder; nothing is started just to fill the place.
+2. **A coder is back, green.** `checks.py status --dir <its folder>` shows a valid receipt; none: run the full checks once yourself, with the command of `product/CLAUDE.md` §Commands (`checks.py run --kind full --dir <folder> -- "<command>"`).
+   - In `product/`: §Publish, then `set T-NN done <commit>`.
+   - In `local/work/T-NN`: commit there (the two calls of §Publish without the push, with `-C local/work/T-NN`). When `product/` has no task in work: `git -C product cherry-pick work-T-NN`, the full checks in `product/`, push, `set T-NN done <commit>`, then `git -C product worktree remove --force ../local/work/T-NN` and `git -C product branch -D work-T-NN`. A conflict, or red after it: `git -C product cherry-pick --abort` for the conflict, then the same coder brings the change into `product/` by hand.
+   - Copy its assumptions and findings into `kb/plan.md`, one line each. Then step 1 again, at once.
+3. **`high`: the check runs beside the next task.** `git -C product worktree add --detach ../local/check/T-NN <commit>`, launch `checker`, "task check", for that folder, go on with step 1 without waiting. Its verdict:
+   - `OK`: `verdict T-NN ok`; small notes go to the next coder or to Findings, never into a round of their own.
+   - `RETURN`: `verdict T-NN returned`; a `coder` on Opus fixes the points in `product/` as soon as no task is in work there, before the next one starts; §Publish as a commit of its own; the same checker looks at the changed lines only.
+   - Remove the folder after the verdict: `git -C product worktree remove --force ../local/check/T-NN`.
+4. **Red, or returned twice.** A coder that reports red: a fresh `coder` on Opus with the points and the history. Red again, or a second `RETURN` that still holds: `coder`, "take out": it removes what does not work by editing the files, until the full checks are green. The part that works is committed; the task becomes `blocked` with the reason and the next idea, the tasks that depend on it too. Each round is a line in the task's section: `- Returned: <count>, <the points in a few words>`.
 
-A task that shows a sign of `high` on the way moves up. A plan that turns out wrong: `planner` revises the tasks that are left; the user is not asked.
+A task that shows a sign of `high` on the way moves up. A plan that turns out wrong: `planner` revises the tasks that are left; the user is not asked. Phase 3 begins when no task is left and no check is open.
 
 ## Phase 3: the final check
 
 Set `Stage: final`. The product is now judged as a whole, as the user will meet it. After each step write one line under §Final check of `kb/plan.md`: `<step>: done` and the points that are open. A new session goes on from there; a step that is done is not repeated.
 
-1. Launch two `checker` agents at the same time:
-   - "walk-through": a fresh clone in a temporary folder, only the README is followed, every scenario of the spec is gone through in the running product;
-   - "attack": the whole code, hostile input, repeats, two at once, failure in the middle, secrets, what the task checks could not see.
-2. The blocking points of both go to one `coder` in one list; then one `checker` confirms them, in `product/` itself; then §Publish. At most two rounds; what stays open is written into `NEXT-STEPS.md` under "Known problems", honestly.
-   No blocking point: no round; the small notes go to the coder of the next step.
-3. Deploy wanted: `coder`, "deploy", then `checker`, "deploy check" (both by the `deploy` skill). Without a deploy: nothing of it is made. Then §Publish.
-4. `coder`, "handover": the README (what it is, start with one command, tests, settings), `.env.example` complete, `NEXT-STEPS.md`.
-5. Full checks green, commit, push. Then prove the end state: `git -C product status -sb` is clean and not ahead, `git -C product ls-remote origin main` shows the local `HEAD` (local only: the clean tree is enough). Set `Stage: finished`.
+1. Launch at the same time, in one message (`start` a clock for each):
+   - `checker` "walk-through": a fresh clone in a temporary folder, only the README is followed, every scenario of the spec is gone through in the running product;
+   - `checker` "attack", in `git -C product worktree add --detach ../local/check/attack HEAD`: the whole code, hostile input, repeats, two at once, failure in the middle, secrets;
+   - `coder` "finish", in `product/`: the deploy files when a deploy is wanted (by the `deploy` skill, from the template), README, `.env.example`, `NEXT-STEPS.md`.
+2. All three are back: full checks, §Publish. The blocking points of the two checkers and what they say about the README go to one `coder` in one list, with the small notes that take minutes. Then the checker that found them confirms the changed lines, §Publish. At most two rounds; what stays open is written into `NEXT-STEPS.md` under "Known problems", honestly. No blocking point: no confirming round.
+3. A deploy whose scripts are not from the template, or whose `deploy/server.sh` was changed: `checker`, "deploy check", beside step 2. The template unchanged: the coder's own proof of the image is enough.
+4. Prove the end state: full checks green, `git -C product status -sb` clean and not ahead, `git -C product ls-remote origin main` shows the local `HEAD` (local only: the clean tree is enough), `git -C product worktree list` shows one folder. Set `Stage: finished`; `plan.py check` and `plan.py times`.
 
 ## The final report
 
-In the user's language, short: what works (by scenario, in words), how to start it, what the user has to fill in and where to get each token, how to deploy, what was not checked and why, blocked tasks and known problems, the assumptions worth a look, the link to the repository. Everything in it stands in `NEXT-STEPS.md` as well.
+In the user's language, short: what works (by scenario, in words), how to start it, what the user has to fill in and where to get each token, how to deploy, what was not checked and why, blocked tasks and known problems, the assumptions worth a look, the link to the repository, and how long it took: the total and the three longest steps of `plan.py times`. Everything in it stands in `NEXT-STEPS.md` as well.
 
 ## Publish
 
@@ -90,17 +93,17 @@ In the user's language, short: what works (by scenario, in words), how to start 
 
 ## Continue
 
-Read `kb/plan.md` (`sh .claude/scripts/py.sh .claude/scripts/plan.py status` shows stage, counts and the next task), `git -C product status -sb` and `git -C product log --oneline -5`. `product/` is missing: §Repository first. A task `in-progress`: its work may be half there, the brief says so. Changes in the tree during the final phase are fixes in work: the full checks, then §Publish. Commits not pushed: `git -C product push -u origin main`. Then go on with the phase of `Stage:`, in Phase 3 after the last line of §Final check.
+Read `kb/plan.md` (`sh .claude/scripts/py.sh .claude/scripts/plan.py status` shows stage, counts, what is in work and which checks are open), `git -C product status -sb`, `git -C product log --oneline -5` and `git -C product worktree list`. `product/` is missing: §Repository first. A task `in-progress`: its work may be half there, in `product/` or in `local/work/T-NN`, the brief says so. An open check starts again; an old folder under `local/check/` is removed first. Changes in the tree during the final phase are fixes in work: the full checks, then §Publish. Commits not pushed: `git -C product push -u origin main`. Then go on with the phase of `Stage:`, in Phase 3 after the last line of §Final check.
 
 ## Change
 
-After `Stage: finished` (or for a bug the user met). One question at most, and only when two readings lead to different products. `planner` adds one to three tasks to `kb/plan.md` and empties §Final check; set `Stage: building`, so that a break can be continued. Then Phase 2 for them; `Stage: final` with the "walk-through" only for what changed, the deploy step when the change concerns the deploy or its settings, `NEXT-STEPS.md` and README brought up to date, §Publish. `Stage:` goes back to `finished`. A deploy that is asked for only now: questions about the server are allowed, §Deploy is filled, and Phase 3 step 3 runs.
+After `Stage: finished` (or for a bug the user met). One question at most, and only when two readings lead to different products. `planner` adds one to three tasks to `kb/plan.md` and empties §Final check; set `Stage: building`, so that a break can be continued. Then Phase 2 for them; `Stage: final` with the "walk-through" only for what changed, "finish" when the change concerns the deploy, a setting or the usage, §Publish. `Stage:` goes back to `finished`. A deploy that is asked for only now: questions about the server are allowed, §Deploy is filled, and the "finish" of Phase 3 runs for the deploy alone.
 
 ## Briefs
 
 A brief names the task and the sections, never pastes file contents, and asks for no check whose result would change nothing. A later round goes to the same agent (SendMessage) while it is there; a change of the model needs a new one.
 
-- `coder`: `Task T-NN of kb/plan.md. Risk: <level>.` Later: `<the points>`; `take out T-NN: <what does not work>`; `deploy`; `handover`. After an interruption: `The work may be half done: look at the working tree first.`
-- `checker`: `<task check T-NN | walk-through | attack | deploy check>. Risk: <level>. Changed since <commit>.` For `high`: the one to three attacks that fit.
+- `coder`: `Task T-NN of kb/plan.md. Risk: <level>. Folder: <product | local/work/T-NN>.` With a second task in work: `Beside you: T-MM in <folder>; use port <number>.` Later: `<the points>`; `take out T-NN: <what does not work>`; `finish`. After an interruption: `The work may be half done: look at the working tree first.`
+- `checker`: `<task check T-NN | walk-through | attack | deploy check>. Folder: <folder>. Changed since <commit>.` For a task check: the one to three attacks that fit.
 - `planner`: `spec check of docs/<file>. Repository: <link | none yet>. Found here: <step 1>` or `revise: <what>`.
-- Model: `coder` with `model: "opus"` for `high`, for "deploy" and after a second `RETURN`; otherwise as its file says.
+- Model: `coder` with `model: "opus"` for `high`, for fixes and for a deploy that the template does not cover; otherwise as its file says.

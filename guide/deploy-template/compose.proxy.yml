@@ -1,0 +1,11 @@
+# Added by deploy.sh when nginx runs in a container: the app joins the network of nginx.
+services:
+  web:
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    name: ${APP_PROXY_NETWORK:?}
+    external: true

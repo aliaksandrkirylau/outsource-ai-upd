@@ -26,12 +26,14 @@ You write one file, `kb/plan.md`, from `kb/plan.template.md`. It is the whole sp
 ## The plan
 
 - Stack: what the spec says; otherwise the simplest one that fits and runs with one command. Reasons in one line.
-- Tasks are vertical slices: after each one something new works from end to end. A typical project has 4 to 10; the first is the skeleton with the start command, the fast and the full checks and one real test; sign-in comes as its own task unless it is a few lines. A task is one that a coder finishes in about 10 to 20 minutes: smaller ones are joined, bigger ones split where the parts work alone.
+- Tasks are vertical slices: after each one something new works from end to end. A typical project has 4 to 10; the first is the skeleton with the start command, the full checks and one real test, on the usual tools of the stack (`uv run`, `npm run dev`, `docker compose up`), never with an installer or a starter of our own; sign-in comes as its own task unless it is a few lines. A task is one that a coder finishes in about 10 to 20 minutes: smaller ones are joined, bigger ones split where the parts work alone.
 - The order: what everything rests on and what is most uncertain first (an outside service, a hard algorithm), polish last.
-- Each task has a goal, at most 7 criteria with a testable statement and an expected result, the files or modules it touches, and its risk by `CLAUDE.md` §Risk. Close cases are one criterion. A criterion about a fresh copy or an installation says `by hand, once`.
+- Each task has a goal, at most 7 criteria with a testable statement and an expected result, the files or folders it touches (each in backticks), and its risk by `CLAUDE.md` §Risk. Close cases are one criterion. A criterion about a fresh copy or an installation says `by hand, once`.
+- Two tasks run at the same time when neither depends on the other and their Touches share no file. So cut along files where it costs nothing (a page and its test, a module and its test), and write a dependency only where one really needs the result of the other. Files that every task touches a little (README, the package list) are not named.
+- Few signs of `high`: gather what is risky in as few tasks as the product allows, each one costs a stronger model and a check.
 - Criteria say what must hold, not how to code it. One key technical choice per task at most (`Key choice:`).
 - Every feature of the spec is in a task or under Not built, with the reason. Compare once at the end, feature by feature.
-- No tasks for a review, for documentation or for the deploy (`Dockerfile` for production, proxy file, `deploy.sh`): the final phase does them. What the deploy needs from the code, such as a health endpoint, is a criterion of an early task.
+- No tasks for a review, for documentation or for the deploy (`Dockerfile` for production, proxy file, `deploy.sh`): the final phase does them, the deploy from `guide/deploy-template/`. What the deploy needs from the code, such as a health endpoint, is a criterion of an early task.
 - `Repository:` holds the link of the brief, or `none yet` until the checkpoint. What the machine lacks for a check stands under Project, `Machine:`.
 
 ## Final message

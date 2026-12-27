@@ -1,0 +1,38 @@
+# Started by deploy.sh, which gives the APP_... values in the release.env of each release.
+services:
+  # Every network of the container knows this name too: with nginx in a container give it a name of your own, the same in compose.proxy.yml.
+  web:
+    image: ${APP_NAME:?}:${APP_RELEASE:?}
+    pull_policy: never # built on the server; never look for a stranger's image of this name
+    container_name: ${APP_NAME:?}
+    labels:
+      deploy.folder: ${APP_DIR:?} # by this deploy.sh knows its own container; every service here needs the label
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 20s # longer than the longest request
+    ports:
+      - "127.0.0.1:${APP_PORT:?}:8000" # the second one is APP_INNER_PORT of deploy/project.sh
+    environment:
+      APP_BEHIND_PROXY: "1" # the settings that are the same on every server, by their names in the product
+    volumes:
+      - data:/data
+      # Read by the app itself: compose understands $, # and quotes in a password differently.
+      - ${APP_DIR:?}/config/.env:/app/.env:ro
+    mem_limit: 300m
+    pids_limit: 200
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+
+volumes:
+  data:
+    name: ${APP_NAME:?}_data
