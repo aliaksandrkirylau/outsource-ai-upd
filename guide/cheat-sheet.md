@@ -201,6 +201,8 @@ Router: `kb/README.md`.
 | Project map and rules | `CLAUDE.md` | Loads every session |
 | Limits in force | `.claude/settings.json`, `.claude/hooks/guard.py`, `.claude/hooks/guard_config.json` | Allow, ask and deny lists; the guard with the project's values |
 | Receipts of the full checks | `.claude/scripts/checks.py`, receipts in `local/checks/`: `... checks.py status --dir <worktree>`; a valid receipt is not run again, `--force` does it anyway | |
+| Time limit of a command | `sh .claude/scripts/py.sh .claude/scripts/checks.py limit <seconds> -- "<command>"` | Ends it with everything it started, exit code 124 |
+| Minutes per step of a task | `sh .claude/scripts/py.sh .claude/scripts/clock.py show "PROJ-012"`, kept in `local/timings.tsv` | Written by `/task`, only on this machine |
 | Checks | `.claude/scripts/kb_lint.py`, `.claude/scripts/setup_check.py`, `.claude/hooks/test_guard.py` | |
 | Writing and kb rules | `.claude/rules/` | |
 | Agents and skills | `.claude/agents/`, `.claude/skills/` | Changed only via `/claude-setup` |

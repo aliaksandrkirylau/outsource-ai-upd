@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Receipts for test runs: a green run is not repeated while the code is the same.
 
-  sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full|fast [--dir product] [--budget SECONDS] [--force] -- <command>
+  sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full|fast [--dir product] [--budget SECONDS] [--limit SECONDS] [--force] -- <command>
   sh .claude/scripts/py.sh .claude/scripts/checks.py status [--dir product]
+  sh .claude/scripts/py.sh .claude/scripts/checks.py limit SECONDS [--dir .] -- <command>
 
 <command> is a command with its arguments, or one quoted shell string ('npm run lint && npm test'). It runs
 through sh in --dir (a path from the working folder), without a terminal and without input.
@@ -12,7 +13,12 @@ the paths and contents of all tracked and all untracked, not ignored files as th
 a receipt stays valid when the same code is committed. `run` with a green receipt for the same code, folder,
 kind and command prints `RECEIPT VALID: ...` and starts nothing. Otherwise it runs the command, writes the
 receipt and leaves with the exit code of the command (2: wrong use of this script). A red run is recorded and
-never reused; so is a run during which the code changed. Going over --budget prints a line and fails nothing.
+never reused; so is a run during which the code changed. Going over --budget prints a line and fails nothing;
+going over --limit (1800) stops the run with everything it started.
+
+`limit` runs any command that may hang (docker, a server, an installation) and writes no receipt. After SECONDS
+the command and everything it started are killed, exit code 124. A process the command leaves in the background
+goes on, and nobody waits for its output.
 
 Limits. Not in the fingerprint, so a change there needs --force: ignored files (.env, build output), installed
 packages, services and databases, environment variables, file modes. The exit code is all this script knows:
@@ -28,6 +34,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -43,6 +50,7 @@ GIT_WRITE = re.compile(r"\bgit\b[^\n;|&]*\b(?:commit|push)\b", re.I)
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
 PIPEFAIL = "(set -o pipefail) 2>/dev/null && set -o pipefail\n"
 TAIL_LINES, TAIL_BYTES = 15, 65536
+TIMED_OUT = 124
 
 
 class NoRepository(Exception):
@@ -143,10 +151,38 @@ def summary(receipt: dict) -> str:
     return f"{receipt.get('kind')} green at {when}, {receipt.get('seconds')} s, {lines[-1].strip()[:200]}"
 
 
-def execute(shell: str, command: str, folder: Path) -> tuple[int, list[str]]:
+def windows_job(process: subprocess.Popen):
+    """A job object around the process: it also reaches the children that taskkill /T loses under Git Bash."""
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel.CreateJobObjectW.argtypes = (wintypes.LPVOID, wintypes.LPCWSTR)
+    kernel.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+    kernel.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    job = kernel.CreateJobObjectW(None, None)
+    joined = job and kernel.AssignProcessToJobObject(job, int(process._handle))
+    return (lambda: kernel.TerminateJobObject(job, TIMED_OUT)) if joined else None
+
+
+def kill_tree(process: subprocess.Popen, job) -> None:
+    if os.name != "nt":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    elif job:
+        job()
+    else:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
+    process.wait()
+
+
+def execute(shell: str, command: str, folder: Path, limit: float) -> tuple[int, list[str]]:
     """Run the command, pass its output on as it comes, return the exit code and the last lines."""
     process = subprocess.Popen([shell, "-c", PIPEFAIL + command], cwd=str(folder), stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
+    job = windows_job(process) if os.name == "nt" else None
     tail = bytearray()
 
     def copy() -> None:
@@ -164,8 +200,15 @@ def execute(shell: str, command: str, folder: Path) -> tuple[int, list[str]]:
 
     reader = threading.Thread(target=copy, daemon=True)
     reader.start()
-    code = process.wait()
-    reader.join(10)  # a process left in the background may keep the output open for ever
+    try:
+        code = process.wait(limit)
+    except subprocess.TimeoutExpired:
+        kill_tree(process, job)
+        code = TIMED_OUT
+    reader.join(3)  # a process left in the background may keep the output open for ever
+    if code == TIMED_OUT:
+        print(f"TIME LIMIT: stopped after {limit:g} s with everything it started. Find out what it waited for "
+              "before you run it again.", flush=True)
     text = ANSI.sub("", bytes(tail).decode("utf-8", "replace"))
     lines = [line.rstrip() for line in text.splitlines() if line.strip()]
     return (code if code >= 0 else 128 - code), lines[-TAIL_LINES:]
@@ -178,16 +221,25 @@ def write_receipt(path: Path, receipt: dict) -> None:
     os.replace(draft, path)
 
 
-def run(options: argparse.Namespace, words: list[str], folder: Path) -> int:
+def prepare(words: list[str]) -> tuple[str, str] | None:
+    """The shell and the command line; None when it must not or cannot run here."""
     command = words[0] if len(words) == 1 else " ".join(shlex.quote(word) for word in words)
     if GIT_WRITE.search(command):
         print("checks: refused, the command names git commit or git push. The commit check does not see them in here: "
               "run them on their own.", file=sys.stderr)
-        return 2
+        return None
     shell = find_sh()
     if not shell:
         print("checks: no sh found. On Windows install Git for Windows.", file=sys.stderr)
+        return None
+    return shell, command
+
+
+def run(options: argparse.Namespace, words: list[str], folder: Path) -> int:
+    ready = prepare(words)
+    if not ready:
         return 2
+    shell, command = ready
     path, before, problem = receipt_path(folder, options.kind, command), None, ""
     try:
         before = fingerprint(folder)
@@ -201,7 +253,7 @@ def run(options: argparse.Namespace, words: list[str], folder: Path) -> int:
             return 0
     path.unlink(missing_ok=True)  # an interrupted run must not leave the older result behind
     started, clock = datetime.now().astimezone(), time.monotonic()
-    code, lines = execute(shell, command, folder)
+    code, lines = execute(shell, command, folder, options.limit)
     seconds = round(time.monotonic() - clock, 1)
     if before:
         try:
@@ -250,10 +302,15 @@ def main(argv: list[str]) -> int:
         action = actions.add_parser(name)
         action.add_argument("--dir", default="product", help="folder of the code, from the working folder")
         if name == "run":
-            action.usage = "checks.py run --kind full|fast [--dir product] [--budget SECONDS] [--force] -- <command>"
+            action.usage = "checks.py run --kind full|fast [--dir product] [--budget SECONDS] [--limit SECONDS] [--force] -- <command>"
             action.add_argument("--kind", choices=("full", "fast"), required=True)
             action.add_argument("--budget", type=float, metavar="SECONDS")
+            action.add_argument("--limit", type=float, default=1800, metavar="SECONDS")
             action.add_argument("--force", action="store_true", help="run even when a valid receipt exists")
+    action = actions.add_parser("limit")
+    action.usage = "checks.py limit SECONDS [--dir .] -- <command>"
+    action.add_argument("seconds", type=float)
+    action.add_argument("--dir", default=".", help="folder to run in, from the working folder")
     at = argv.index("--") if "--" in argv else len(argv)
     options, words = parser.parse_args(argv[:at]), argv[at + 1:]
     folder = (ROOT / options.dir).resolve()
@@ -263,6 +320,9 @@ def main(argv: list[str]) -> int:
         return status(folder)
     if not any(word.strip() for word in words):
         parser.error("no command after --")
+    if options.action == "limit":
+        ready = prepare(words)
+        return execute(*ready, folder, options.seconds)[0] if ready else 2
     return run(options, words, folder)
 
 

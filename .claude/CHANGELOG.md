@@ -19,3 +19,9 @@ Why: an audit of a real build with an older edition (five tasks, 171 minutes of 
 Files: `.claude/scripts/` (`py.sh` and `checks.py` new; UTF-8 and paths in all), `.claude/hooks/`, `.claude/settings.json`, `.gitattributes`; `.claude/rules/kb-conventions.md` §Risk and proof levels; the card template (`Risk:`, `check:`); planner, coder, reviewer, tester; the task skill with `publish.md` and the new `briefs.md`; `verification-before-completion`; `guide/`, `README.md`.
 Existing cards: a card without `Risk:` is `normal`, a criterion without `check:` is `run`; nothing has to be migrated. After the update run `sh .claude/scripts/py.sh .claude/scripts/sync_clone_settings.py`: the clones hold the old hook wiring.
 Test: `sh .claude/scripts/py.sh .claude/hooks/test_guard.py` passes; `setup_check.py` on the unfilled template reports only placeholders and the `TEMPLATE` comment. In a new session `/task` on a small ticket launches coder and reviewer only; on a normal one reviewer and tester start in one message.
+
+### 2026-12-27: time limits and a clock
+
+Why: a measured run of the personal variant showed that two thirds of the time went into waiting for commands, 36 minutes of it for two that hung (`guide/lessons.md`, last row). The roles and both checkpoints stay as they are.
+Files: `.claude/scripts/checks.py` (`limit`, `run --limit`) with its tests, `.claude/scripts/clock.py` new, `.claude/settings.json` (command timeout of 60 seconds), `CLAUDE.md` §Always, coder, reviewer, tester, the task skill (Step 4), `guide/lessons.md`.
+Test: `sh .claude/scripts/py.sh .claude/scripts/test_checks.py` passes; `sh .claude/scripts/py.sh .claude/scripts/clock.py start "x"`, then `stop "x"`, then `show`. In a new session `/task` names the minutes at checkpoint 2.

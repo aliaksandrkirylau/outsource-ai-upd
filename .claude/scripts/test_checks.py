@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -157,6 +158,19 @@ def budget(f):
     expect(code == 0 and "OVER BUDGET" not in out, out)
 
 
+def limit(f):
+    started = time.monotonic()
+    code, out = f.call("limit", "2", "--", "echo begin; (sleep 6; echo late > late.txt) & sleep 30")
+    expect(code == 124 and "begin" in out and "TIME LIMIT" in out and time.monotonic() - started < 15, out)
+    code, out = f.call("limit", "20", "--", "sleep 12 & echo ready; exit 7")
+    expect(code == 7 and "ready" in out and "TIME LIMIT" not in out and time.monotonic() - started < 15, "waited for a background process: " + out)
+    code, out = f.run("sleep 30", options=("--limit", "1"))
+    expect(code == 124 and f.receipts()[0]["reusable"] is False, out)
+    expect(f.call("limit", "5", "--", "git push")[0] == 2, "a push inside")
+    time.sleep(max(0, 9 - (time.monotonic() - started)))
+    expect(not (f.root / "late.txt").exists(), "a child of the stopped command went on")
+
+
 def commit_and_push_are_refused(f):
     for command in (("git", "commit", "-m", "x"), ("npm test && git push",), ("git -C . push origin main",)):
         code, out = f.run(*command)
@@ -213,7 +227,7 @@ def no_repository(f):
 
 TESTS = [green_is_reused, survives_the_commit, every_change_counts, undone_change_counts_as_the_same_code, ignored_files_do_not_count,
          kind_command_and_folder_are_part_of_the_receipt, red_is_recorded_and_not_reused, red_after_green_wins, change_during_the_run,
-         budget, commit_and_push_are_refused, words_and_shell_strings, tail_is_short, status, wrong_use, damaged_receipt, no_repository]
+         budget, limit, commit_and_push_are_refused, words_and_shell_strings, tail_is_short, status, wrong_use, damaged_receipt, no_repository]
 
 
 def attempt(test):

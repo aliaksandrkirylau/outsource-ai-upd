@@ -67,6 +67,7 @@ Claude never writes to Jira: where a card status calls for a move or a comment (
 - Never invent a requirement or a fact. Unknown becomes a question in `kb/open-questions.md`.
 - To the developer: words first, the ID in brackets after; short by default, more only when asked (`.claude/rules/writing-style.md`).
 - Estimates and sprint dates come from Jira and belong to the team. Report the facts, also when they show a ticket will not fit its sprint. Never change scope on your own: a split or a move is drafted for the developer to raise (`.claude/rules/writing-style.md` §Time and scope).
+- Commands: a limit that fits, 60 seconds unless it is known to take longer. What can hang (docker, a server, an installation) runs through `sh .claude/scripts/py.sh .claude/scripts/checks.py limit <seconds> -- "<command>"`, which ends it with its children. A server runs in the background with its output in a file and is asked in a loop with an end, never after a long `sleep`. Independent commands go in one message.
 - Evidence before claims: nothing is "done" or "works" without a check run in this session (`verification-before-completion`).
 - Claude drafts, the developer sends: Jira comments, Confluence text, chat messages and mail are only ever drafts. On GitHub Claude publishes after the developer approved the exact text (§Git).
 

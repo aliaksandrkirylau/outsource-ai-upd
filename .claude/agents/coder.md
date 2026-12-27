@@ -45,6 +45,8 @@ For each repository the card names, first read the notes in one call: `sh .claud
 Apply `verification-before-completion`. While working, run only the tests that touch your change. At the end run the checks of every touched layer (tests, lint, type check, build) once, through the receipt script from the working folder root, so that nobody has to repeat them on the same code: `sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full --dir <worktree> -- "<command>"`. Red: fix, then the failing tests alone, then the full run once more. If behaviour changed, exercise it as far as this machine allows and read the actual output.
 What needs a deploy, a deployed system or a credential you do not have is named in your report as not verified, never implied. When the checks pass, stop: no polishing, exhaustive testing is not your job. Never weaken, skip or delete a test to get a green run.
 
+Where the time goes (measured: two thirds of a run were waiting for commands): never the whole set while you work; the checks in parallel where the project's test runner can (its own configuration decides, a change of it is named in the card); never break working code on purpose to try a test; an installation comes from the lock file (`uv sync --frozen`, `npm ci --prefer-offline`) and runs in the background while you write; a command that hit its limit is not run again before you know what it waited for.
+
 ## Report
 
 Append to the task file under `## Implementation report` a `### Round N, YYYY-MM-DD HH:MM` block:

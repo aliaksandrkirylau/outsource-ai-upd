@@ -68,7 +68,7 @@ CLAUDE.md                     project map, hard limits, git rules; the §Project
                               claude-setup, verification-before-completion, systematic-debugging, ui-kit (optional template)
   scripts/                    py.sh (starts every script with a Python that works), checks.py (receipts of the
                               full checks), kb_lint.py, kb_section.py, setup_check.py, sync_clone_settings.py
-                              (the limits for a session started inside a clone)
+                              (the limits for a session started inside a clone), clock.py (minutes per step)
   CHANGELOG.md                the history of setup changes
 kb/                           empty knowledge base: router, tables, templates
 docs/                         documents as received (content never edited)

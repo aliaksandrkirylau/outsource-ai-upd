@@ -116,6 +116,8 @@ From here on, work without the developer except for the stop conditions.
 
 Set `Status: IN-PROGRESS` and launch `docs-keeper`: "PROJ-NNN in progress" (with the BL-NN rows the approved card moves or drops, and the card's open questions without a Q-NN).
 
+Clock: with every launch of an agent, in the same message, `sh .claude/scripts/py.sh .claude/scripts/clock.py start "PROJ-NNN <agent> round <N>"`; `stop` with the same words when it is back. Checkpoint 2 names the total and the longest step (`clock.py show "PROJ-NNN"`).
+
 1. `coder`, Round 1.
 2. `Risk: normal` or `high`: `reviewer` and `tester` at the same time, in one message, on the same code. `Risk: small`: `reviewer` alone. Wait for every verdict before the next step, also when the first one is a `RETURN`.
 3. Put the verdicts together:
