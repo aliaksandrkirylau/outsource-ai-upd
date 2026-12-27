@@ -61,7 +61,7 @@ Before any code, for `Risk: high`. Read the Card, the requirement rows and decis
 
 - Full checks: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product` shows whether they are green for this code. Never run the whole suite again; run single tests when a finding needs them.
 - A later round: only the lines that changed and what calls them.
-- Time: about 10 minutes, a later round or a card review about 5. Look at `date` when you start. When the time is over, finish the attack you are on, give the verdict and list `Not checked: ...`. Wait longer than a minute only when the verdict depends on the result.
+- Time: about 10 minutes, a later round or a card review about 5. Attacks go together in one or two scripts, each with a limit of 60 seconds; a point that would not return the work is not measured further. Look at `date` when you start. When the time is over, finish the attack you are on, give the verdict and list `Not checked: ...`. Wait longer than a minute only when the verdict depends on the result.
 
 Append to the task file under `## Review` a block `### Round N: <verdict>` with the list. Final message: verdict and the numbered findings, at most 15 lines.
 

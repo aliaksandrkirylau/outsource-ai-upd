@@ -99,7 +99,8 @@ CLAUDE.md                     project map and rules; the only file with project 
   skills/                     task, checkup, daily-prep, process-meeting, worklog, demo-prep, claude-setup,
                               verification-before-completion, systematic-debugging, ui-kit (optional template)
   scripts/py.sh               starts every script with a Python that really works (on Windows `python3` can be a stub)
-  scripts/checks.py           runs the full checks once per state of the code and keeps a receipt
+  scripts/checks.py           runs the full checks once per state of the code and keeps a receipt; a hard time limit for any command
+  scripts/clock.py            minutes per step of a task
   scripts/kb_lint.py          mechanical checks of the kb tables
   scripts/kb_section.py       prints one section of a kb file, so an agent reads only its part
   scripts/setup_check.py      placeholders and TEMPLATE comments left, agents and their skills, hook wiring, line ends, Python, git identity,

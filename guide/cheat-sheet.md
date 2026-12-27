@@ -218,6 +218,8 @@ Router: `kb/README.md`.
 | kb table check | `.claude/scripts/kb_lint.py` | Run by the skills after they write to kb; also checks `Risk:`, `check:` and the `(assumed)` criteria of task cards |
 | Setup check | `.claude/scripts/setup_check.py` | Placeholders and `TEMPLATE` comments left, agents and their skills, hook wiring, line ends, Python, git identity, the kb lint |
 | Receipts of the full checks | `.claude/scripts/checks.py`, receipts in `local/checks/` | Bound to the content of the files in `product/` |
+| Time limit of a command | `sh .claude/scripts/py.sh .claude/scripts/checks.py limit <seconds> -- "<command>"` | Ends it with everything it started, exit code 124 |
+| Minutes per step of a task | `sh .claude/scripts/py.sh .claude/scripts/clock.py show "T-012"`, kept in `local/timings.tsv` | Written by `/task`, only on this machine |
 | Starting a script | `.claude/scripts/py.sh` | Finds a Python that works; on Windows `python3` can be a stub |
 | One section of a kb file | `.claude/scripts/kb_section.py` | What the agents use to read only their part of a card |
 | Writing rules | `.claude/rules/writing-style.md` | Always loaded |

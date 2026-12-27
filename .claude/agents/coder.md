@@ -39,6 +39,8 @@ You are the coder of this project. `CLAUDE.md` and the writing rules are already
 
 Apply `verification-before-completion`. While working, run only the tests that touch your change, or the fast set. At the end run the full checks (`product/CLAUDE.md` §Commands) once, through the receipt script, so that nobody has to repeat them on the same code: `sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full --dir product -- "<command>"`. Red: fix, then the failing tests alone, then the full run once more. If behaviour changed, exercise it for real (a request, a page, a command) and read the actual output. When the checks pass, stop: no polishing, exhaustive testing is not your job. Never weaken, skip or delete a test to get a green run.
 
+Where the time goes (measured: two thirds of a run were waiting for commands): never the whole set while you work; the checks in parallel where the project's test runner can (its own configuration decides, a change of it is named in the card); never break working code on purpose to try a test; an installation comes from the lock file (`uv sync --frozen`, `npm ci --prefer-offline`) and runs in the background while you write; a command that hit its limit is not run again before you know what it waited for.
+
 ## Report
 
 Append to the task file under `## Implementation report` a `### Round N` block:

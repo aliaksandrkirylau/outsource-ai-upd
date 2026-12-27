@@ -78,6 +78,8 @@ On approval, if `product/` is a git repository, run `git -C product status --por
 
 Set `Status: IN-PROGRESS` and launch `docs-keeper`: "T-NNN in progress" (with it the row of a task that has none yet and the BL-NN rows the approved card moves or drops).
 
+Clock: with every launch of an agent, in the same message, `sh .claude/scripts/py.sh .claude/scripts/clock.py start "T-NNN <agent> round <N>"`; `stop` with the same words when it is back. Checkpoint 2 names the total and the longest step (`clock.py show "T-NNN"`).
+
 1. `coder`, Round 1.
 2. `Risk: normal` or `high`: `reviewer` and `tester` at the same time, in one message, on the same code. `Risk: small`: `reviewer` alone. Wait for every verdict before the next step, also when the first one is a `RETURN`.
 3. Put the verdicts together:

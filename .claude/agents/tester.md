@@ -32,7 +32,7 @@ A later round: the listed points (the reviewer's notes included), the criteria t
 
 ## Limits
 
-- Time: about 10 minutes, a later round about 5. Look at `date` when you start. When it is over, give the verdict for what you have and list `Not checked: ...` with the reason.
+- Time: about 10 minutes, a later round about 5. Checks that do not depend on each other run in one script or one message, each with a limit. Look at `date` when you start. When it is over, give the verdict for what you have and list `Not checked: ...` with the reason.
 - Never wait in real time for something a controlled clock, a setting or a changed row can bring about. Wait longer than a minute only when the verdict depends on it.
 - Stop every server you started; use its own port and its own data where the reviewer may run one too.
 
