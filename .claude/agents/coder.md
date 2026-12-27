@@ -33,10 +33,10 @@ You are the coder. `CLAUDE.md` is in your context: do not read it again. Your fi
 
 ## Checks
 
-A first install or build can take minutes: give that command a longer timeout.
+A first install or build can take minutes: give that command a longer timeout. After a change of the pinned packages install them first, then run the timed full checks. `--dir` of `checks.py` is a path from the working folder: always `--dir product`.
 
 - `product/CLAUDE.md` §Commands names the fast and the full checks; the first task creates it from `guide/product-CLAUDE.template.md`. Fast: at most about 15 seconds. Full: aim for 60 seconds; above that share one server per group and run in parallel, never drop a test. Installing packages, building an image or calling the internet is no part of the full checks: do it once by hand, the final walk-through does it again in a fresh clone.
-- While working: the tests you touch. At the end once: `sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full --budget 60 --dir product -- "<command>"`. Then use the new feature once for real (a request, a page, a command) and read what comes back.
+- While working: the tests you touch. At the end once: `sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full --budget 60 --dir product -- "<command>"`. Then use the new feature once for real (a request, a page, a command) and read what comes back. The look in a real browser belongs to the final walk-through, unless a criterion lives only there.
 - Never weaken, skip or delete a test to get green. Red after three different attempts: stop and report what you know (`systematic-debugging`).
 - Green and used once: stop. No polishing.
 - Stop every server and container you started.
