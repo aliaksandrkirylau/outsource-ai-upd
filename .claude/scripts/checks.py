@@ -46,6 +46,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RECEIPTS = ROOT / "local" / "checks"
+INSIDE = ROOT / "local" / "inside"  # written by lane.py link: this setup stands inside the project, product/ is the folder around it
 GIT_WRITE = re.compile(r"\bgit\b[^\n;|&]*\b(?:commit|push)\b", re.I)
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
 PIPEFAIL = "(set -o pipefail) 2>/dev/null && set -o pipefail\n"
@@ -313,7 +314,7 @@ def main(argv: list[str]) -> int:
     action.add_argument("--dir", default=".", help="folder to run in, from the working folder")
     at = argv.index("--") if "--" in argv else len(argv)
     options, words = parser.parse_args(argv[:at]), argv[at + 1:]
-    folder = (ROOT / options.dir).resolve()
+    folder = ROOT.parent if INSIDE.is_file() and options.dir.strip("/\\") == "product" else (ROOT / options.dir).resolve()
     if not folder.is_dir():
         parser.error(f"--dir {options.dir}: no such folder")
     if options.action == "status":

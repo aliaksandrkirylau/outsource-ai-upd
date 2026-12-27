@@ -40,6 +40,9 @@ ROOT = Path(__file__).resolve().parents[2]
 # Folders of this setup that never enter the product repository: kb/ and outbox/ by name, the other two
 # when the staged path also exists here (the product may have a docs/ of its own).
 PRIVATE = ("kb", "outbox", "local", "docs")
+# Written by lane.py link when this working folder stands inside the project: the project is then the folder around
+# it, and nothing under this folder's name may be staged there.
+INSIDE = ROOT / "local" / "inside"
 # The run goes on without the user, so a doubt is refused with its reason instead of asked. False: ask.
 UNATTENDED = True
 AI_MARK = re.compile(
@@ -201,6 +204,8 @@ def check_commit(args, folder, override, command, deny, ask):
                 deny.append("a secrets file is staged: " + path)
             if first in PRIVATE and (first in ("kb", "outbox") or (ROOT / path).exists()) and not own_repository(top):
                 deny.append("a file of the working folder is staged in another repository: " + path)
+            if first == ROOT.name and INSIDE.is_file() and top == ROOT.parent:
+                deny.append("a file of the working folder is staged in the project around it: " + path)
         path = "?"
         for line in git(top, "diff", "-U0", "--no-color", "--no-ext-diff", *extra).splitlines():
             if line.startswith("+++ "):
@@ -219,8 +224,9 @@ def check_push(args, deny):
 
 
 def in_product(folder):
-    """True for the clone of the connected project, product/ of this working folder, and every folder inside it."""
-    product = (ROOT / "product").resolve()
+    """True for the connected project and every folder inside it: product/ of this working folder (a clone, or a
+    link to the user's own folder), or the folder around this one when the working folder stands inside the project."""
+    product = ROOT.parent if INSIDE.is_file() else (ROOT / "product").resolve()
     try:
         folder = Path(folder).resolve()
     except OSError:

@@ -29,6 +29,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# product/, or the folder around this one when this setup stands inside the project (lane.py link writes local/inside)
+PRODUCT = ROOT.parent if (ROOT / "local" / "inside").is_file() else ROOT / "product"
 CLAUDE = ROOT / ".claude"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(CLAUDE / "scripts"))
@@ -210,7 +212,7 @@ def check_shell_files() -> None:
 
 
 def check_identity() -> None:
-    where = ROOT / "product" if (ROOT / "product" / ".git").exists() else ROOT
+    where = PRODUCT if (PRODUCT / ".git").exists() else ROOT
     for key in ("user.name", "user.email"):
         done = subprocess.run(["git", "-C", str(where), "config", "--get", key], capture_output=True)
         if not done.stdout.strip():
@@ -235,8 +237,8 @@ def check_card() -> None:
         errors.append("kb/project.md: `- Branch:` is not filled: lane.py does not know where the work goes")
     if field("Push").split(" ")[0] not in ("working", "none", "separate"):
         errors.append("kb/project.md: `- Push:` is not working, none or separate")
-    if not (ROOT / "product" / ".git").exists():
-        errors.append("kb/project.md is there and product/ is no repository: clone the project again (/connect)")
+    if not (PRODUCT / ".git").exists():
+        errors.append("kb/project.md is there and product/ is no repository: connect the project again (/connect)")
     if not field("Confirmed"):
         warnings.append("kb/project.md: the working rules are not confirmed yet, no task can start: /connect ends with the yes")
     if len(errors) == before:
@@ -245,6 +247,16 @@ def check_card() -> None:
 
 def check_wrapper() -> None:
     top = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--show-toplevel"], capture_output=True, encoding="utf-8", errors="replace")
+    if (ROOT / "local" / "inside").is_file():  # this folder stands inside the project: its git must not see it
+        probe = subprocess.run(["git", "-C", str(PRODUCT), "check-ignore", "-q", f"{ROOT.name}/CLAUDE.md"], capture_output=True)
+        if top.returncode == 0 and Path(top.stdout.strip()).resolve() == ROOT:
+            errors.append(f"this folder stands inside the project and is a git repository of its own: delete {ROOT.name}/.git")
+        elif probe.returncode != 0:
+            errors.append(f"the project's git sees this folder: the line /{ROOT.name}/ is missing in its .git/info/exclude "
+                          "(add that line; the file is local to the repository and never committed)")
+        else:
+            passed.append(f"this folder stands inside the project, and the project's git does not see {ROOT.name}/")
+        return
     if top.returncode != 0 or Path(top.stdout.strip()).resolve() != ROOT:
         passed.append("this folder is no git repository of its own")
         return

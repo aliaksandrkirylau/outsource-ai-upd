@@ -4,7 +4,7 @@
 
 | Command | What happens |
 |---|---|
-| `/connect <link or path>` | Once: brings a working copy of the project into `product/`, studies it, writes the card and the map, settles the rules with you, starts the product here once |
+| `/connect <path>` | Once: makes `product/` a link to your folder of the project (no copy; `/connect <link>` or `/connect <path> copy` makes a clone instead), studies it, writes the card and the map, settles the rules with you, starts the product here once |
 | `/connect again` | The project changed a lot outside this folder: the card and the map are brought up to date |
 | `/task <what to change>` | A sentence or a few: the change is made, tried end to end and reported. It is committed after your yes |
 | `/task` | Goes on after an interruption; shows what waits for your yes |
@@ -12,7 +12,26 @@
 
 ## Connecting
 
-A link, or the path of the project's folder on this machine. The project comes as a clone into `product/`; your other folder is only read. A local project with a remote is cloned from that remote; what you have not pushed is not in the clone, and the message says how much that is. A local project without a remote is cloned from the folder, and you take the commits back with `git pull <this folder>/product <branch>`. You can also put your working folder at `product/` yourself and type `/connect` without an argument: it is then used as it stands.
+**The shortest way: the install prompt.** Open Claude Code in the folder of your project and paste the prompt of `guide/install-prompt.md`. In nine steps it clones this setup into `.workflow/` inside the project, deletes the setup's own `.git`, hides the folder from the project's git with one line in `.git/info/exclude` (a local file that is never committed), ties it to the project, runs the setup check, and opens the session whose folder is `.workflow/` and which runs `/connect`. In the desktop app that session is opened for you; in a terminal the prompt ends with three lines for you: open the folder, choose the model and the mode Auto, type `/connect`. Daily work then happens in that session: `/task <what to change>`. What to know about this place:
+
+- Your project's git never sees the setup. Other tools may: an image built from the folder with `COPY . .` carries `.workflow/` unless `.dockerignore` names it, and a linter that skips neither dot folders nor git's exclude file walks through it. The prompt reports what it found and edits nothing of yours.
+- To take it out: `sh .claude/scripts/py.sh .claude/scripts/lane.py unlink` in `.workflow/`, then delete the folder.
+- Everything said below about sharing one folder holds here as well.
+
+The other ways keep the setup in a folder of its own, beside the project.
+
+**The path of the project's folder on this machine** is the usual way: `product/` becomes a link to that folder, and the flow works in the folder itself. Nothing is copied or moved, your settings files and installed packages are used as they stand, and no file of this setup is in your project: the setup stays in its own folder, and your project's git never sees it.
+
+What sharing one folder means:
+
+- A task starts only when the folder has no uncommitted changes and stands on the working branch of the card. Otherwise the flow stops and says so: it never touches your changes and never leaves your branch.
+- The change of a task stands in your folder until your yes. One that waits is put aside in a stash named `lane waiting <name>` when the next task starts; leave those stashes to the flow.
+- If you edit the code while a task waits, its report no longer fits and the flow reports again before it commits.
+- A bot that runs from this folder with the live token: the flow starts no second copy without asking.
+- The session is opened in the setup's folder, and your project lies outside it. If the app asks for access to the project's folder, allow it, or add the folder to the session once.
+- To take the link away: `sh .claude/scripts/py.sh .claude/scripts/lane.py unlink`. Do this before you delete the setup's folder: some tools follow a link when they delete.
+
+**A link of a repository, or the path followed by `copy`,** gives a clone in `product/`; your other folder is then only read. A local project with a remote is cloned from that remote; what you have not pushed is not in the clone, and the message says how much that is. A local project without a remote is cloned from the folder, and you take the commits back with `git pull <this folder>/product <branch>`. You can also put your working folder at `product/` yourself and type `/connect` without an argument: it is then used as it stands.
 
 Then, in ten to fifteen minutes for about 5000 lines:
 
@@ -20,7 +39,7 @@ Then, in ten to fifteen minutes for about 5000 lines:
 2. The scout reads what matters and writes `kb/project.md` (the card) and `kb/map.md` (the map). It installs the packages, runs the project's own checks and finds out how the product is started here.
 3. You get one message and settle, once:
    - the branch, the push rule (does a push start a deploy by itself?), the commit style, and the name and email the commits will carry;
-   - the settings files: `.env` and the like are copied from your folder into `product/` after your yes, or you put them there;
+   - the settings files: in your own folder they are already there; into a clone `.env` and the like are copied after your yes, or you put them there;
    - for every service, whether the settings point to the real thing or to a test one: the database, the bot token, payments, mail;
    - what there is for the checks: a test bot, a test account, a test database, and whether you are signed in to Telegram Web in the browser of the session;
    - what the flow may do without asking, and what it asks every time.

@@ -1,8 +1,8 @@
 .DS_Store
 __pycache__/
 
-# The project is a separate clone inside this folder, with a git of its own.
-product/
+# The project: a link to its own folder, or a clone inside this folder. Either way it has a git of its own.
+/product
 
 # What is known about the connected project stays on this machine; only the templates belong to the setup.
 kb/*

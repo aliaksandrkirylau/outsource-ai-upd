@@ -30,7 +30,7 @@ You write two files, from their templates in `kb/`: the card `kb/project.md` and
 
 ## Commands
 
-- Install the packages the way the project does (`.venv` in `product/`, `node_modules`), through `checks.py limit 300`, in the background. What this creates in `product/` and the project does not ignore gets a line in `product/.git/info/exclude`: local to the working copy, never part of its history.
+- Install the packages the way the project does (`.venv` in `product/`, `node_modules`), through `checks.py limit 300`, in the background. In the user's own folder (the brief says that `product/` is a link, or that the project is the folder around this one and `product/` means `../`) they are usually installed already: use what is there, install only what is missing, and delete or rebuild nothing. What this creates in `product/` and the project does not ignore gets a line in `product/.git/info/exclude`: local to the working copy, never part of its history.
 - Run what the project has: the lint, one test file, then all tests, the last one as `sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind full --budget 120 --limit 300 --dir product -- "<command>"`. Write each command into the card with its seconds and its result.
 - Red: the failing names go under `Red at connecting`. The row `Full checks` then holds a command that leaves them out, or there is no such row.
 - Over 120 seconds, or no tests at all: no row `Full checks`; the reason stands below the table. No test suite is added to a project that has none.

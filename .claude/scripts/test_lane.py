@@ -44,18 +44,37 @@ CARD = """# Project: demo
 
 
 class Folder:
-    """A temporary working folder; product/ is a clone of a bare repository with one commit on master."""
+    """A temporary working folder; product/ is a clone of a bare repository with one commit on master. With `link`
+    the clone stands apart, as the user's own folder of the project, and product/ is a link to it. With `inside` the
+    working folder stands in the top folder of that clone, and the clone itself is the project."""
 
-    def __init__(self, temp, rule="working", prefix=""):
+    def __init__(self, temp, rule="working", prefix="", link=False, inside=False):
         self.temp = Path(temp).resolve()
         self.root, self.remote, self.product = self.temp / "work", self.temp / "remote.git", self.temp / "work" / "product"
+        if inside:
+            self.product, self.root = self.temp / "project", self.temp / "project" / ".flow"
+            self.git("init", "-q", "--bare", str(self.remote), folder=self.temp)
+            self.git("clone", "-q", str(self.remote), str(self.product), folder=self.temp)
         for part, names in (("scripts", ("checks.py", "lane.py")), ("hooks", ("commit_check.py",))):
             (self.root / ".claude" / part).mkdir(parents=True)
             for name in names:
                 shutil.copy(str(HERE.parent / part / name), str(self.root / ".claude" / part))
-        self.git("init", "-q", "--bare", str(self.remote), folder=self.temp)
+        if not inside:
+            self.git("init", "-q", "--bare", str(self.remote), folder=self.temp)
         self.git("--git-dir", str(self.remote), "symbolic-ref", "HEAD", "refs/heads/master", folder=self.temp)
-        self.git("clone", "-q", str(self.remote), "product", folder=self.root)
+        if inside:
+            code, out = self.lane("link", "..")
+            if code != 0:
+                raise AssertionError(out)
+        elif link:
+            self.own = self.temp / "theirs" / "project"
+            self.own.parent.mkdir()
+            self.git("clone", "-q", str(self.remote), str(self.own), folder=self.temp)
+            code, out = self.lane("link", str(self.own))
+            if code != 0:
+                raise AssertionError(out)
+        else:
+            self.git("clone", "-q", str(self.remote), "product", folder=self.root)
         self.git("symbolic-ref", "HEAD", "refs/heads/master")
         self.card = CARD.replace("RULE", rule).replace("PREFIX", prefix)
         self.write("kb/project.md", self.card, self.root)
@@ -369,13 +388,113 @@ def a_brief_holds_what_an_agent_needs(f):
     expect(code == 1 and "is not filled" in out, out)
 
 
+def the_users_own_folder_is_worked_in_place(f):
+    own = f.own
+    code, out = f.lane("status")
+    expect(code == 0 and "itself, no copy" in out, out)
+    code, out = f.lane("link", str(own))
+    expect(code == 1 and "already connected" in out, out)
+    # a task from its start to the pushed branch: the edit and the commit are in the user's folder, there is no second copy
+    code, out = f.lane("start", "mode", "--", "Another mode")
+    expect(code == 0, out)
+    f.write("src/app.py", "MODE = 'next'\n")
+    expect((own / "src" / "app.py").read_text(encoding="utf-8") == "MODE = 'next'\n", "the edit is not in the user's folder")
+    code, out = f.lane("brief", "mode")
+    expect(code == 0 and "link to the user's own folder" in out, out)
+    save = "com" + "mit"  # put together here, as above
+    for command, cwd in ((f"git -C product {save} -am 'Switch'", f.root), (f"git -C {own.as_posix()} {save} -am 'Switch'", f.root),
+                         (f"git {save} -am 'Switch'", own)):
+        event = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": str(cwd), "tool_input": {"command": command}})
+        done = subprocess.run([sys.executable, "-I", "-B", str(f.root / ".claude" / "hooks" / "commit_check.py")], input=event.encode("utf-8"),
+                              cwd=str(cwd), env=ENV, capture_output=True)
+        answer = done.stdout.decode("utf-8")
+        expect(done.returncode == 0 and '"deny"' in answer and "only by lane.py" in answer, f"{command}: {answer}{done.stderr.decode('utf-8')}")
+    f.accept("mode")
+    code, out = f.lane("land", "mode", "-m", "Switch the mode")
+    expect(code == 0, out)
+    expect(f.git("log", "-1", "--format=%s", folder=own) == "Switch the mode", "the commit is not in the user's folder")
+    expect(f.remote_refs()["refs/heads/master"] == f.git("rev-parse", "HEAD", folder=own), "not pushed")
+    # the user stands on another branch: the start stops and the branch is not left
+    f.git("checkout", "-q", "-b", "mine", folder=own)
+    code, out = f.lane("start", "next", "--", "The next one")
+    expect(code == 1 and "does not leave their branch" in out, out)
+    expect(f.git("symbolic-ref", "--short", "HEAD", folder=own) == "mine" and "next" not in f.journal(), "the branch was left")
+    f.git("checkout", "-q", "master", folder=own)
+    # a task that is open keeps the link; without one the link goes and the folder stays as it is
+    expect(f.lane("start", "next", "--", "The next one")[0] == 0, "start")
+    f.write("src/b.py", "B = 1\n")
+    code, out = f.lane("unlink")
+    expect(code == 1 and "next" in out and os.path.lexists(str(f.product)), out)
+    expect(f.lane("drop", "next", "not now")[0] == 0, "drop")
+    code, out = f.lane("unlink")
+    expect(code == 0 and not os.path.lexists(str(f.product)), out)
+    expect((own / "src" / "app.py").is_file() and (own / ".git").exists(), "the user's folder was touched by the unlink")
+    code, out = f.lane("unlink")
+    expect(code == 1 and "no link" in out, out)
+    # only the top folder of a repository that stands apart can be linked
+    for path, part in ((own / "src", "not the top folder"), (f.temp / "nothing", "no folder"), (f.root, "not the top folder")):
+        code, out = f.lane("link", str(path))
+        expect(code == 1 and part in out and not os.path.lexists(str(f.product)), out)
+    code, out = f.lane("link", str(own))
+    expect(code == 0 and f.git("rev-parse", "--show-toplevel").replace("\\", "/").lower().endswith("theirs/project"), out)
+
+
+def the_setup_stands_inside_the_project(f):
+    name = f.root.name
+    code, out = f.lane("status")
+    expect(code == 0 and "stands inside it" in out, out)
+    expect(not os.path.lexists(str(f.root / "product")), "a product/ was made")
+    expect(f.git("status", "--porcelain") == "" and name not in f.git("ls-files"), "the project's git sees the setup")
+    exclude = (f.product / ".git" / "info" / "exclude").read_text(encoding="utf-8")
+    expect(exclude.count(f"/{name}/\n") == 1, exclude)
+    # a task from its start to the pushed branch, built in the folder around the setup
+    code, out = f.lane("start", "mode", "--", "Another mode")
+    expect(code == 0, out)
+    f.write("src/app.py", "MODE = 'next'\n")
+    code, out = f.lane("brief", "mode")
+    expect(code == 0 and "Folder: ..;" in out and "use ../ from here" in out, out)
+    save = "com" + "mit"  # put together here, as above
+    for command, cwd in ((f"git -C .. {save} -am 'Switch'", f.root), (f"git {save} -am 'Switch'", f.root), (f"git {save} -am 'Switch'", f.product),
+                         (f"git -C .. {save} --dry-run -m probe", f.root)):
+        event = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": str(cwd), "tool_input": {"command": command}})
+        done = subprocess.run([sys.executable, "-I", "-B", str(f.root / ".claude" / "hooks" / "commit_check.py")], input=event.encode("utf-8"),
+                              cwd=str(cwd), env=ENV, capture_output=True)
+        answer = done.stdout.decode("utf-8")
+        expect(done.returncode == 0 and '"deny"' in answer and "only by lane.py" in answer, f"{command}: {answer}{done.stderr.decode('utf-8')}")
+    f.accept("mode")
+    code, out = f.lane("land", "mode", "-m", "Switch the mode")
+    expect(code == 0, out)
+    expect(f.git("log", "-1", "--format=%s") == "Switch the mode" and f.last_files() == "src/app.py", f.last_files())
+    expect(f.remote_refs()["refs/heads/master"] == f.head() and (f.root / "kb" / "tasks.md").is_file(), "not pushed, or no journal in the setup")
+    # a file of the setup that was staged by force never gets into a commit of the project
+    expect(f.lane("start", "leak", "--", "Another file")[0] == 0, "start")
+    f.write("src/c.py", "C = 1\n")
+    f.write("note.txt", "private\n", f.root)
+    f.git("add", "-f", f"{name}/note.txt")
+    f.accept("leak")
+    before = f.head()
+    code, out = f.lane("land", "leak", "-m", "Add a file")
+    expect(code == 5 and "staged in the project around it" in out and f.head() == before, out)
+    # the tie is taken away only without open tasks; the project stays as it is, and the setup stays hidden
+    code, out = f.lane("unlink")
+    expect(code == 1 and "leak" in out, out)
+    expect(f.lane("drop", "leak", "not now")[0] == 0, "drop")
+    code, out = f.lane("unlink")
+    expect(code == 0 and not (f.root / "local" / "inside").exists() and (f.product / "src" / "app.py").is_file(), out)
+    code, out = f.lane("link", "..")
+    expect(code == 0, out)
+    exclude = (f.product / ".git" / "info" / "exclude").read_text(encoding="utf-8")
+    expect(exclude.count(f"/{name}/\n") == 1 and f.lane("status")[0] == 0, exclude)
+
+
 TESTS = ((a_task_from_its_start_to_the_pushed_branch, {}), (a_change_after_the_report_needs_a_new_report, {}),
          (tasks_wait_side_by_side_and_land_on_their_own, {}), (a_change_that_waited_and_no_longer_fits, {}),
          (the_commit_check_runs_inside, {}), (only_the_script_commits_in_the_product, {}),
          (the_rule_none_commits_and_pushes_nothing, {"rule": "none"}),
          (the_rule_separate_pushes_a_branch_per_task, {"rule": "separate", "prefix": "feature/"}),
          (a_start_touches_nothing_it_did_not_make, {}), (a_start_brings_the_branch_up_to_date_and_joins_nothing, {}),
-         (a_drop_keeps_the_work_in_a_stash, {}), (red_full_checks_stop_the_report, {}), (a_brief_holds_what_an_agent_needs, {}))
+         (a_drop_keeps_the_work_in_a_stash, {}), (red_full_checks_stop_the_report, {}), (a_brief_holds_what_an_agent_needs, {}),
+         (the_users_own_folder_is_worked_in_place, {"link": True}), (the_setup_stands_inside_the_project, {"inside": True}))
 
 
 def attempt(item):

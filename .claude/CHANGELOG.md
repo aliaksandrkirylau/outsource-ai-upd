@@ -47,3 +47,21 @@ Why: nothing of this variant reads them, and the user allowed the deletion that 
 Files: removed: `.claude/skills/build/`, `.claude/agents/planner.md`, `.claude/scripts/plan.py`, `.claude/scripts/kb_section.py`, `kb/plan.template.md`, `guide/product-CLAUDE.template.md`, `docs/.gitkeep`.
 
 Test: the script tests and `setup_check.py`, run again after the removal.
+
+### 2026-12-27: the work happens in the owner's own folder, and one prompt installs the setup into a project
+
+Why: the owner does not want a copy of the project and does not want to move it: the changes have to be made in the folder where the project already stands. And they want no steps by hand: one prepared prompt, pasted in a session of the project, should put the setup there and prepare everything.
+
+What changed:
+- `lane.py link <path>`: `product/` becomes a link to the owner's folder (a junction on Windows, a symbolic link elsewhere); `lane.py unlink` takes it away and leaves the folder. `/connect <path>` now links; a clone is made for a link of a repository or for `/connect <path> copy`.
+- The setup may stand inside the project, directly in its top folder (`.workflow/`). `lane.py link ..` then makes no link (it would be a loop that tools walking the tree run through): it hides the folder from the project's git with a line in `.git/info/exclude`, writes `local/inside`, and from then on `lane.py`, `checks.py`, `facts.py`, `setup_check.py` and the commit check take the folder around the setup as the project. In the files of the setup `product/` then reads as `../`.
+- In the owner's folder the flow never leaves their branch: a start on another branch than the card's stops. The commit check refuses a typed commit there by any path, and a staged file of a setup that stands inside the project.
+- `guide/install-prompt.md`: the prompt, nine steps, each with its command, its good result and what to do otherwise. It ends by opening the session for `/connect` (the desktop app), or with three lines for the owner (a terminal).
+- `/connect`: asks for access to the owner's folder once, and proves once that the commit check is alive in the session (a dry run of a commit has to be refused).
+- `.gitignore`: `/product` instead of `product/`, so that a link is ignored as well.
+
+What it costs: the flow and the owner share one tree: a task starts only on a clean tree and on the branch of the card, and an edit of the owner while a task waits needs a new report. A setup inside the project is hidden from git only: an image built with `COPY . .` carries it unless `.dockerignore` names it, and a linter that skips neither dot folders nor git's exclude file walks through it.
+
+Files: `.claude/scripts/lane.py`, `test_lane.py`, `checks.py`, `facts.py`, `setup_check.py`, `.claude/hooks/commit_check.py`, `.claude/skills/connect/SKILL.md`, `.claude/agents/scout.md`, `CLAUDE.md`, `README.md`, `guide/install-prompt.md`, `guide/how-to-use.md`, `guide/lessons.md`, `.gitignore`.
+
+Test: `test_lane.py`, 15 tests: two new ones, a task from its start to the pushed branch in a linked folder and in a project around the setup; the typed commit refused in both; the owner's branch not left; `unlink` only without open tasks and without touching the folder; a staged file of the setup refused. The steps of the install prompt were run once by hand on a throwaway repository. Not tried: the prompt pasted into a real session, the session it opens, and whether a session opened in `.workflow/` loads the hooks of that folder (this is what the dry run in `/connect` finds out).

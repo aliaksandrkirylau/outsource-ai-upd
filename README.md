@@ -15,11 +15,16 @@ They live on four branches, share their ideas and checks, and never merge into e
 
 ## Connect a project
 
+The shortest way: open Claude Code in the folder of your project and paste the prompt of [guide/install-prompt.md](guide/install-prompt.md). It puts this setup into `.workflow/` inside the project, hidden from the project's git, checks itself and opens the session that studies the project. Nothing of the setup reaches your repository, and no folder is made beside the project.
+
+By hand, with the setup in a folder of its own:
+
 1. `git clone -b variant/personal-existing <this repository> <folder>`, then delete `<folder>/.git`. One folder per project.
-2. Open the folder in Claude Code, choose the permission mode **Auto** (in the other modes the work stops at prompts), and type the link of the project, or the path of its folder on this machine:
+2. Open the folder in Claude Code, choose the permission mode **Auto** (in the other modes the work stops at prompts), and type the path of the project's folder on this machine:
    ```
-   /connect https://github.com/<you>/<project>.git
+   /connect D:\projects\my-bot
    ```
+   The work then happens in that folder itself: `product/` is only a link to it, nothing is copied or moved, and no file of this setup stands in your project. A link of a repository instead of a path (`/connect https://github.com/<you>/<project>.git`), or the word `copy` after the path, gives a separate clone in `product/`.
 3. Ten to fifteen minutes later you get one message: what the project is, what was found, and what you settle once: the branch, commit and push, the name the commits carry, the settings files, which services are live and which are for tests, the test bot and the test account, and what may be done without asking.
 4. The product is started here once, and you see that it came up. From then on:
    ```
@@ -35,7 +40,7 @@ More: [guide/how-to-use.md](guide/how-to-use.md).
 
 ```mermaid
 flowchart TD
-    A["/connect: a working copy in product/"] --> B["a script collects the facts in seconds"]
+    A["/connect: product/ is your folder of the project"] --> B["a script collects the facts in seconds"]
     B --> C["scout: reads what matters, runs the project's checks, finds out how it runs here"]
     C --> D["kb/project.md and kb/map.md"]
     D --> E{"One talk: rules, settings files, live and test, permissions"}
@@ -63,7 +68,7 @@ Where the time is saved, and what that costs:
 | What is live, what is for tests and what needs no question is settled once | A question at every start of the product | A service nobody could tell about counts as live and is asked for |
 | The flow tries the change itself, in the running product | Most of your own testing | Ten minutes per task; a session with a browser |
 | Only the scenarios the change touches | Full end-to-end runs | A break far from the change can pass |
-| One coder at a time, in the one working copy | A second set of installed packages, a busy machine | Tasks given together are built in a row |
+| One coder at a time, in the one folder of the project | A second set of installed packages, a busy machine | Tasks given together are built in a row |
 | A task that waits for your yes is put aside | Waiting for you between tasks | Two waiting tasks that change the same lines meet when the second is committed, and need one more round |
 | The independent checker only for risky changes | Six minutes per usual task | A usual change gets one look, by the orchestrator |
 | The full checks once per task, only when they are green and take under 120 seconds | Waiting for slow or broken suites | A break far from the change can pass |
@@ -87,7 +92,7 @@ CLAUDE.md                      rules of the work; nothing to fill in
   scripts/                     py.sh (finds a working Python), facts.py (the cheap facts about a project), lane.py (journal, full checks, report, approval, commit, push, briefs), checks.py (receipts, time limits), setup_check.py
   settings.json                permissions and the hook
 kb/                            the project card, the map and the journal (made by /connect and /task from the templates)
-product/                       the working copy of your project, with its settings files (made by /connect)
+product/                       your project: a link to its own folder, or a clone (made by /connect); none when the setup stands inside the project
 local/                         logs, receipts, helper scripts; never committed
 guide/                         the manual, the reasons, a deploy template for a project that has none
 ```
@@ -98,4 +103,6 @@ guide/                         the manual, the reasons, a deploy template for a 
 - It commits nothing without your yes for that task, and only under the git identity you have set.
 - It does not sandbox: the product runs here with its own settings and the rights of your machine. What those settings reach is what the flow can reach. The card says what is live; before writing to live data, real money, messages to real people, a bulk change in an outside service or a second copy of a live bot it asks you, unless you allowed that for good.
 - The files of settings are loaded by the programs and never opened as text: `.claude/settings.json` denies reading them, and no value goes into the chat or a file. Removing those lines is your own edit.
-- Your other folder of the project is read at connecting and never changed.
+- Connected by its path, your folder of the project is where the flow works: what you have there uncommitted is not touched, and a task does not start until the tree is clean. Connected as a clone, your other folder is only read.
+- A setup that stands inside the project is hidden from git, not from other tools: an image built from the folder with `COPY . .` would carry `.workflow/` unless `.dockerignore` names it, and a linter that skips neither dot folders nor git's exclude file would walk through it. The install prompt tells you what it found.
+- Before you delete this folder, take the link away: `sh .claude/scripts/py.sh .claude/scripts/lane.py unlink`, or `cmd /c rmdir product` on Windows. Some tools follow a link when they delete and would empty your project's folder.

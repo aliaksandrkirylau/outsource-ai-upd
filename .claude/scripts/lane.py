@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""The routine around a task in a connected project, one call per step. A task is built in product/, the clone of the
-project, on the branch the project card names. Nothing is committed before the user has approved the task, and
-nothing of this folder ever enters that repository.
+"""The routine around a task in a connected project, one call per step. A task is built in product/, on the branch
+the project card names. product/ is the user's own folder of the project, reached through a link (`link`), or a
+clone of the project. This folder may also stand inside the project, directly in its top folder and hidden from its
+git: then there is no product/, and the project is the folder around this one (`link ..`). Nothing is committed
+before the user has approved the task, and nothing of this folder ever enters that repository.
 
   L="sh .claude/scripts/py.sh .claude/scripts/lane.py"
   $L status                                    the rules of the card, the state of product/, what is open and what waits
@@ -16,6 +18,9 @@ nothing of this folder ever enters that repository.
   $L push [<name>]                             push what is committed, by the rule of the card (after a failed push)
   $L drop <name> ["<reason>"]                  give a task up: its change is kept in a stash of product/, nothing is deleted
   $L times                                     minutes per landed task
+  $L link <path>                               at connecting: product/ becomes a link to the user's own folder of the project;
+                                               `link ..` when this folder stands inside the project: hidden from its git, no link
+  $L unlink                                    take that tie away; the project's folder is not touched
 
 <name> is a short lower-case word for the task (stats-command). The card is kb/project.md: `- Branch:` is the working
 branch as the project names it, `- Push:` is `working` (commit and push to that branch), `none` (commit only) or
@@ -38,7 +43,8 @@ The commit check hook refuses a git commit or git push in product/ that is typed
 commits there. It asks commit_check.py itself, with the very command line it is about to run, before every commit
 and push, and stops when the answer is anything but a pass. It never forces, never skips hooks, never touches the
 identity or a remote, never merges or rebases what went apart, and never touches a change it did not see being
-made: a tree that is not clean when a new task starts stops the start.
+made: a tree that is not clean when a new task starts stops the start. In a linked folder it also never leaves the
+branch the user stands on: another branch than the card's stops the start.
 """
 from __future__ import annotations
 
@@ -59,7 +65,8 @@ sys.path[:0] = [str(ROOT / ".claude" / "scripts"), str(ROOT / ".claude" / "hooks
 import checks  # noqa: E402
 import commit_check  # noqa: E402
 
-PRODUCT, LOCK = ROOT / "product", ROOT / "local" / "lane.lock"
+INSIDE = ROOT / "local" / "inside"  # written by `link ..`: this folder stands inside the project, which is the folder around it
+PRODUCT, LOCK = (ROOT.parent if INSIDE.is_file() else ROOT / "product"), ROOT / "local" / "lane.lock"
 CARD, MAP, TASKS = ROOT / "kb" / "project.md", ROOT / "kb" / "map.md", ROOT / "kb" / "tasks.md"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{1,40}")
 ROW = re.compile(r"^\| *([a-z0-9][a-z0-9-]*) *\|(.*?)\| *(normal|high) *\| *(todo|in-progress|waiting|done|dropped) *\| *([0-9a-f]*) *\|[ \t]*$", re.M)
@@ -239,6 +246,93 @@ def allowed(*args: str) -> None:
         raise Stop(f"{verdict[1]} Nothing is committed or pushed by this call: fix the cause, then the same call again", 5)
 
 
+def linked() -> str:
+    """The user's own folder of the project, when the flow works in it: product/ is a link to it, or it is the folder
+    around this one. Nothing for a clone."""
+    if INSIDE.is_file():
+        return PRODUCT.as_posix()
+    if not os.path.lexists(str(PRODUCT)):
+        return ""
+    real = Path(os.path.realpath(str(PRODUCT)))
+    return "" if real == PRODUCT else real.as_posix()
+
+
+def link(path: str) -> int:
+    with lock():
+        if INSIDE.is_file() or os.path.lexists(str(ROOT / "product")):
+            raise Stop("a project is already connected (" + (f"the folder {linked()} itself" if linked() else "a working copy in product/")
+                       + "): one folder holds one project. Nothing is changed")
+        folder = Path(path).expanduser()
+        folder = folder if folder.is_absolute() else ROOT / folder  # a relative path is read from this folder, not from where the call was typed
+        if not folder.is_dir():
+            raise Stop(f"{path} is no folder on this machine")
+        folder = folder.resolve()
+        top = git(folder, "rev-parse", "--show-toplevel")
+        if top.returncode != 0 or Path(top.stdout.strip()).resolve() != folder:
+            raise Stop(f"{folder.as_posix()} is not the top folder of a git repository: give the folder that holds the project's .git")
+        if folder == ROOT or ROOT in folder.parents:
+            raise Stop("the project cannot be this folder or stand inside it by a link: give the project's own folder")
+        if folder in ROOT.parents:
+            return inside(folder)
+        if os.name == "nt":  # a junction needs no special right, a symbolic link does
+            done = subprocess.run(["cmd", "/c", "mklink", "/J", str(PRODUCT), str(folder)], capture_output=True, stdin=subprocess.DEVNULL)
+            failed = "" if done.returncode == 0 else f"mklink /J: exit code {done.returncode}"
+        else:
+            try:
+                os.symlink(str(folder), str(PRODUCT), target_is_directory=True)
+                failed = ""
+            except OSError as error:
+                failed = str(error)
+        if failed or Path(linked() or ".").resolve() != folder:
+            raise Stop(f"the link product/ could not be made ({failed or 'it points elsewhere'}). Nothing else is changed")
+    print(f"product/ is now the folder {folder.as_posix()} itself: no copy. Every change, start and commit of the flow happens there")
+    return 0
+
+
+def inside(folder: Path) -> int:
+    """This folder stands in the project's top folder: hide it from the project's git, in a file that is local to
+    that repository and never part of its history, and take the folder around as the project. No link is made."""
+    name = ROOT.name
+    if ROOT.parent != folder:
+        raise Stop(f"inside the project this folder has to stand directly in its top folder ({folder.as_posix()}/{name}), not deeper")
+    if out(folder, "ls-files", "--", name):
+        raise Stop(f"the project's git already tracks files under {name}/: another name for this folder, nothing is changed")
+    probe = f"{name}/CLAUDE.md"
+    if git(folder, "check-ignore", "-q", probe).returncode != 0:
+        exclude = Path(folder, out(folder, "rev-parse", "--git-path", "info/exclude"))
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        before = exclude.read_bytes() if exclude.is_file() else b""
+        exclude.write_bytes(before + (b"" if not before or before.endswith(b"\n") else b"\n") + f"/{name}/\n".encode("utf-8"))
+        if git(folder, "check-ignore", "-q", probe).returncode != 0:
+            raise Stop(f"the project's git still sees {name}/ after a line in {exclude.as_posix()}: nothing else is changed")
+    if any(line[3:].strip('"').startswith(name + "/") for line in out(folder, "status", "--porcelain").splitlines()):
+        raise Stop(f"the project's git status still shows {name}/: nothing else is changed")
+    INSIDE.parent.mkdir(parents=True, exist_ok=True)
+    INSIDE.write_bytes((folder.as_posix() + "\n").encode("utf-8"))
+    print(f"The project is the folder around this one, {folder.as_posix()}: no copy and no link. Its git does not see {name}/ "
+          f"(a line in .git/info/exclude, a file that is never committed). Where a file of this setup says product/, it is ../ from here")
+    return 0
+
+
+def unlink() -> int:
+    with lock():
+        real = linked()
+        if not real:
+            raise Stop("product/ is no link to a folder of the user, and this folder does not stand inside a project: nothing is removed")
+        open_tasks = [row["name"] for row in rows(tasks()) if row["status"] in ACTIVE]
+        if open_tasks:
+            raise Stop(f"{', '.join(open_tasks)}: in progress or waiting, and their changes live in that folder. Land or drop them first")
+        if INSIDE.is_file():
+            INSIDE.unlink()
+        elif os.name == "nt":
+            os.rmdir(str(PRODUCT))  # takes the link away, never what it points to
+        else:
+            os.unlink(str(PRODUCT))
+    print(f"This folder is no longer tied to {real}. That folder is untouched" + (
+        f"; the line /{ROOT.name}/ stays in its .git/info/exclude and hides this folder as before" if real == ROOT.parent.as_posix() else ""))
+    return 0
+
+
 def repository() -> None:
     if not (PRODUCT / ".git").exists():
         raise Stop("product/ is no repository: /connect <link or path> first")
@@ -340,7 +434,7 @@ def full_checks() -> int:
     if not command:
         print("No full checks in the card (kb/project.md, section Commands): the tests and the end-to-end pass of the task are the check.")
         return 0
-    done = script("run", "--kind", "full", "--budget", str(BUDGET), "--limit", str(LIMIT), "--dir", "product", "--", command, limit=LIMIT)
+    done = script("run", "--kind", "full", "--budget", str(BUDGET), "--limit", str(LIMIT), "--dir", "product", "--", command, limit=LIMIT)  # checks.py knows where product/ is
     print("\n".join(done.stdout.splitlines()[-(8 if done.returncode == 0 else 40):]))
     return done.returncode
 
@@ -408,6 +502,9 @@ def start(name: str, risk: str, task: str) -> int:
                 raise Stop(f"product/ holds {len(dirty)} changed or new files that no task of the journal made ({', '.join(line[3:] for line in dirty[:5])}). "
                            "They are the user's: nothing is touched. The user commits them or takes them out, then the same call again")
             if here() != branch:
+                if linked():
+                    raise Stop(f"the project's folder stands on the branch {here()}, the card names {branch}. It is the user's own folder: the flow "
+                               "does not leave their branch. The user switches it, or changes `- Branch:` in kb/project.md, then the same call again")
                 out(PRODUCT, "checkout", "-q", branch)
             state = sync(branch)
             if rule == "separate":
@@ -583,7 +680,8 @@ def status() -> int:
         print("product/: no repository yet")
     else:
         behind = git(PRODUCT, "rev-list", "--count", f"origin/{branch}..{branch}")
-        print(f"product/: {git(PRODUCT, 'rev-parse', '--short', 'HEAD').stdout.strip() or 'no commit'} on {here()}, {len(changes())} changed files"
+        print(f"product/{' (the folder ' + linked() + ' itself, no copy' + ('; this setup stands inside it, use ../' if INSIDE.is_file() else '') + ')' if linked() else ''}: "
+              f"{git(PRODUCT, 'rev-parse', '--short', 'HEAD').stdout.strip() or 'no commit'} on {here()}, {len(changes())} changed files"
               + (f" of {in_the_tree(journal)}" if in_the_tree(journal) and changes() else "") + ", "
               + (f"{behind.stdout.strip()} commits not pushed" if behind.returncode == 0 else "nothing to compare with on the remote"))
     for row in found:
@@ -612,8 +710,16 @@ def brief(name: str) -> int:
     def lower(body: str) -> str:
         return re.sub(r"^#", "###", plain(body), flags=re.M)
 
-    print(f"# Brief: {name}\nFolder: product; every edit and command runs there. Branch: {prefix + name if rule == 'separate' else branch}. "
+    print(f"# Brief: {name}\nFolder: {'..' if INSIDE.is_file() else 'product'}; every edit and command runs there. Branch: {prefix + name if rule == 'separate' else branch}. "
           f"Risk: {row['risk']}.\nYou neither commit nor push. Nothing of this folder (kb/, local/, .claude/) and no word about it goes into product/.")
+    if INSIDE.is_file():
+        print(f"This setup stands inside the project, in {ROOT.name}/, hidden from its git. The project is the folder around it ({linked()}): "
+              "wherever a file of this setup says product/, use ../ from here (`git -C .. status`, `../src/app.py`). There is no product/ "
+              f"and none is made. What stands there and the task did not make is the user's. Nothing under {ROOT.name}/ is ever staged, "
+              "named or changed by the task.")
+    elif linked():
+        print(f"product/ is a link to the user's own folder of the project ({linked()}): no copy stands between. Search with the path product/ "
+              "given: a search from this folder does not go through the link. What stands there and the task did not make is the user's.")
     found = section(journal, name)
     block("The task", found.group(1) if found else "- Asked: " + row["task"])
     block("The project card (kb/project.md)", lower(text))
@@ -653,6 +759,10 @@ def main(argv: list[str]) -> int:
             return status()
         if mode == "times" and not words:
             return times()
+        if mode == "link" and len(words) == 1 and not text:
+            return link(words[0])
+        if mode == "unlink" and not words and not text:
+            return unlink()
         if mode == "check" and not words:
             with lock():
                 card()

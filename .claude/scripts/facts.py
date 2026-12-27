@@ -426,7 +426,9 @@ def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     parser = argparse.ArgumentParser(prog="facts.py", description="The cheap facts about an existing project; details: the head of this file.")
     parser.add_argument("--dir", default="product", help="folder of the project, from the working folder")
-    folder = (ROOT / parser.parse_args(argv).dir).resolve()
+    name = parser.parse_args(argv).dir
+    inside = (ROOT / "local" / "inside").is_file()  # written by lane.py link: the project is the folder around this setup
+    folder = ROOT.parent if inside and name.strip("/\\") == "product" else (ROOT / name).resolve()
     if not folder.is_dir():
         print(f"facts: no folder {folder}")
         return 1
