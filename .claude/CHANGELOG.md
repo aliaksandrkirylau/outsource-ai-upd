@@ -65,3 +65,20 @@ What it costs: the flow and the owner share one tree: a task starts only on a cl
 Files: `.claude/scripts/lane.py`, `test_lane.py`, `checks.py`, `facts.py`, `setup_check.py`, `.claude/hooks/commit_check.py`, `.claude/skills/connect/SKILL.md`, `.claude/agents/scout.md`, `CLAUDE.md`, `README.md`, `guide/install-prompt.md`, `guide/how-to-use.md`, `guide/lessons.md`, `.gitignore`.
 
 Test: `test_lane.py`, 15 tests: two new ones, a task from its start to the pushed branch in a linked folder and in a project around the setup; the typed commit refused in both; the owner's branch not left; `unlink` only without open tasks and without touching the folder; a staged file of the setup refused. The steps of the install prompt were run once by hand on a throwaway repository. Not tried: the prompt pasted into a real session, the session it opens, and whether a session opened in `.workflow/` loads the hooks of that folder (this is what the dry run in `/connect` finds out).
+
+### 2026-12-28: a lighter path for a usual task
+
+Why: the owner checked the balance of speed and quality once more. They are the only reader of the code, they try every feature themselves, and a second or third round after their own try is fine. What has to hold is the function the task asked for; a small flaw of the interface is not worth 20 to 30 more minutes of a task. And they want every feature of a site or a bot walked through by hand at the end, always, while tests and answers of the API stay with the coder.
+
+What changed:
+- Risk: `high` is only what cannot be taken back: money; sign-in, access or secrets; a migration, or deleting or overwriting in bulk; messages to real people. A fragile place of the map, the deploy files, background work on shared data and what strangers supply are `normal`: the orchestrator's look at the diff goes to that place. "As high" in the task still gives the checker.
+- The proof has two parts that do not repeat each other. `by a request` (an API call, a command, a query): the coder, once. `by hand` (the browser, Telegram): the orchestrator's final pass, always for a site or a bot, also when the change sits in the backend. A product without such a face has no pass.
+- The pass: five minutes instead of ten, the main path, one round of fixing instead of two, a page read as text where that is enough. A flaw of look, wording or layout fails no scenario: it is a line `Noticed:` of the report.
+- The product is started once: the coder leaves it up for the pass and writes how to stop it into `local/running.txt`; the orchestrator checks that it answers, starts it itself when it does not, and stops it at the end. `/task` without words stops what a break left up.
+- A tiny task is reported in three lines.
+
+What it costs: a mistake at a fragile place, in a deploy file or in background work is found by one look instead of an attack. A flaw of the interface off the main path reaches the owner. A product left up by the coder runs until the pass ends.
+
+Files: `CLAUDE.md`, `.claude/skills/task/SKILL.md`, `.claude/agents/coder.md`, `.claude/agents/checker.md`, `kb/map.template.md`, `README.md`, `guide/how-to-use.md`, `guide/lessons.md`. No script changed.
+
+Test: `setup_check.py`. Not tried: a task with real agents; whether a product started by the coder is still up when the coder has ended (when it is not, the orchestrator starts it, as before). Expected, not measured: 7 to 10 minutes for a tiny task until the report, 12 to 20 for a usual one, 25 to 35 for a `high` one.

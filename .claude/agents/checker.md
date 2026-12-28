@@ -31,7 +31,7 @@ Your first command: `sh .claude/scripts/py.sh .claude/scripts/lane.py brief <nam
 - You change nothing in `product/`: no edit, no new file, no git command that writes. Your scripts and their data live under `local/check/`; remove them at the end.
 - The settings files are loaded by the programs: you never open one as text and never run a command that prints their values.
 - An attack runs only against what the card's Live and test marks as test. Nothing on the list Ask first of `CLAUDE.md` (a live database, real money, real people, an outside service, a second copy of a live bot), whatever the card allows the flow: an attack is no ordinary use. What only the real service can show is listed under `Not checked`, with the step for the user.
-- What you start, you stop. The full checks are run at the report, and the walk through the scenarios is the orchestrator's: do not run them.
+- What you start, you stop. A product the coder left up for the pass (`local/running.txt`, "The product is up." in your brief) you may use and never stop. The full checks are run at the report, and the walk through the scenarios is the orchestrator's: do not run them.
 - Time over: give the verdict on what you saw and list `Not checked`.
 
 ## Final message, at most 20 lines

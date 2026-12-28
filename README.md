@@ -39,7 +39,7 @@ By hand, with the setup in a folder of its own:
    ```
    /task the /stats command should also show yesterday's payments
    ```
-   The task ends with a report: what was done, what was tested automatically, what is left for you to try, and the commit that waits. You answer yes, or with remarks.
+   The task ends with a report: what was done, what was tested (by tests and requests, and by hand in the browser or in Telegram), what is left for you to try, and the commit that waits. You answer yes, or with remarks.
 
 Needed on the machine: git with your name and email set and access to the repository, Python 3.8 or newer, what the project itself needs to run (Docker, Node, a database), and for the checks in the browser and in Telegram a session with a browser (the desktop app, or Claude in Chrome) where you are signed in to the test account.
 
@@ -56,11 +56,11 @@ flowchart TD
     E --> E2["the first start of the product here"]
     E2 --> F["/task: a sentence"]
     F --> G["the orchestrator reads the map and decides reading, risk, scenarios"]
-    G --> H["one coder in product/: the change, the touched tests, one use in the running product"]
+    G --> H["one coder in product/: the change, the touched tests, requests to the running product"]
     H -- usual --> I["a look at the diff"]
     H -- high --> J["checker: confirms and attacks"]
     H -- tiny --> K
-    I --> K["the end-to-end pass: browser, Telegram, API, data"]
+    I --> K["the final pass by hand: the feature in the browser or in Telegram"]
     J --> K
     K --> L["lane.py report: full checks once, the change is fixed as reported"]
     L --> M{"The report to you: done, tested, to try by hand, risks"}
@@ -75,11 +75,12 @@ Where the time is saved, and what that costs:
 |---|---|---|
 | The project is studied once; a task reads the map, not the code | The reading round of every task | A map line that is wrong misleads until a task corrects it |
 | What is live, what is for tests and what needs no question is settled once | A question at every start of the product | A service nobody could tell about counts as live and is asked for |
-| The flow tries the change itself, in the running product | Most of your own testing | Ten minutes per task; a session with a browser |
+| The flow tries the change itself, in the running product: requests by the coder, then the feature by hand in the browser or in Telegram | Most of your own testing | About five minutes per task; a session with a browser |
+| The walk by hand takes the main path, and only a function that fails returns the task | A second and third round of ten minutes each | A small flaw of look or wording reaches you, named in the report |
 | Only the scenarios the change touches | Full end-to-end runs | A break far from the change can pass |
 | One coder at a time, in the one folder of the project | A second set of installed packages, a busy machine | Tasks given together are built in a row |
 | A task that waits for your yes is put aside | Waiting for you between tasks | Two waiting tasks that change the same lines meet when the second is committed, and need one more round |
-| The independent checker only for risky changes | Six minutes per usual task | A usual change gets one look, by the orchestrator |
+| The independent checker only for what cannot be taken back: money, access, a migration, messages to real people | Six minutes per usual task, ten to fifteen for a task at a fragile place | A usual change gets one look, by the orchestrator |
 | The full checks once per task, only when they are green and take under 120 seconds | Waiting for slow or broken suites | A break far from the change can pass |
 | No test suite is added to a project without one | Writing and running it | Only money, access and data are covered by new tests |
 | A limit for every command, a receipt for the full checks | Hanging commands, repeated runs | Nothing |

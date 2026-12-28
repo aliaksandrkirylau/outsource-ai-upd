@@ -51,14 +51,16 @@ A bot whose only token is the live one cannot be tried in Telegram without stopp
 
 Write what should be different, as you would tell a colleague who knows the project: `/task after a failed payment the user should get a message with a retry button`. Several at once are fine; they are built one after another.
 
-What happens: the map is read; the change is made by one coder in the project's own style; the touched tests run; a risky change is checked by a second agent; then the product is started here and the scenarios the change touches are walked through as a user would: in the browser, in Telegram, by a request, by a look at the data. Then you get the report:
+What happens: the map is read; the change is made by one coder in the project's own style; the touched tests run, and the coder shows by requests to the running product what a request can show (the answer of the API, the row in the data); a change that cannot be taken back (money, access, a migration, messages to real people) is checked by a second agent. Then, always for a site or a bot, the feature is walked through by hand once, as its user meets it: the pages and forms in the browser, the commands, buttons and keyboards in Telegram. Five minutes, the main path. What counts there is that the function works; a small flaw of look or wording is named in the report and does not hold the task up. Then you get the report:
 
 - **What was done**, in words.
-- **Tested automatically**: the tests, and every end-to-end scenario by name with what came back.
+- **Tested**: the tests and requests, and every scenario walked by hand, by name, with what came back.
 - **Not tested, and why.**
 - **Try by hand**: exact steps, only for what needs your own eyes.
 - **Risks**, and the step that brings the change to your users.
 - **Waits for your yes**: the commit message and where the commit goes.
+
+A tiny change (a text, a constant, a small condition) is reported in three lines: what is different, how it was proven, the commit that waits.
 
 Nothing is committed yet. You answer:
 
@@ -103,7 +105,8 @@ Unless the card's section Permissions already allows it:
 | Another push rule | `- Push:` in `kb/project.md`: `working`, `none` or `separate` (with `- Branch prefix:`) |
 | Fewer questions before starts | A line under Permissions in `kb/project.md`, or the answer "always" when the question comes |
 | A service treated as test | Its row in the card's table Live and test |
-| More checking for a task | Say it in the task: "as high". Or add the place to §Fragile places of `kb/map.md` |
+| More checking for a task | Say it in the task: "as high". Without it the second agent comes only for money, access or secrets, a migration or deleting in bulk, and messages to real people |
+| A longer or stricter walk by hand | The five minutes and the one round of fixing in `.claude/skills/task/SKILL.md`, §The end-to-end pass |
 | The full checks to run, or not to | The row `Full checks` in the card's section Commands: a task runs it when it is there |
 | Another budget for the full checks | `BUDGET` and `LIMIT` in `.claude/scripts/lane.py` |
 | A cheaper independent check | `model: sonnet` in `.claude/agents/checker.md`: faster, finds less |

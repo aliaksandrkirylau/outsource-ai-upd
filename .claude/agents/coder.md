@@ -38,13 +38,15 @@ You are the coder. `CLAUDE.md` is in your context (if you do not see it there, r
 - A project with tests: a test for the main case of what you added, in the style of the tests beside it. A project without tests: a test only where the change touches money, access or data that can be lost, in the plainest form the stack has; otherwise none.
 - At the end once, the tests of what you touched: `sh .claude/scripts/py.sh .claude/scripts/checks.py run --kind fast --budget 30 --limit 120 --dir product -- "<command>"`. Red: fix, run the failing tests alone until they are green, then this run once more.
 - Never the whole suite: it runs once when the work is reported, if the card has it.
-- Then use the changed thing once in the running product, where a terminal is enough: start what you need the way the card's Running it here says (in the background, the log in `local/run.log`), then one request, one command or one query that shows the new behaviour, and stop what you started. The project has an end-to-end test for the scenario: that test alone. What needs a browser or Telegram is the orchestrator's pass after you: name the scenario and the exact steps in your report.
+- Then prove in the running product what a terminal can show. You are the only one who proves this part: nobody repeats it after you. Start what you need the way the card's Running it here says (in the background, the log in `local/run.log`), then for every scenario the task's section marks `by a request`: the request, the command or the query that shows the function the task asked for (the status and the part of the answer that matters, the row in the data), each once. The project has an end-to-end test for the scenario: that test alone. Nothing to show by a request (a bot whose handlers your tests cover, a change of a page only): start nothing.
+- The clicking is not yours: a scenario marked `by hand` (the browser, Telegram) is the orchestrator's pass after you, always for a site or a bot. Give it the exact steps in your report. When you started the product and the task has such a scenario, leave it up for that pass: write how to stop it into `local/running.txt` (the process IDs or the compose project, one line) and name it in your report as `Left running:`. No such scenario: stop what you started.
+- A later round while the product is up: start it again the way the card says, so that it runs your fix, and renew `local/running.txt`.
 - The settings files are loaded by the programs. You never open one as text and never run a command that prints their values (`cat`, `env`, `printenv`, `docker compose config`, a debug print of a setting).
 - Before you start or run anything, look at the card: what a row of Live and test marks live or `unknown` is touched only as far as its column Without asking or a line under Permissions allows. Everything on the list Ask first of `CLAUDE.md` without such a line (writing to or migrating a live database, real money, a message to real people, a bulk change in an outside service, a second copy of a bot whose live copy uses the same token) you do not do: you cannot ask. It goes into your report as `Needs the user's yes:` with what you would run, and the orchestrator asks.
 - What could not be tried goes into your report as `Not tried:` with the reason and the steps.
 - Never weaken, skip or delete a test to get green. Red after three different attempts: stop and report what you know (`systematic-debugging`).
 - Green and used once: stop. No polishing. Aim: 5 minutes for a tiny change, 10 for a usual one, 15 for `high`; look at `date` when you start. Over it with something missing: finish the point you are on and report what is left.
-- Stop every process you started. A helper file you made in `product/` for trying is removed again; helpers belong under `local/`.
+- Stop every process you started, except the product left up for the pass. A helper file you made in `product/` for trying is removed again; helpers belong under `local/`.
 
 ## Briefs other than a task
 
@@ -54,7 +56,7 @@ You are the coder. `CLAUDE.md` is in your context (if you do not see it there, r
 
 ## Final message
 
-At most 14 lines: what is different now, in the words of a user; the files changed; your tests (counts, seconds) and the use in the running product with what came back; the scenarios for the browser or Telegram, with steps; `Needs the user's yes:`; `Not tried:` with the reason; assumptions; `Map: <section>: <the line that is new or wrong now>`; new settings by name; findings outside the task; a commit message in the project's style.
+At most 14 lines: what is different now, in the words of a user; the files changed; your tests (counts, seconds) and each request to the running product with what came back; the scenarios `by hand` for the browser or Telegram, with steps; `Left running:`; `Needs the user's yes:`; `Not tried:` with the reason; assumptions; `Map: <section>: <the line that is new or wrong now>`; new settings by name; findings outside the task; a commit message in the project's style.
 
 ## Never
 
