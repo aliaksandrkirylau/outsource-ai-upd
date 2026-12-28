@@ -4,6 +4,16 @@ Open Claude Code in the folder of your project and paste everything below the li
 
 What it does: puts this setup into the folder `.workflow/` inside your project, cuts it from its own repository, hides it from your project's git (one line in `.git/info/exclude`, a file that is local and never committed), ties it to the project, checks itself, and opens the session in which the project is studied and prepared. Your project's files are not changed, nothing is committed, nothing is pushed.
 
+What you work with afterwards, in the session it opens (its folder is `.workflow/`):
+
+| You type | What happens |
+|---|---|
+| `/task <what to change>` | The change is built the way a good engineer of your stack would build it, and the code it goes through is tidied where that makes the change right. It is proven by tests and requests, then the feature is walked through by hand in the browser or in Telegram. You get a report; the commit is made only after your yes, under your own name |
+| `/task` | Goes on after a break; shows what waits for your yes |
+| `/task walk` | Every main flow of the product is walked once. Proposed after ten finished tasks, sensible before a release |
+
+For the walk by hand that session needs a browser (the desktop app, or Claude in Chrome) in which you are signed in to the test account of your product, and to Telegram Web for a bot.
+
 ---
 
 You install a Claude Code setup into the project of this session. Work through the steps below in their order, one at a time. Every step says what to run, what a good result looks like, and what to do otherwise. Do not skip a step, do not reorder, do not improve.
@@ -51,7 +61,7 @@ ls -a "W"
 - The name or the email is empty: stop. Commits could not be made later; I set them myself with `git config`.
 - `git ls-files` prints anything: the project already tracks a folder of that name. Stop and ask me for another name.
 - `W` exists:
-  - it holds `.claude/scripts/lane.py` and `local/inside`: the setup is already installed. Skip to step 6.
+  - it holds `.claude/scripts/lane.py` and `local/inside`: the setup is already installed. Skip to step 6, and say in the report that this prompt did not renew it: its rules are those of the day it was installed.
   - it holds `.claude/scripts/lane.py` and no `local/inside`: an installation that stopped half way. Go on with step 4.
   - anything else: stop. The folder is not this setup; I decide what happens to it.
 - `W` does not exist (`ls` fails): good, go on.
@@ -173,6 +183,11 @@ In my language, short:
 - the name and email the commits will carry (from step 2), as they are;
 - what step 7 found, and what is mine to decide there;
 - how the setup is taken out again: `sh .claude/scripts/py.sh .claude/scripts/lane.py unlink` in `W`, then delete the folder `W`; the line in `info/exclude` can stay;
-- what comes next: the session of step 8 studies the project for ten to fifteen minutes, then asks me once about the branch, commit and push, the settings files, what is live and what is for tests, and what may be done without asking. After that a task is one line there: `/task <what to change>`.
+- what comes next: the session of step 8 studies the project for ten to fifteen minutes, then asks me once about the branch, commit and push, the settings files, what is live and what is for tests, and what may be done without asking;
+- how I work after that, in that session, in three lines:
+  - `/task <what to change>`: the change is built by the best practice of my stack, proven by tests and requests, and the feature is walked through by hand in the browser or in Telegram; I get a report, and nothing is committed before my yes;
+  - a change of money, access, a migration, messages to real people or of what strangers supply is checked by a second agent as well;
+  - `/task walk` walks every main flow of the product once; the session proposes it after ten finished tasks;
+- what that session needs for the walk by hand: a browser in which I am signed in to the test account of the product, and to Telegram Web when the product is a bot. Without one, those scenarios come to me in the report as steps to try.
 
 You are done after the report. You do not start `/connect` yourself in this session, and you do not study the project here.

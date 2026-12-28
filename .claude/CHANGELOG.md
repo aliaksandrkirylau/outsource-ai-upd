@@ -102,3 +102,11 @@ What it costs: two to five minutes more per usual task; a walk of ten to twenty 
 Files: `CLAUDE.md`, `.claude/skills/task/SKILL.md`, `.claude/agents/coder.md`, `.claude/agents/checker.md`, `.claude/scripts/lane.py`, `test_lane.py`, `kb/map.template.md`, `README.md`, `guide/how-to-use.md`, `guide/lessons.md`. New command of a script: `lane.py walked`; `.claude/settings.json` is unchanged.
 
 Test: `test_lane.py`, 16 tests: the new one lands three tasks with the reminder set to two: it comes at the second landing in `land` and `status`, `walked` needs its words and writes one line under Log, and the count starts again. `setup_check.py`. Not tried: a task and a walk with real agents. Expected, not measured: 15 to 25 minutes for a usual task until the report.
+
+### 2026-12-28: the install prompt tells what the flow does now
+
+Why: the prompt described the work after the installation in one line, from before the last two changes of the flow.
+
+What changed, in `guide/install-prompt.md`: above the line, a table of the three things the owner types afterwards (`/task <what to change>`, `/task`, `/task walk`) and what the walk by hand needs (a browser signed in to the test account, Telegram Web for a bot). Step 2: a setup that is already installed is not renewed by the prompt, and the report says so. Step 9: the report tells how a task goes now, which changes get the second agent, the full walk, and what the session needs for the walk by hand. The steps that install (1 to 8) are as they were.
+
+Test: none run: only words for the owner changed, no command of the prompt.
