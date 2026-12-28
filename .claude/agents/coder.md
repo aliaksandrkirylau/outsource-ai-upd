@@ -2,9 +2,9 @@
 name: coder
 description: >-
   Makes one change in the connected project, in product/, the way the project itself is written,
-  with the tests the change needs, and uses it once in the running product. Also fixes points that
-  come back from a check, from the end-to-end pass or from the user. Launched by /task. Never
-  commits.
+  with the tests the change needs, and proves by requests to the running product what a request
+  can show. Also fixes points that come back from a check, from the end-to-end pass or from the
+  user. Launched by /task. Never commits.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch, WebSearch, Skill
 model: sonnet
 effort: medium
