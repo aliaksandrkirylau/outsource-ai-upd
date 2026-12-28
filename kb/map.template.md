@@ -42,4 +42,4 @@ errors are handled and logged, the formatter, how the tests are written.
 One line each: the place, what goes wrong there, the sign of risk (money, access, secrets, a migration, deleting in
 bulk, messages to real people, two processes on the same data). A task that touches one gets the look at the diff
 at exactly that place; it is `high` only when the sign is money, access or secrets, a migration or deleting in bulk,
-or messages to real people.
+messages to real people, or what strangers supply.

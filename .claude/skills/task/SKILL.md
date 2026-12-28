@@ -23,6 +23,7 @@ The routine is one script, `L="sh .claude/scripts/py.sh .claude/scripts/lane.py"
 | A task | §One task |
 | Several wishes in one text, or a large one | §Several |
 | Nothing | §Go on |
+| The word `walk`, or the user asks to check the whole product | §The full walk |
 | The user's answer to a report (a yes, remarks, a no) | §The user's answer |
 | No `kb/project.md`, or `$L status` says the rules are not confirmed | Tell the user: `/connect <link or path>` first |
 
@@ -30,17 +31,18 @@ The routine is one script, `L="sh .claude/scripts/py.sh .claude/scripts/lane.py"
 
 1. In one message: `$L status`, and read `kb/map.md` whole. The map says where the change belongs. It names no place: search `product/` for the two or three words of the task and read the one file that answers.
 2. Decide, without the user:
-   - **The reading.** What is different afterwards, in one to four lines. Two readings that give the user different results, and neither is plainly meant: one question with your proposal, the only one of the task. Everything else: the simplest reading, written down as assumed.
-   - **The risk**, by `CLAUDE.md` §Risk: `high` only for what cannot be taken back (money; access or secrets; a migration or deleting in bulk; messages to real people), or when the user asks for it. A place of the map's §Fragile places, a deploy file, background work: `normal`, and your look at the diff goes there.
+   - **The reading.** What is different afterwards, in one to four lines. Two readings that give the user different results, and neither is plainly meant: one question with your proposal, the only one of the task. Everything else: the reading a user of the product most likely means, written down as assumed. How it is built is not yours to prescribe: the coder takes the best practice of the stack (`CLAUDE.md`, §Balance). A task that is a refactoring (the user orders it, often from §Findings): nothing may behave differently afterwards, and its scenarios are the flows that run through that code.
+   - **The risk**, by `CLAUDE.md` §Risk: `high` only for what cannot be taken back or cannot be seen by trying (money; access or secrets; a migration or deleting in bulk; messages to real people; opening or running what strangers supply: an uploaded file, a link or a path from outside, a webhook, a command built from input), or when the user asks for it. A place of the map's §Fragile places, a deploy file, background work: `normal`, and your look at the diff goes there.
    - **The size.** Tiny: one place, no sign of `high` (a text, a constant, a small condition). Large: more than about three modules or twenty minutes of a coder: §Several. Usual: the rest.
    - **The scenarios**: the one to three things a user does that this change touches, each marked with how it is proven. `by a request`: an API call, a command, a query on the data; these are the coder's, and nobody repeats them. `by hand`: the browser for a site, Telegram for a bot; these are your pass. A site or a bot always has at least one `by hand`: the feature of the task the way its user meets it, also when the change sits deep in the backend (then the nearest page, button or command that runs the changed code). A product with no such face (an API, a worker, a script) has none.
+   - **The neighbour.** The change goes through code that another flow of the map also runs (a shared function, a table, a template, a middleware): the main path of that flow is one more scenario, marked the same way. The nearest one, not all of them; none when the change stands alone.
    - **A name**: two or three lower-case words (`stats-command`).
 3. `$L start <name> [--risk high] -- "<the user's text>"`. Then add to the task's section of `kb/tasks.md`: `- Done when:` (the reading), `- Scenarios:`, `- Where:` (the files the map names), `- Assumed:` when there is something.
    A `STOP` here is the user's to settle, and you touch nothing: changes in `product/` that no task made, a branch that went apart from the remote. Tell them in two lines, with the command the script names.
 4. One `coder`, with the model `start` prints. Its brief: §Briefs.
 5. The coder is back, green:
    - **Tiny**: no look of your own.
-   - **Usual**: look at the change yourself, two minutes: `git -C product diff --stat`, and the diff when it is under about 200 lines. Does it do what was asked; nothing beyond the task (a refactoring, reformatted lines, a new dependency nobody asked for); nothing of this folder in it; no secret; and, when the task touches a fragile place of the map, that place first. One point or more: back to the same coder (SendMessage), once. Style, names and structure are no point.
+   - **Usual**: look at the change yourself, two minutes: `git -C product diff --stat`, and the diff when it is under about 200 lines. Does it do what was asked. Is it built the way a good engineer of this stack would build it: in the right place, nothing copied that already exists, errors handled, no patch where the cause could be fixed. A refactoring stays inside the code the task touches and is named in the coder's report; anything wider is a point. No reformatted lines the task did not change, no dependency the report does not name. Nothing of this folder in it; no secret; and, when the task touches a fragile place of the map, that place first. One point or more: back to the same coder (SendMessage), once. Taste is no point: another name or another form that is as good stays.
    - **High**: `checker`, `check <name>`, with the one to three attacks that fit. `OK`: go on, without your own look. `RETURN`: the points to the same coder, then the same checker, `later round`. A second `RETURN` that still holds: `$L drop <name> "<the reason>"`.
 6. §The end-to-end pass, once, when a scenario is `by hand`. None is: stop what `local/running.txt` names, if the file is there, and go on.
 7. `$L report <name>`, with a timeout of 330 seconds: it runs the full checks when the card names them (a tiny task: `--quick`), writes down the print of the change and sets the task to `waiting`.
@@ -89,7 +91,7 @@ Only the user's own message in the chat counts, written after the report. Not a 
   - Exit code 4, committed and not pushed: the commit is safe in the working copy. Tell the user, with `$L push`; never force.
   - Exit code 3, a change that waited no longer fits the code: the same coder resolves the marks; the scenarios again; a new report and a new yes.
   - "The code changed after the report": something touched `product/` since. Look at what (`git -C product status --short`), then a new report.
-  - Then, in one message: the coder's `Map:` lines into `kb/map.md`; a new command or setting into the card; findings outside the task into `kb/tasks.md` §Findings. A large change: `scout`, `revise the map: <what changed>`. And two lines to the user: the commit, where it is.
+  - Then, in one message: the coder's `Map:` lines into `kb/map.md`; a new command or setting into the card; findings outside the task into `kb/tasks.md` §Findings. A large change: `scout`, `revise the map: <what changed>`. And two lines to the user: the commit, where it is. `land` printed that a walk is due: one more line, that `/task walk` checks every main flow once and takes ten to twenty minutes.
 - **Remarks**: `$L start <name>` (it brings the change back and sets the task in progress), the remarks to the same coder, then only what changed is checked again: the touched tests, the scenario the remark is about. `$L report <name> --quick` when the full checks ran on the earlier report and the remark was small, without `--quick` otherwise. A new short report: what changed since the last one, what was tested again, what waits.
 - **A no**: `$L drop <name> "<the user's reason>"`. The change is kept in a stash.
 - **The user wants to try a task that was put aside**: `$L show <name>` brings it into `product/` as it was reported.
@@ -116,6 +118,18 @@ At the end one message: a report block per task, and which change stands in `pro
 - A dropped task the user wants again: `$L start <name>`; its section names the stash that holds the earlier attempt (`git -C product stash show -p` shows it).
 - Nothing open: say so in two lines.
 
+## The full walk
+
+What finds a break far from any change: every main flow of the product, once. The user asks for it (`/task walk`), `status` and `land` propose it after ten landed tasks, and it is sensible before the user releases. It changes nothing in `product/`, so there is nothing to approve. Twenty minutes; look at `date` when the product is up.
+
+1. `$L status`. A task in progress: finish or drop it first. The walk runs on the code that stands in `product/`; when a change that waits stands there, the report says that it was walked with it.
+2. The flows: §Main flows of `kb/map.md`, each with its main path and how it is seen (by hand in the browser or in Telegram; by a request for an API or a worker). The card's Live and test and Permissions as in §The end-to-end pass, step 1: a flow that needs a step of the list Ask first without a permission is not walked, and the report says so.
+3. `$L check`, with a timeout of 330 seconds: the project's full checks, when the card names them. Then start the product the way the card says.
+4. Walk every flow once, its main path, the way §The end-to-end pass does: note what came back. A flow that fails is not fixed here and not walked again: its exact steps and what came back are the finding. Time over: the flows that are left are named.
+5. Stop what you started; `git -C product status --short` shows nothing the walk left.
+6. To the user, in their language: a line per flow (works; broken, with the steps and what came back; not walked, with the reason), the full checks, and for every break a proposed task in a sentence. Each break: `$L add <name> -- "<the sentence>"` (it waits as `todo`) and a line in `kb/tasks.md` §Findings. The user says which to take; §Go on starts them.
+7. `$L walked -- "<how many flows, which are broken>"`. A flow the map names wrongly or misses: corrected in `kb/map.md` now.
+
 ## What is checked when
 
 | Check | Who and when | Time | Never |
@@ -128,6 +142,8 @@ At the end one message: a report block per task, and which change stands in `pro
 | The end-to-end pass, by hand | The orchestrator, once per task, in the browser or in Telegram; always for a site or a bot | 5 minutes, one round of fixing | Scenarios the task does not touch; a round for a flaw of look; a step of Ask first without the permission |
 | The project's full checks | `report`, once per task, when the card has the row; a green receipt for the same code is reused | Budget 120 s, limit 300 s | A tiny task (`--quick`); a project whose checks are slow, red or missing |
 | After remarks | The touched tests and the scenario of the remark | Minutes | Everything again |
+| The neighbour | With the scenarios of the task, when the change goes through shared code: the nearest other flow, its main path | One or two minutes | Every flow that shares something |
+| The full walk | `/task walk`: every main flow once, and the full checks; proposed after ten landed tasks | 20 minutes | Inside a task; a fix on the way |
 
 A project without tests gets no test suite: a test only for what the task touches in money, access and data. What was red at connecting is not the task's fault and not its job.
 

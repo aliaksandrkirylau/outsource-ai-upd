@@ -490,7 +490,30 @@ def the_setup_stands_inside_the_project(f):
     expect(code == 0 and "stands inside it" in out and "No project card yet" in out, out)
 
 
-TESTS = ((a_task_from_its_start_to_the_pushed_branch, {}), (a_change_after_the_report_needs_a_new_report, {}),
+def a_full_walk_is_due_after_some_landed_tasks(f):
+    script = f.root / ".claude" / "scripts" / "lane.py"
+    text = script.read_text(encoding="utf-8")
+    expect("WALK_EVERY = 10 " in text, "the constant of the reminder")
+    script.write_bytes(text.replace("WALK_EVERY = 10 ", "WALK_EVERY = 2 ").encode("utf-8"))
+    due = "tasks landed since every main flow of the product was last walked"
+    for at, name in enumerate(("alpha", "beta", "gamma")):
+        expect(f.lane("start", name, "--", "Add " + name)[0] == 0, "start " + name)
+        f.write(f"src/{name}.py", "A = 1\n")
+        f.accept(name)
+        code, out = f.lane("land", name, "-m", "Add " + name)
+        expect(code == 0 and (due in out) == (at == 1), out)  # the second landing reminds; the third comes after the walk
+        expect((due in f.lane("status")[1]) == (at == 1), "status after " + name)
+        if at == 1:
+            code, out = f.lane("walked")
+            expect(code == 1 and "what it found" in out and "- Walked:" not in f.journal(), out)
+            code, out = f.lane("walked", "--", "4 flows walked,", "none broken")
+            expect(code == 0 and "WALKED" in out and ", 2 done: 4 flows walked, none broken\n" in f.journal(), out + f.journal())
+            expect(f.journal().index("## Log") < f.journal().index("- Walked:") < f.journal().index("### alpha"), f.journal())
+    expect(f.lane("walked", "--", "again")[0] == 0 and f.journal().count("- Walked:") == 2 and "| done |" in f.journal(), f.journal())
+    expect(f.lane("times")[1].count("min  ") == 3, "the journal is still read after a walk")
+
+
+TESTS = ((a_full_walk_is_due_after_some_landed_tasks, {"rule": "none"}), (a_task_from_its_start_to_the_pushed_branch, {}), (a_change_after_the_report_needs_a_new_report, {}),
          (tasks_wait_side_by_side_and_land_on_their_own, {}), (a_change_that_waited_and_no_longer_fits, {}),
          (the_commit_check_runs_inside, {}), (only_the_script_commits_in_the_product, {}),
          (the_rule_none_commits_and_pushes_nothing, {"rule": "none"}),

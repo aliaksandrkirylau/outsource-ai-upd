@@ -77,10 +77,12 @@ Where the time is saved, and what that costs:
 | What is live, what is for tests and what needs no question is settled once | A question at every start of the product | A service nobody could tell about counts as live and is asked for |
 | The flow tries the change itself, in the running product: requests by the coder, then the feature by hand in the browser or in Telegram | Most of your own testing | About five minutes per task; a session with a browser |
 | The walk by hand takes the main path, and only a function that fails returns the task | A second and third round of ten minutes each | A small flaw of look or wording reaches you, named in the report |
-| Only the scenarios the change touches | Full end-to-end runs | A break far from the change can pass |
+| Only the scenarios the change touches, and the nearest flow that shares the changed code | Full end-to-end runs in every task | A break far from the change passes until the next `/task walk` |
+| `/task walk`: every main flow once, proposed after ten finished tasks | Finding out from your users | Ten to twenty minutes each time |
+| The code is built the way a good engineer of the stack would, and tidied where a task goes through it | Patches that pile up and slow every later task | Two to five minutes per task; a larger refactoring is a task you order |
 | One coder at a time, in the one folder of the project | A second set of installed packages, a busy machine | Tasks given together are built in a row |
 | A task that waits for your yes is put aside | Waiting for you between tasks | Two waiting tasks that change the same lines meet when the second is committed, and need one more round |
-| The independent checker only for what cannot be taken back: money, access, a migration, messages to real people | Six minutes per usual task, ten to fifteen for a task at a fragile place | A usual change gets one look, by the orchestrator |
+| The independent checker only for what cannot be taken back or seen by trying: money, access, a migration, messages to real people, what strangers supply | Six minutes per usual task, ten to fifteen for a task at a fragile place | A usual change gets one look, by the orchestrator |
 | The full checks once per task, only when they are green and take under 120 seconds | Waiting for slow or broken suites | A break far from the change can pass |
 | No test suite is added to a project without one | Writing and running it | Only money, access and data are covered by new tests |
 | A limit for every command, a receipt for the full checks | Hanging commands, repeated runs | Nothing |

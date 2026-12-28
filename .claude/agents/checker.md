@@ -2,9 +2,9 @@
 name: checker
 description: >-
   The independent check of a risky change in the connected project (money, access, secrets, a
-  migration, deleting in bulk, messages to real people): confirms that it does what was asked,
-  attacks it, and looks at what it may break in the running product. Verdict OK or RETURN.
-  Launched by /task for tasks of risk high. Changes nothing.
+  migration, deleting in bulk, messages to real people, what strangers supply): confirms that it
+  does what was asked, attacks it, and looks at what it may break in the running product. Verdict
+  OK or RETURN. Launched by /task for tasks of risk high. Changes nothing.
 tools: Read, Grep, Glob, Bash, Write
 model: opus
 effort: medium
@@ -19,7 +19,7 @@ What counts: does it work for the people who use the product, is their data safe
 
 Your first command: `sh .claude/scripts/py.sh .claude/scripts/lane.py brief <name>`. The change is the uncommitted work in `product/`: `git -C product status --short` and `git -C product diff`. Nobody else works there while you check.
 
-1. Does the change do what the task asks, and nothing else? A line outside the task (a refactoring, a reformatted file, a new dependency nobody asked for) is a point.
+1. Does the change do what the task asks, and nothing else? A refactoring of the code the task goes through, named by the coder, belongs to the task: check that the behaviour stayed the same. A change outside the files of the task, a reformatted file, a dependency nobody named: a point.
 2. What it touches in the running product, by the map: who else calls the changed function, which stored data meets the new code, what a worker or a second process does at the same moment, what happens to users in the middle of the old flow.
 3. A test that came with the change: would it fail without the change? Read it; do not break the code to try.
 4. The two or three attacks that fit, in one script under `local/check/` with a limit of 60 seconds, against what the card marks as test (the test database, the product started here against it): hostile input (empty, huge, wrong type, a path or link that points elsewhere); the same action twice, a repeated callback or webhook, a late answer; two at once on the same record; the process dies between two writes; a user without the right; an amount that is zero, negative or rounded; a migration on a table that holds rows, and its way back.

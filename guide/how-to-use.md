@@ -8,6 +8,7 @@
 | `/connect again` | The project changed a lot outside this folder: the card and the map are brought up to date |
 | `/task <what to change>` | A sentence or a few: the change is made, tried end to end and reported. It is committed after your yes |
 | `/task` | Goes on after an interruption; shows what waits for your yes |
+| `/task walk` | Every main flow of the product is walked once, by hand and by requests, and the full checks run. What is broken becomes a proposed task. Ten to twenty minutes; proposed after ten finished tasks, sensible before a release |
 | `/claude-setup <what>` | Changes the setup itself, in a separate session |
 
 ## Connecting
@@ -51,7 +52,7 @@ A bot whose only token is the live one cannot be tried in Telegram without stopp
 
 Write what should be different, as you would tell a colleague who knows the project: `/task after a failed payment the user should get a message with a retry button`. Several at once are fine; they are built one after another.
 
-What happens: the map is read; the change is made by one coder in the project's own style; the touched tests run, and the coder shows by requests to the running product what a request can show (the answer of the API, the row in the data); a change that cannot be taken back (money, access, a migration, messages to real people) is checked by a second agent. Then, always for a site or a bot, the feature is walked through by hand once, as its user meets it: the pages and forms in the browser, the commands, buttons and keyboards in Telegram. Five minutes, the main path. What counts there is that the function works; a small flaw of look or wording is named in the report and does not hold the task up. Then you get the report:
+What happens: the map is read; the change is made by one coder in the project's own style, the way a good engineer of the stack would build it and not as the quickest patch, and the code it goes through is tidied where that makes the change right (the report says what was refactored); the touched tests run, and the coder shows by requests to the running product what a request can show (the answer of the API, the row in the data); a change that cannot be taken back or cannot be seen by trying (money, access, a migration, messages to real people, files and links that strangers supply) is checked by a second agent. When the change goes through code that another flow shares, that flow is tried once as well. Then, always for a site or a bot, the feature is walked through by hand once, as its user meets it: the pages and forms in the browser, the commands, buttons and keyboards in Telegram. Five minutes, the main path. What counts there is that the function works; a small flaw of look or wording is named in the report and does not hold the task up. Then you get the report:
 
 - **What was done**, in words.
 - **Tested**: the tests and requests, and every scenario walked by hand, by name, with what came back.
@@ -105,7 +106,9 @@ Unless the card's section Permissions already allows it:
 | Another push rule | `- Push:` in `kb/project.md`: `working`, `none` or `separate` (with `- Branch prefix:`) |
 | Fewer questions before starts | A line under Permissions in `kb/project.md`, or the answer "always" when the question comes |
 | A service treated as test | Its row in the card's table Live and test |
-| More checking for a task | Say it in the task: "as high". Without it the second agent comes only for money, access or secrets, a migration or deleting in bulk, and messages to real people |
+| More checking for a task | Say it in the task: "as high". Without it the second agent comes only for money, access or secrets, a migration or deleting in bulk, messages to real people, and what strangers supply |
+| A larger refactoring | Order it as a task: `/task split handlers.py by feature, nothing may behave differently`. What the coders saw on the way stands in `kb/tasks.md`, §Findings |
+| The reminder of a full walk earlier or later | `WALK_EVERY` in `.claude/scripts/lane.py` |
 | A longer or stricter walk by hand | The five minutes and the one round of fixing in `.claude/skills/task/SKILL.md`, §The end-to-end pass |
 | The full checks to run, or not to | The row `Full checks` in the card's section Commands: a task runs it when it is there |
 | Another budget for the full checks | `BUDGET` and `LIMIT` in `.claude/scripts/lane.py` |

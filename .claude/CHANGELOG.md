@@ -82,3 +82,23 @@ What it costs: a mistake at a fragile place, in a deploy file or in background w
 Files: `CLAUDE.md`, `.claude/skills/task/SKILL.md`, `.claude/agents/coder.md`, `.claude/agents/checker.md`, `kb/map.template.md`, `README.md`, `guide/how-to-use.md`, `guide/lessons.md`. No script changed.
 
 Test: `setup_check.py`. Not tried: a task with real agents; whether a product started by the coder is still up when the coder has ended (when it is not, the orchestrator starts it, as before). Expected, not measured: 7 to 10 minutes for a tiny task until the report, 12 to 20 for a usual one, 25 to 35 for a `high` one.
+
+### 2026-12-28: best practice and bounded refactoring, the neighbour scenario, the full walk
+
+Why: the owner asked what the lighter path costs over a long time, and then for four changes. Refactoring must not be forbidden, and a task has to take the best solution by the practice of the stack, not always the simplest. A break far from a change must be caught. And the two corrections proposed with the answer: what strangers supply is risky again, and the whole product is walked from time to time.
+
+What changed:
+- The solution: what a good engineer of the project's stack would choose for this project (the right place, what exists reused, the cause fixed, the data modelled properly, the framework used as meant), not the quickest patch and not a construction for a future nobody asked for. A gap in how to build something is filled by the best practice of the stack; a gap in what was asked by the most likely reading.
+- Refactoring belongs to a task where the task goes through the code: inside the files of the task, the behaviour unchanged, named in the report (`Refactored:`). A wider one is a finding and a task the owner orders. Still no reformatting of untouched lines; a new dependency only as the standard answer of the stack, named.
+- Where the project's own way is a known bad practice, new code does it right and the old place is a finding.
+- The orchestrator's look at the diff also asks whether the change is built well; taste is no point.
+- Risk: opening or running what strangers supply is `high` again (five signs).
+- The neighbour: when the change goes through code another flow shares, the main path of the nearest such flow is one more scenario.
+- `/task walk`: every main flow of the map once, by hand and by requests, and the full checks; nothing is changed, a break becomes a task `todo` and a finding. `lane.py walked -- "<what was found>"` writes it into the journal; `status` and `land` remind after ten landed tasks (`WALK_EVERY`).
+- The coder's aim: 12 minutes for a usual task, 18 for a `high` one.
+
+What it costs: two to five minutes more per usual task; a walk of ten to twenty minutes per ten tasks; diffs that hold a refactoring beside the change, which the owner reads in the report.
+
+Files: `CLAUDE.md`, `.claude/skills/task/SKILL.md`, `.claude/agents/coder.md`, `.claude/agents/checker.md`, `.claude/scripts/lane.py`, `test_lane.py`, `kb/map.template.md`, `README.md`, `guide/how-to-use.md`, `guide/lessons.md`. New command of a script: `lane.py walked`; `.claude/settings.json` is unchanged.
+
+Test: `test_lane.py`, 16 tests: the new one lands three tasks with the reminder set to two: it comes at the second landing in `land` and `status`, `walked` needs its words and writes one line under Log, and the count starts again. `setup_check.py`. Not tried: a task and a walk with real agents. Expected, not measured: 15 to 25 minutes for a usual task until the report.

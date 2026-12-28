@@ -18,6 +18,8 @@ before the user has approved the task, and nothing of this folder ever enters th
   $L push [<name>]                             push what is committed, by the rule of the card (after a failed push)
   $L drop <name> ["<reason>"]                  give a task up: its change is kept in a stash of product/, nothing is deleted
   $L times                                     minutes per landed task
+  $L walked -- "<what was found>"              every main flow of the product was walked once: written down; status and land
+                                               remind of the next walk after ten landed tasks
   $L link <path>                               at connecting: product/ becomes a link to the user's own folder of the project;
                                                `link ..` when this folder stands inside the project: hidden from its git, no link
   $L unlink                                    take that tie away; the project's folder is not touched
@@ -75,6 +77,8 @@ ACTIVE = ("in-progress", "waiting")
 ASIDE = "lane waiting "  # the message of the stash that holds a change put aside
 BUDGET, LIMIT = 120, 300  # seconds for the full checks: over the first is a line in the output, at the second they are stopped
 CLOCK = "%Y-%m-%d %H:%M"
+WALK_EVERY = 10  # landed tasks after which status and land remind of a full walk through the product
+WALKED = re.compile(r"^- Walked: [\d: -]+, (\d+) done\b", re.M)
 ME = "sh .claude/scripts/py.sh .claude/scripts/lane.py"
 JOURNAL = """# Tasks
 
@@ -194,6 +198,26 @@ def note(text: str, name: str, line: str) -> str:
         return text.rstrip("\n") + f"\n\n### {name}\n\n{line}\n"
     rest = text[found.end():]
     return text[:found.start()] + found.group(0).rstrip("\n") + "\n" + line + "\n" + ("\n" + rest if rest else "")
+
+
+def walk_due(text: str) -> str:
+    """The line that reminds of a full walk: tasks landed since the last one (since connecting when there was none)."""
+    landed = sum(row["status"] == "done" for row in rows(text)) - max((int(count) for count in WALKED.findall(text)), default=0)
+    return (f"{landed} tasks landed since every main flow of the product was last walked: `/task walk` does it once, "
+            "sensible before the next release") if landed >= WALK_EVERY else ""
+
+
+def walked(words: str) -> int:
+    with lock():
+        text = tasks()
+        log = re.search(r"^## Log[ \t]*\n", text, re.M)
+        if not log:
+            raise Stop("kb/tasks.md has no section Log: restore the line `## Log`")
+        line = f"- Walked: {now()}, {sum(row['status'] == 'done' for row in rows(text))} done: {' '.join(words.split())}"
+        rest = text[log.end():].lstrip("\n")
+        write_tasks(text[:log.end()] + "\n" + line + "\n" + (("" if rest.startswith("- Walked:") else "\n") + rest if rest else ""))
+    print(f"WALKED: written into kb/tasks.md. The next reminder comes after {WALK_EVERY} landed tasks")
+    return 0
 
 
 def approval(text: str, name: str) -> tuple[str, str]:
@@ -631,6 +655,8 @@ def land(name: str, message: str, push_now: bool) -> int:
             out(PRODUCT, "checkout", "-q", branch)
     print(f"LANDED {name}: {commit[:10]} on {target}, {len(files)} files" + (": " + ", ".join(line.split("\t")[-1] for line in files[:12]) if files else ""))
     print(result)
+    if walk_due(tasks()):
+        print(walk_due(tasks()))
     return code
 
 
@@ -704,6 +730,8 @@ def status() -> int:
             print(f"{row['status']}: {row['name']} ({row['risk']}) {row['task']}")
     print(f"tasks: {sum(r['status'] == 'done' for r in found)} done, {sum(r['status'] == 'dropped' for r in found)} dropped"
           + ("; last done: " + ", ".join(f"{r['name']} {r['commit']}" for r in [r for r in found if r["status"] == "done"][-3:]) if found else ""))
+    if walk_due(journal):
+        print(walk_due(journal))
     return 0
 
 
@@ -770,6 +798,10 @@ def main(argv: list[str]) -> int:
             return status()
         if mode == "times" and not words:
             return times()
+        if mode == "walked" and not words:
+            if not text:
+                raise Stop("a walk is written down with what it found, after --: how many flows were walked, which are broken")
+            return walked(text)
         if mode == "link" and len(words) == 1 and not text:
             return link(words[0])
         if mode == "unlink" and not words and not text:

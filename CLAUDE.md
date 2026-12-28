@@ -17,18 +17,21 @@ One person, an own project that already runs (a bot, a site, a backend service),
 | `/connect <path or link>` | Once per project: `product/` (a path: a link to that folder; a link: a clone), study, card and map, then the one talk about rules, live services and permissions |
 | `/task <what to change>` | Daily: a sentence or a few; ends with a report and waits for the user's yes |
 | `/task` | Go on after a break, a limit or a crash; shows what waits for an approval |
+| `/task walk` | Every main flow of the product walked once, by hand and by requests: what is broken becomes a task for later |
 | `/claude-setup <problem or change>` | Fix this setup itself |
 
 Agents: `scout` (studies the project at connecting), `coder`, `checker` (only for risky changes). The skills launch them; the routine around them (the journal, bringing the branch up to date, full checks, the report point, the approval, commit, push) is `.claude/scripts/lane.py`.
 
 ## Balance of speed and quality
 
-- The changes are small, and nobody but the user reads this code. A task takes the shortest path that keeps the product working, its data whole and its secrets secret.
+- The changes are small, and the project lives for years. A task takes the solution a good engineer of the project's stack would choose for this project: the right place in its structure, what is already there reused and not copied, errors handled, the data modelled properly, the framework used the way it is meant. Not the quickest patch, and not a construction for a future nobody asked for. Time is saved on ceremony (plans, reviews of reviews, checks run twice), never on how the code is built.
 - One coder at a time, in `product/`. No second working copy, no parallel agents: the machine stays free and the installed packages are reused.
-- Follow the project: its branch, its commit style, its structure, names, libraries, formatter, the language of its comments and texts. No refactoring, no new tool and no reformatting that the task did not ask for. The project's own `CLAUDE.md` and README hold for style; they are never edited unless the task says so.
+- Follow the project: its branch, its commit style, its structure, names, libraries, formatter, the language of its comments and texts. Where its own way is a known bad practice (a query glued from strings, a swallowed error), new code does it right, and the old place goes into Findings. No reformatting of lines the task does not change. A new dependency only when it is the standard answer of the stack and writing it by hand would be worse; the report names it. The project's own `CLAUDE.md` and README hold for style; they are never edited unless the task says so.
+- Refactoring belongs to a task where the task goes through the code: what the change touches is left better than it was found, when that is what makes the change right. Logic that would be copied is extracted; a function the task would grow past reason is split; a misleading name in the touched code is corrected. The behaviour stays the same, the touched tests and scenarios prove it, and the report names it. A refactoring beyond the files of the task is not done on the way: it goes into Findings as a task of its own, and the user orders it like any other.
 - Read the map, not the code. A fact about the project that a task found wrong or new goes into the map at once.
 - Effort follows risk (§Risk). Nothing is checked twice on the same code.
-- The proof of a task is the product doing the new thing, in two parts that do not repeat each other. What a test, a request or a query can show is the coder's: its own quick tests and its requests to the running product. What a user sees and clicks is the final pass by hand, always, for a site and for a bot: the feature of the task walked through once in the browser or in Telegram (its pages, buttons, keyboards, answers). A product without such a face (an API, a worker) is proven by the coder's requests alone. Not every scenario of the product: the touched ones.
+- The proof of a task is the product doing the new thing, in two parts that do not repeat each other. What a test, a request or a query can show is the coder's: its own quick tests and its requests to the running product. What a user sees and clicks is the final pass by hand, always, for a site and for a bot: the feature of the task walked through once in the browser or in Telegram (its pages, buttons, keyboards, answers). A product without such a face (an API, a worker) is proven by the coder's requests alone. Not every scenario of the product: the touched ones, and the nearest flow that runs through the same changed code.
+- Every main flow of the product is walked once on `/task walk`: the user asks for it, and the flow proposes it after ten landed tasks. It is what finds a break far from any change.
 - What has to hold is the function the task asked for. A small flaw of look, wording or layout is named in the report and never costs a round: the user says so when it matters.
 - The project's full checks run at most once per task, and only when the card names them (green at connecting, under 120 seconds). A project without tests gets no test suite: a test only for what the task touches in money, access and data. What was red at connecting is not the task's fault and not its job.
 
@@ -37,9 +40,9 @@ Agents: `scout` (studies the project at connecting), `coder`, `checker` (only fo
 | Level | When | Path |
 |---|---|---|
 | `normal` | Everything without a sign of `high` | `coder`; the touched tests; the end-to-end pass; the orchestrator looks at the diff; a tiny change (one place: a text, a constant, a small condition) skips that look and the full checks |
-| `high` | Only what cannot be taken back: money; sign-in, access or secrets; a migration, or deleting or overwriting in bulk; messages to real people | `coder` on Opus, then the independent `checker`, which confirms the change and attacks it; then the end-to-end pass |
+| `high` | What cannot be taken back, or cannot be seen by trying the product: money; sign-in, access or secrets; a migration, or deleting or overwriting in bulk; messages to real people; opening or running what strangers supply (an uploaded file, a link or a path from outside, a webhook, a command built from input) | `coder` on Opus, then the independent `checker`, which confirms the change and attacks it; then the end-to-end pass |
 
-In doubt whether one of these four is touched: `high`. A task takes the level of its riskiest part. Everything else is `normal`, also a place the map lists as fragile, the deploy files, background work on shared data and what strangers supply: there the orchestrator's look at the diff goes to exactly that place. The user can ask for more in the task ("as high").
+In doubt whether one of these five is touched: `high`. A task takes the level of its riskiest part. Everything else is `normal`, also a place the map lists as fragile, the deploy files and background work on shared data: there the orchestrator's look at the diff goes to exactly that place. The user can ask for more in the task ("as high").
 
 ## The project runs here, with its own settings
 
@@ -83,7 +86,7 @@ Measured on an earlier variant: two thirds of a run were agents waiting for comm
 ## Always
 
 - Talk to the user in the language they write in, words before names of tasks. The files of this setup and of `kb/` are in English; code, comments, texts and commit messages of the project follow the project.
-- Two moments belong to the user: the talk at the end of `/connect`, and the yes after each task. Between them the flow does not ask, except before a step of the list Ask first, and at most one question per task when two readings lead to different results for the user; any other gap: the simplest option that is easy to change later, written into the task's section of `kb/tasks.md` as assumed.
+- Two moments belong to the user: the talk at the end of `/connect`, and the yes after each task. Between them the flow does not ask, except before a step of the list Ask first, and at most one question per task when two readings lead to different results for the user; any other gap in what was asked: the reading a user of the product most likely means; a gap in how to build it: the best practice of the stack. Both are written into the task's section of `kb/tasks.md` as assumed.
 - A task that cannot be finished is dropped with its reason (`lane.py drop`: its changes are kept in a stash), and the next one goes on.
 - Never invent a result. "Works" needs a check run in this session, or a valid receipt (`verification-before-completion`). What could not be checked is named in the report.
 
