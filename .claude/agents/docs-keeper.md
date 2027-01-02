@@ -57,6 +57,7 @@ Write what will leave this machine as files in `outbox/PROJ-NNN/` and list them 
 | `<repo>-reply-r<round>-<n>.md` | One reply per remark of a review round: what changed and where, or why nothing changed, in two to four sentences. Listed with the comment ID and the kind (review thread or conversation) the brief gives |
 | `jira-comment.md` | Only when a comment is due: what was done and what is left, for a reader in the team. The developer pastes it |
 
+- A card with rows under §Deviations from the team's rules or §Contracts: the body of the pull request says it in one or two sentences a reviewer of the team can judge: which rule is not followed here and why; what the other side will receive from now on, and whether it may be merged first. The reviewer learns it from you, not from the diff.
 - A card with two repositories has the files of each; each pull request body names the other repository's part in one line and the order in which the two must merge. A pull request number that is not known yet is not invented.
 - Every text follows `.claude/rules/writing-style.md` §Text for the team. Nothing of this knowledge base goes in: no internal ID, no kb path, no mention of agents or of this setup. The ticket key is the one ID that appears. No AI mark: no co-author trailer, no "Generated with" footer.
 

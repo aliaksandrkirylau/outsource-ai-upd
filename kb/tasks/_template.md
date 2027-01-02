@@ -56,6 +56,20 @@ At most 15; close cases are one criterion with a table of cases in its test. Eve
 <The technical plan per repository: modules and functions touched, config keys, tests to add, what already exists in the code (cited as <repo>:<path>:<line>).
 The key technical choice with up to three options, the recommended one first, one line of trade-off each. For two repositories: the order in which their pull requests must merge. One commit per repository is the rule; more only when named here, with the files of each.>
 
+### Contracts
+<Only when the task changes what one repository or service sends and another reads (an endpoint, an event, a shared table, a config key); leave the section out otherwise.
+Before: as it stands on the producer's base branch, cited. Works with the old other side: what happens between the two merges, or while the two deploys are apart.>
+
+| From -> to | Before (`<repo>:<path>:<line>`) | After | Works with the old other side |
+|---|---|---|---|
+| <producer> -> <consumer> | <fields, types, codes> | <the same, changed parts only> | yes: <why> / no: <what makes it safe: the order, a second version, a switch> |
+
+### Deviations from the team's rules
+<Only when the approach breaks a written rule of the team; leave the section out otherwise. The best row is the one the simpler way makes unnecessary.>
+
+| Rule (where it stands) | Why this task needs to break it | The simpler way that keeps it, and why it does not work here |
+|---|---|---|
+
 ### Risks and assumptions
 - Assumption: <a reversible choice made without asking> (reason)
 

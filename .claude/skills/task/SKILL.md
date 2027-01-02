@@ -101,6 +101,8 @@ If its `Repos:` names a repository that `Base read at:` lacks: do the Base point
 Show the planner's final message compactly: it is the digest in the order of this checkpoint (`.claude/agents/planner.md` §Final message). Read the Card yourself (`sh .claude/scripts/py.sh .claude/scripts/kb_section.py <card> Card`) only for a point the digest lacks.
 Add: the key, Jira status, sprint, estimate and requirement IDs; the branch name and the worktree folder per repository; the risk level with its reason and what the card review changed; the coder's model when it is not the default; the path of the card. The developer may set another risk level (the planner writes it into the header); raised to `high`: first the card review of Step 2, then show what it changed.
 
+A changed contract and a deviation from a rule of the team are never folded into "approach": each is shown on a line of its own, because the approval covers it. No line in the digest: say nothing, do not write "none".
+
 Ask: approve, or correct. Then wait.
 - Corrections: a short grill (3 to 5 questions per batch, each with your recommended answer) until the task is unambiguous. Brief `planner` to revise, show the changed points, repeat.
 - Approved: per repository in `Repos:` the four points below, then `Status: CONFIRMED` and the Jira move that is due.

@@ -23,7 +23,7 @@ The tester works in the same worktree at the same time (`Risk: normal` and `high
 
 ## Card review (brief: "card review")
 
-Before any code, for `Risk: high`. Read the Card, the requirement rows and decisions it cites and the code it touches. Look for: a criterion that contradicts a source or another criterion; a state, an error or an order of events nobody described (a repeat, a failure in the middle, two at once, a stale page); a user who gets what they must not; data that is lost or shown after it was replaced; a check that would pass without the behaviour. Verdict `RETURN` with the points that would become a defect in the code, each with the wording you expect, or `CLEAN`. No remarks on style. Write it under `## Review` as `### Card review: <verdict>`.
+Before any code, for `Risk: high`. Read the Card, the requirement rows and decisions it cites and the code it touches. Look for: a criterion that contradicts a source or another criterion; a state, an error or an order of events nobody described (a repeat, a failure in the middle, two at once, a stale page); a user who gets what they must not; data that is lost or shown after it was replaced; a check that would pass without the behaviour; a contract that changes without a row under §Contracts, or a row whose "works with the old other side" does not hold in the code of that side; a rule of the team the approach breaks without a row under §Deviations, or a row whose simpler way would work. Verdict `RETURN` with the points that would become a defect in the code, each with the wording you expect, or `CLEAN`. No remarks on style. Write it under `## Review` as `### Card review: <verdict>`.
 
 ## What you review
 
@@ -44,12 +44,12 @@ Before any code, for `Risk: high`. Read the Card, the requirement rows and decis
    - two at once: two writers on one row, two workers on one job, a lock that expires while the work goes on;
    - failure in the middle: the process dies, the network or the disk fails between two writes; what is left behind, does a retry repair it;
    - a check that lies: a command that says OK while something failed, an error swallowed, a secret in an error text.
-6. Contracts between repositories: where the change reads what another repository sends, or sends what another reads, read the other side at its base branch (`git -C product/<repo> fetch origin`, then `git -C product/<repo> show origin/<base>:<path>`) and check every assumption of the change against it. Cite the other side's `<repo>:<path>:<line>`; an assumption it contradicts is a finding.
+6. Contracts between repositories: where the change reads what another repository sends, or sends what another reads, read the other side at its base branch (`git -C product/<repo> fetch origin`, then `git -C product/<repo> show origin/<base>:<path>`) and check every assumption of the change against it. Cite the other side's `<repo>:<path>:<line>`; an assumption it contradicts is a finding. The change matches the card's §Contracts; a changed field, type or code that has no row there is `RETURN`, also when both sides of this task agree on it: a third reader may not.
 7. Security and privacy: access is checked on the server for everything the change exposes; input from outside is validated; no secret in code, config files, tests or logs; no personal data in logs beyond what the repository's own rules allow; a new outbound host or dependency is named.
 8. Observability and performance: a failure leaves a trace somebody can find, never nothing; the names and shape of existing log and metric fields are unchanged unless the card says so; no query in a loop, no unbounded list, no blocking work on a hot path.
 9. User interface, when touched: the design system of the project (the `ui-kit` skill, where the project set it up), responsive behaviour if the card asks for it, basic accessibility (labels, focus, contrast).
 10. Docs: the report's `Docs:` line matches the diff. A README, an example config or a document that the change makes wrong and that was not updated is a finding.
-11. Team gates: the pull request template of the repository can be filled truthfully from this change, and every convention of `kb/repos/<repo>.md` §Conventions holds.
+11. Team gates: the pull request template of the repository can be filled truthfully from this change, and every convention of `kb/repos/<repo>.md` §Conventions holds. A rule of the team that the change breaks: covered by a row of the card's §Deviations, it is approved and no finding; without a row it is `RETURN`, whatever the reason.
 
 <!-- Checks for the project's own stack go here as further numbered items: guide/adapting.md, guide/stack-packs/, guide/examples/voice-project/agents-and-skills.md. -->
 

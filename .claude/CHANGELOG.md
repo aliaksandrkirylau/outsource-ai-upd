@@ -31,3 +31,11 @@ Test: `sh .claude/scripts/py.sh .claude/scripts/test_checks.py` passes; `sh .cla
 Why: no agent had a limit of its own, so each could grow to the default compaction at about 367K tokens. In the logs of another project with similar roles the testers and coders had a median peak of about 358K. The coder also kept the context of the round that failed. 200000 is a starting value, not a measured optimum. The same change stands in `main`.
 Files: the five agents (`autoCompactWindow: 200000`), coder (a later round reads the Implementation report too), the task skill (Step 4) and its `briefs.md`, `guide/cheat-sheet.md`, `guide/adapting.md`. Existing cards: nothing to migrate.
 Test: in a new session `/task` on a normal ticket; after a `RETURN` a new coder is launched, not messaged. A compaction in an agent's log (`compactMetadata`, `preTokens`) stands below 200000.
+
+### 2027-01-02: contracts and deviations are visible in the card
+
+Why: two ideas taken from Spec Kit after a comparison with it. A task that broke a rule of the team showed it first in the pull request, where it costs a review round. And a card with two repositories named the order of the merges but not what the two sides say to each other before, after and between them.
+Files: `kb/tasks/_template.md` (§Contracts, §Deviations from the team's rules; both only when they apply), planner (two rules, the digest), reviewer (card review, points 6 and 11), the task skill (Step 3), docs-keeper (pull request body), `guide/cheat-sheet.md`, `guide/lessons.md`.
+Existing cards: a card without the two sections has neither; nothing to migrate. A card in work whose change breaks a rule gets the row through a revision by the planner.
+What it costs: a few lines in the cards that need them, nothing in the others. No agent and no round more.
+Test: `setup_check.py` and `kb_lint.py` as before. In a new session `/task` on a ticket that changes an endpoint another repository reads: the digest at checkpoint 1 shows before and after. Not tried yet on a real ticket.
