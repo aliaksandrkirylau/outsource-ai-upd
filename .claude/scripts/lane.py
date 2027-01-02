@@ -7,7 +7,9 @@ before the user has approved the task, and nothing of this folder ever enters th
 
   L="sh .claude/scripts/py.sh .claude/scripts/lane.py"
   $L status                                    the rules of the card, the state of product/, what is open and what waits
-  $L add <name> [--risk high] -- "<text>"      a task for later (todo): several given at once are written down first
+  $L add <name> [--risk high] -- "<text>"      a task for later (todo): several given at once are written down first; a part
+                                               of a large one, with `- Agreement: asked <date>` in its section, starts only
+                                               after the line `- Agreed: <date>, the user wrote: <words>`
   $L start <name> [--risk high] [-- "<text>"]  begin, or bring a task back into product/ (after a break, for remarks, to try it)
   $L brief <name>                              everything an agent needs: the task, the card, the map, the state of the code
   $L check                                     the project's full checks once, when the card names them; a green receipt is reused
@@ -218,6 +220,13 @@ def walked(words: str) -> int:
         write_tasks(text[:log.end()] + "\n" + line + "\n" + (("" if rest.startswith("- Walked:") else "\n") + rest if rest else ""))
     print(f"WALKED: written into kb/tasks.md. The next reminder comes after {WALK_EVERY} landed tasks")
     return 0
+
+
+def not_agreed(text: str, name: str) -> bool:
+    """A part of a large task whose agreement was asked for and not given: the user has not said yes to the plan."""
+    found = section(text, name)
+    marks = re.findall(r"^- (Agreement: asked|Agreed: .*the user wrote: *\S)", found.group(1) if found else "", re.M)
+    return bool(marks) and marks[-1].startswith("Agreement")
 
 
 def approval(text: str, name: str) -> tuple[str, str]:
@@ -510,6 +519,9 @@ def start(name: str, risk: str, task: str) -> int:
             raise Stop(f"no task {name} in the journal: give its text after --")
         if row and row["status"] == "done":
             raise Stop(f"{name} is done ({row['commit']}): a follow-up is a task with a name of its own")
+        if not_agreed(journal, name):
+            raise Stop(f"{name} is part of a large task the user has not agreed to yet: show them its plan (kb/tasks.md, `- Plan:`) and wait. "
+                       "After their yes the line `- Agreed: <date>, the user wrote: <their words>` goes into its section")
         again, target = bool(row and row["status"] in ACTIVE), (prefix + name if rule == "separate" else branch)
         make_room(journal, name)
         if again:
@@ -727,7 +739,7 @@ def status() -> int:
             where = "put aside" if (PRODUCT / ".git").exists() and stash_of(row["name"]) else "in product/"
             print(f"waiting: {row['name']} ({row['risk']}) {row['task']} | {where} | " + ("approved, to land" if approved == reported else "WAITS FOR THE USER'S APPROVAL"))
         elif row["status"] in ("in-progress", "todo"):
-            print(f"{row['status']}: {row['name']} ({row['risk']}) {row['task']}")
+            print(f"{row['status']}: {row['name']} ({row['risk']}) {row['task']}" + (" | NOT AGREED YET" if not_agreed(journal, row["name"]) else ""))
     print(f"tasks: {sum(r['status'] == 'done' for r in found)} done, {sum(r['status'] == 'dropped' for r in found)} dropped"
           + ("; last done: " + ", ".join(f"{r['name']} {r['commit']}" for r in [r for r in found if r["status"] == "done"][-3:]) if found else ""))
     if walk_due(journal):

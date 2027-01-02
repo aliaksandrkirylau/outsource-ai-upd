@@ -56,6 +56,8 @@ flowchart TD
     E --> E2["the first start of the product here"]
     E2 --> F["/task: a sentence"]
     F --> G["the orchestrator reads the map and decides reading, risk, scenarios"]
+    G -- large --> G2{"a short agreement: what changes, what does not, the parts"}
+    G2 -- yes --> H
     G --> H["one coder in product/: the change, the touched tests, requests to the running product"]
     H -- usual --> I["a look at the diff"]
     H -- high --> J["checker: confirms and attacks"]
@@ -80,6 +82,7 @@ Where the time is saved, and what that costs:
 | Only the scenarios the change touches, and the nearest flow that shares the changed code | Full end-to-end runs in every task | A break far from the change passes until the next `/task walk` |
 | `/task walk`: every main flow once, proposed after ten finished tasks | Finding out from your users | Ten to twenty minutes each time |
 | The code is built the way a good engineer of the stack would, and tidied where a task goes through it | Patches that pile up and slow every later task | Two to five minutes per task; a larger refactoring is a task you order |
+| A large task is agreed on in ten lines before the code; a usual one is not | Half an hour in the wrong direction | One message more, for large tasks only |
 | One coder at a time, in the one folder of the project | A second set of installed packages, a busy machine | Tasks given together are built in a row |
 | A task that waits for your yes is put aside | Waiting for you between tasks | Two waiting tasks that change the same lines meet when the second is committed, and need one more round |
 | The independent checker only for what cannot be taken back or seen by trying: money, access, a migration, messages to real people, what strangers supply | Six minutes per usual task, ten to fifteen for a task at a fragile place | A usual change gets one look, by the orchestrator |

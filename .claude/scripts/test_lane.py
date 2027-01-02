@@ -513,7 +513,28 @@ def a_full_walk_is_due_after_some_landed_tasks(f):
     expect(f.lane("times")[1].count("min  ") == 3, "the journal is still read after a walk")
 
 
-TESTS = ((a_full_walk_is_due_after_some_landed_tasks, {"rule": "none"}), (a_task_from_its_start_to_the_pushed_branch, {}), (a_change_after_the_report_needs_a_new_report, {}),
+def a_large_task_starts_after_the_agreement(f):
+    def line(name, text):
+        head = f"### {name}\n\n"
+        expect(f.journal().count(head) == 1, f.journal())
+        found = f.journal().index(head) + len(head)
+        f.write("kb/tasks.md", f.journal()[:found] + text + "\n" + f.journal()[found:], f.root)
+
+    for name in ("first", "second"):
+        expect(f.lane("add", name, "--", "Part " + name)[0] == 0, "add " + name)
+    line("first", "- Agreement: asked 2026-12-29")
+    code, out = f.lane("start", "first")
+    expect(code == 1 and "has not agreed to yet" in out and "| todo |" in f.journal() and not f.lane("status")[1].count("in-progress:"), out)
+    out = f.lane("status")[1]
+    expect("Part first | NOT AGREED YET" in out and "Part second\n" in out, out)
+    line("first", "- Agreement: asked 2026-12-29\n- Agreed: 2026-12-29, the user wrote: yes, all of it")
+    expect(f.lane("start", "first")[0] == 1, "an agreement asked for again after the yes counts as open")
+    f.write("kb/tasks.md", f.journal().replace("yes, all of it\n- Agreement: asked 2026-12-29\n", "yes, all of it\n"), f.root)
+    code, out = f.lane("start", "first")
+    expect(code == 0 and "NOT AGREED" not in f.lane("status")[1], out)
+
+
+TESTS = ((a_large_task_starts_after_the_agreement, {}), (a_full_walk_is_due_after_some_landed_tasks, {"rule": "none"}), (a_task_from_its_start_to_the_pushed_branch, {}), (a_change_after_the_report_needs_a_new_report, {}),
          (tasks_wait_side_by_side_and_land_on_their_own, {}), (a_change_that_waited_and_no_longer_fits, {}),
          (the_commit_check_runs_inside, {}), (only_the_script_commits_in_the_product, {}),
          (the_rule_none_commits_and_pushes_nothing, {"rule": "none"}),

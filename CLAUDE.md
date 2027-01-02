@@ -86,7 +86,7 @@ Measured on an earlier variant: two thirds of a run were agents waiting for comm
 ## Always
 
 - Talk to the user in the language they write in, words before names of tasks. The files of this setup and of `kb/` are in English; code, comments, texts and commit messages of the project follow the project.
-- Two moments belong to the user: the talk at the end of `/connect`, and the yes after each task. Between them the flow does not ask, except before a step of the list Ask first, and at most one question per task when two readings lead to different results for the user; any other gap in what was asked: the reading a user of the product most likely means; a gap in how to build it: the best practice of the stack. Both are written into the task's section of `kb/tasks.md` as assumed.
+- Two moments belong to the user: the talk at the end of `/connect`, and the yes after each task. A large task has one more, before the code: the short agreement (the task skill, §A large task). Between them the flow does not ask, except before a step of the list Ask first, and at most one question per task when two readings lead to different results for the user; any other gap in what was asked: the reading a user of the product most likely means; a gap in how to build it: the best practice of the stack. Both are written into the task's section of `kb/tasks.md` as assumed.
 - A task that cannot be finished is dropped with its reason (`lane.py drop`: its changes are kept in a stash), and the next one goes on.
 - Never invent a result. "Works" needs a check run in this session, or a valid receipt (`verification-before-completion`). What could not be checked is named in the report.
 

@@ -120,3 +120,13 @@ What changed: `autoCompactWindow: 200000` in scout, coder and checker. After a `
 Files: the three agents, the task skill (§One task step 5, §Briefs), `guide/how-to-use.md`. No script changed. A project that is already connected keeps its old copy of the setup.
 
 Test: `setup_check.py`. In a new session `/task` on a `high` task: after a `RETURN` a new coder is launched, not messaged. A compaction in an agent's log (`compactMetadata`, `preTokens`) stands below 200000.
+
+### 2027-01-02: an agreement before a large task, and bugs seen before they are fixed
+
+Why: two ideas taken from Spec Kit after a comparison with it. Its specification step asks what the result is before any code; here the first thing the user saw of a large task was the finished change. Its bug workflow separates "reproduced and gone" from "should be fixed"; `/task` had no word about bugs, and the report did not say whether the symptom was ever seen.
+
+What changed: a large task (more than about three modules or twenty minutes of a coder) is cut into parts, shown in at most ten lines and started after the user's yes; `lane.py start` refuses a part whose agreement was asked for and not given, `status` marks it. Usual and tiny tasks go as before. A bug carries `- Symptom:`, the coder sees it happen before the first edit, and the report has a line before and after, or says that it was not reproduced.
+
+Files: the task skill (§A large task new; §One task, §Several, §Go on, §The report to the user), `.claude/scripts/lane.py` with its test, coder, `CLAUDE.md` §Always, `README.md`, `guide/how-to-use.md`, `guide/lessons.md`.
+
+Test: `sh .claude/scripts/py.sh .claude/scripts/test_lane.py`. Not tried: a large task and a bug in a connected project.

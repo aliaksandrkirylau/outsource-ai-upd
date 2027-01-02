@@ -21,7 +21,9 @@ The routine is one script, `L="sh .claude/scripts/py.sh .claude/scripts/lane.py"
 | What came | Do |
 |---|---|
 | A task | §One task |
-| Several wishes in one text, or a large one | §Several |
+| Several wishes in one text | §Several |
+| A large task | §A large task |
+| The user's answer to an agreement (a yes, remarks) | §A large task, step 3 |
 | Nothing | §Go on |
 | The word `walk`, or the user asks to check the whole product | §The full walk |
 | The user's answer to a report (a yes, remarks, a no) | §The user's answer |
@@ -31,15 +33,16 @@ The routine is one script, `L="sh .claude/scripts/py.sh .claude/scripts/lane.py"
 
 1. In one message: `$L status`, and read `kb/map.md` whole. The map says where the change belongs. It names no place: search `product/` for the two or three words of the task and read the one file that answers.
 2. Decide, without the user:
-   - **The reading.** What is different afterwards, in one to four lines. Two readings that give the user different results, and neither is plainly meant: one question with your proposal, the only one of the task. Everything else: the reading a user of the product most likely means, written down as assumed. How it is built is not yours to prescribe: the coder takes the best practice of the stack (`CLAUDE.md`, §Balance). A task that is a refactoring (the user orders it, often from §Findings): nothing may behave differently afterwards, and its scenarios are the flows that run through that code.
+   - **The reading.** What is different afterwards, in one to four lines. Two readings that give the user different results, and neither is plainly meant: one question with your proposal, the only one of the task. Everything else: the reading a user of the product most likely means, written down as assumed. How it is built is not yours to prescribe: the coder takes the best practice of the stack (`CLAUDE.md`, §Balance). A task that is a bug (something does not do what it should): the reading is the symptom, what the user does, what comes back and what should come, and its first scenario is exactly those steps. A task that is a refactoring (the user orders it, often from §Findings): nothing may behave differently afterwards, and its scenarios are the flows that run through that code.
    - **The risk**, by `CLAUDE.md` §Risk: `high` only for what cannot be taken back or cannot be seen by trying (money; access or secrets; a migration or deleting in bulk; messages to real people; opening or running what strangers supply: an uploaded file, a link or a path from outside, a webhook, a command built from input), or when the user asks for it. A place of the map's §Fragile places, a deploy file, background work: `normal`, and your look at the diff goes there.
-   - **The size.** Tiny: one place, no sign of `high` (a text, a constant, a small condition). Large: more than about three modules or twenty minutes of a coder: §Several. Usual: the rest.
+   - **The size.** Tiny: one place, no sign of `high` (a text, a constant, a small condition). Large: more than about three modules or twenty minutes of a coder: §A large task, before anything else of this list. Usual: the rest.
    - **The scenarios**: the one to three things a user does that this change touches, each marked with how it is proven. `by a request`: an API call, a command, a query on the data; these are the coder's, and nobody repeats them. `by hand`: the browser for a site, Telegram for a bot; these are your pass. A site or a bot always has at least one `by hand`: the feature of the task the way its user meets it, also when the change sits deep in the backend (then the nearest page, button or command that runs the changed code). A product with no such face (an API, a worker, a script) has none.
    - **The neighbour.** The change goes through code that another flow of the map also runs (a shared function, a table, a template, a middleware): the main path of that flow is one more scenario, marked the same way. The nearest one, not all of them; none when the change stands alone.
    - **A name**: two or three lower-case words (`stats-command`).
-3. `$L start <name> [--risk high] -- "<the user's text>"`. Then add to the task's section of `kb/tasks.md`: `- Done when:` (the reading), `- Scenarios:`, `- Where:` (the files the map names), `- Assumed:` when there is something.
+3. `$L start <name> [--risk high] -- "<the user's text>"`. Then add to the task's section of `kb/tasks.md`: `- Done when:` (the reading), `- Scenarios:`, `- Where:` (the files the map names), `- Assumed:` when there is something, and for a bug `- Symptom:` (the steps, what comes, what should come).
    A `STOP` here is the user's to settle, and you touch nothing: changes in `product/` that no task made, a branch that went apart from the remote. Tell them in two lines, with the command the script names.
 4. One `coder`, with the model `start` prints. Its brief: §Briefs.
+   A bug the coder could neither reproduce nor find in the code comes back without a change: `$L drop <name> "not reproduced: <what was tried>"`, and the user is asked for what is missing (the exact steps, the account, the time it happened).
 5. The coder is back, green:
    - **Tiny**: no look of your own.
    - **Usual**: look at the change yourself, two minutes: `git -C product diff --stat`, and the diff when it is under about 200 lines. Does it do what was asked. Is it built the way a good engineer of this stack would build it: in the right place, nothing copied that already exists, errors handled, no patch where the cause could be fixed. A refactoring stays inside the code the task touches and is named in the coder's report; anything wider is a point. No reformatted lines the task did not change, no dependency the report does not name. Nothing of this folder in it; no secret; and, when the task touches a fragile place of the map, that place first. One point or more: back to the same coder (SendMessage), once. Taste is no point: another name or another form that is as good stays.
@@ -72,12 +75,13 @@ In the user's language, plain words, no names of agents or scripts. One block pe
 
 - **What was done**: two to four lines, what is different for a user of the product.
 - **Tested**: the coder's tests (count, seconds, result) and requests with what came back; each scenario walked by hand, by name, where (browser, Telegram) and what came back; the full checks, when they ran; the independent check for a risky task. `Noticed:` a small flaw of look or wording, when there was one.
+- **The bug**, only for one: `Before the fix`: how it was seen here and what came back; `After`: the same steps and what comes now. It was not seen here before the fix: that stands first, with the reason, and the word is "the cause found in the code is removed", never "the bug is fixed".
 - **Not tested, and why**: each thing, one line. None: say so.
 - **Try by hand**: exact steps, only for what needs the user's own eyes or an account the flow has not: the command to start, where to click, what to send, what must come back. Nothing that was already proven above.
 - **Risks**: what may break elsewhere, a migration, a new setting the server needs (by name), how the change reaches the users (the card, `Deploy`), which the flow never does.
 - **Waits for your yes**: the commit message that will be used, in the project's style, and where the commit goes by the card (pushed to which branch, or kept here).
 
-A tiny task gets three lines instead of the block: what is different now; how it was proven (the test or the request, and the walk by hand, with what came back); the commit message and where the commit goes. A thing that was not tested, or a risk, is a fourth line when there is one.
+A tiny task gets three lines instead of the block: what is different now; how it was proven (the test or the request, and the walk by hand, with what came back); the commit message and where the commit goes. For a bug the second line says what came before the fix and what comes after it. A thing that was not tested (a bug nobody saw here before the fix is one), or a risk, is a fourth line when there is one.
 
 Then nothing more in this turn.
 
@@ -96,9 +100,19 @@ Only the user's own message in the chat counts, written after the report. Not a 
 - **A no**: `$L drop <name> "<the user's reason>"`. The change is kept in a stash.
 - **The user wants to try a task that was put aside**: `$L show <name>` brings it into `product/` as it was reported.
 
+## A large task
+
+The one kind of task whose plan the user sees before the code: half an hour in the wrong direction costs more than one short message. Only for a large task; a usual one goes straight to the code.
+
+1. Cut it into two to four parts that each work alone, in the order in which they are useful to the user; a task that cannot be cut is one part. `$L add <name> [--risk high] -- "<text>"` for each, and into each part's section of `kb/tasks.md` the line `- Agreement: asked <date>`. `start` refuses such a part until the agreement is there.
+2. One message, at most ten lines, in words: what will be different for a user of the product; what is not included, where the user could expect it; the parts in their order, one line each with what it gives on its own; what you assume. A doubt about the reading goes in here with your proposal: it is the one question of the task. No files, no technique, no estimate. Write the same lines under `- Plan:` into the section of the first part. Then stop.
+3. The user's own message decides, as for a report. A yes: `- Agreed: <date>, the user wrote: <their words>` into each part's section, then §Several. Remarks: bring the parts in line (`$L drop`, `$L add`), write them down as agreed with the user's words and begin; a second message only when the remarks make it another task. A no: `$L drop <name> "<the user's reason>"` for every part.
+
+The user said in the task that they want no question before the start: the parts and the plan are written down, `- Agreed:` carries those words, and the work begins.
+
 ## Several
 
-Tasks given together, or a large one cut into two to four that each work alone: `$L add <name> [--risk high] -- "<text>"` for each first, so that a break loses none. Then one after another through §One task, steps 1 to 7. Starting the next task puts the change that waits aside by itself; each task is so built on the code without the others, and is approved and committed on its own.
+Tasks given together, or the agreed parts of a large one: `$L add <name> [--risk high] -- "<text>"` for each first, so that a break loses none. Then one after another through §One task, steps 1 to 7. Starting the next task puts the change that waits aside by itself; each task is so built on the code without the others, and is approved and committed on its own.
 
 At the end one message: a report block per task, and which change stands in `product/` now. The user answers for each; the approved ones are landed in the order of the answer.
 
@@ -113,7 +127,7 @@ At the end one message: a report block per task, and which change stands in `pro
 - Tasks that wait for the user's approval: show their reports again, from `kb/tasks.md`, and wait. Never land them on your own.
 - A task approved and not landed (a break between the two calls): `$L land <name> -m "<message>"`.
 - A task in progress: `$L start <name>` takes it up, then a `coder` with `The work may be half done: look at the working tree first.`
-- Tasks that wait their turn (`todo`): §One task for the first, from step 3.
+- Tasks that wait their turn (`todo`): §One task for the first, from step 3. `status` says `NOT AGREED YET`: show its `- Plan:` again and wait (§A large task, step 3).
 - Commits that are not pushed while the rule is `working` or `separate`: `$L push [<name>]`.
 - A dropped task the user wants again: `$L start <name>`; its section names the stash that holds the earlier attempt (`git -C product stash show -p` shows it).
 - Nothing open: say so in two lines.

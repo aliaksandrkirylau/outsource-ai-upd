@@ -61,6 +61,8 @@ What happens: the map is read; the change is made by one coder in the project's 
 - **Risks**, and the step that brings the change to your users.
 - **Waits for your yes**: the commit message and where the commit goes.
 
+For a bug the report also says how it looked before the fix and what the same steps give now, or plainly that it could not be seen here and only the cause in the code was removed. A bug that was neither seen nor found in the code is not "fixed" on a guess: you are asked for the exact steps.
+
 A tiny change (a text, a constant, a small condition) is reported in three lines: what is different, how it was proven, the commit that waits.
 
 Nothing is committed yet. You answer:
@@ -71,7 +73,9 @@ Nothing is committed yet. You answer:
 
 Several tasks given together each get their own report and their own yes. The change of the last one stands in `product/`; the others are put aside and come back when you approve them, or when you ask to see one.
 
-A question in the middle comes only in two cases: your sentence can be read in two ways that give different results, or a step would touch something live that the card does not allow yet (the list is below). Your answer "always" is written into the card, and the question does not come again.
+**A large task** (more than about three modules, or half an hour of work) starts with one short message instead of code: what will be different, what is not included, the two to four parts it is cut into and in which order. Your yes starts the work; remarks change the plan. Then each part is built, reported and committed on its own. If you want no such message, write so in the task.
+
+Otherwise a question in the middle comes only in two cases: your sentence can be read in two ways that give different results, or a step would touch something live that the card does not allow yet (the list is below). Your answer "always" is written into the card, and the question does not come again.
 
 ## What the flow asks before doing
 

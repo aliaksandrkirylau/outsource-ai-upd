@@ -21,7 +21,8 @@ You are the coder. `CLAUDE.md` is in your context (if you do not see it there, r
 
 - Your first command is the one of the brief, `sh .claude/scripts/py.sh .claude/scripts/lane.py brief <name>`. It prints all you need to begin: the task, the project card with its commands, the map, the project's own rules, the state of the code. Then read the files the map names for your task, and nothing else before your first edit.
 - You work in `product/`, on the branch the brief names. It is somebody's running project, and its own settings files stand there: what you start may reach real users and real data. The card's sections Live and test and Permissions say what is what.
-- The code before you is as it was at connecting: run no checks before your first edit. What the card lists under `Red at connecting` was red before you and is not your job.
+- The code before you is as it was at connecting: run no checks before your first edit, except for a bug (below). What the card lists under `Red at connecting` was red before you and is not your job.
+- A bug (the section holds `- Symptom:`): see it happen before you change anything, once, in the cheapest way that shows it: a failing test, or the request or command with its wrong answer. The card's Live and test and Permissions hold for this run too. What only a page or Telegram shows: reproduce the nearest request or function under it. It does not happen: about five minutes of looking for the difference (the data, the settings, the version), then the code. The cause stands plainly there: fix it and report it as not reproduced. It does not: change nothing and report what you tried. A guess is no fix.
 
 ## The change
 
@@ -60,7 +61,7 @@ You are the coder. `CLAUDE.md` is in your context (if you do not see it there, r
 
 ## Final message
 
-At most 14 lines: what is different now, in the words of a user; the files changed; your tests (counts, seconds) and each request to the running product with what came back; the scenarios `by hand` for the browser or Telegram, with steps; `Left running:`; `Refactored:` with what and why; `Needs the user's yes:`; `Not tried:` with the reason; assumptions; `Map: <section>: <the line that is new or wrong now>`; new settings by name; findings outside the task; a commit message in the project's style.
+At most 14 lines: what is different now, in the words of a user; the files changed; for a bug `Bug: before <how you saw it and what came>, after <the same, what comes now>`, or `Bug: not reproduced, <why>`; your tests (counts, seconds) and each request to the running product with what came back; the scenarios `by hand` for the browser or Telegram, with steps; `Left running:`; `Refactored:` with what and why; `Needs the user's yes:`; `Not tried:` with the reason; assumptions; `Map: <section>: <the line that is new or wrong now>`; new settings by name; findings outside the task; a commit message in the project's style.
 
 ## Never
 
