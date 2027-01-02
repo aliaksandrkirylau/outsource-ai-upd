@@ -30,7 +30,7 @@ Your first command: `sh .claude/scripts/py.sh .claude/scripts/lane.py brief wave
 
 ## Walk-through (10 minutes)
 
-A fresh clone of `product/` in a temporary folder, no knowledge of the code: follow the README as the user would, start the product, go through every scenario of the spec from beginning to end (in a real browser when there are pages and one is available, otherwise by requests), stop it, start it again: is the data still there. Compare with the spec feature by feature: works, works differently, missing.
+A fresh clone of `product/` in a temporary folder, no knowledge of the code: follow the README as the user would, start the product, go through every scenario of the spec from beginning to end (in a real browser when there are pages and one is available, otherwise by requests), stop it, start it again: is the data still there. Then §Coverage of `kb/plan.md` (`sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/plan.md Coverage`), a word for every feature that names a task: `works`; `partial` (a part of what the spec says is not there); `missing`; `differs` (it does something else than the spec says); `not checked`, with the reason. A word comes from what you saw in the running product, never from a task that says done.
 
 ## Deploy check
 
@@ -45,6 +45,7 @@ A fresh clone of `product/` in a temporary folder, no knowledge of the code: fol
 
 - `RETURN`: only what a user, the data or a secret would suffer from, or a criterion that does not hold. Each with a reproduction, `file:line` and the expected behaviour.
 - `OK`: everything else. At most 3 small notes, one line each; they never hold the task up.
+- The walk-through: the word per feature, the ones that are not `works` with what you saw; those that work in one line together.
 - Then: what you ran, what you did not check.
 
 ## Never

@@ -61,6 +61,7 @@ Where the time is saved, and what that costs:
 | A finished deploy template | Writing and proving the scripts | It fits one container behind nginx; more has to be added |
 | A limit for every command (`checks.py limit`) | Hanging commands | Nothing |
 | Style is no reason to return work | Rounds about names and structure | The code is plain, not polished |
+| A table of the spec's features and their tasks, compared by a script (`plan.py check`) | Finding a forgotten feature after the run | One more table for the planner |
 | A receipt for the full checks (`checks.py`) | Repeated test runs on the same code | Nothing |
 
 What is never saved: checks for access, data loss, money and secrets, the final check in a fresh clone, honest reporting of what was not checked.

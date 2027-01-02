@@ -7,6 +7,7 @@ add a line to a file outside the repository: the real runs are counted. Nothing 
 Prints `lane tests: N of N passed`; exit code 1 when a test fails.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -49,6 +50,14 @@ PLAN = """# Plan: demo
 ## Boundaries
 
 - `src/a.py`: `alpha(text: str) -> str`
+
+## Coverage
+
+| Feature of the spec | Built in | Walk-through |
+|---|---|---|
+| Alpha and gamma | T-02, T-04 | |
+| Beta | T-03 | |
+COVER| A dark theme | not built: the spec calls it optional | |
 
 ## Tasks
 
@@ -95,7 +104,10 @@ class Folder:
         self.git("--git-dir", str(self.remote), "symbolic-ref", "HEAD", "refs/heads/main", folder=self.temp)
         self.git("clone", "-q", str(self.remote), "product", folder=self.root)
         self.git("symbolic-ref", "HEAD", "refs/heads/main")
-        self.write("kb/plan.md", PLAN.replace("REMOTE", self.remote.as_posix()).replace("MORE", more), self.root)
+        names = re.findall(r"^### (T-\d+)", more, re.M)
+        text = PLAN.replace("COVER", f"| The rest | {', '.join(names)} | |\n" if names else "")
+        text = text.replace("REMOTE", self.remote.as_posix()).replace("MORE", more)
+        self.write("kb/plan.md", text, self.root)
         if born:
             self.write("CLAUDE.md", RULES)
             self.write("src/shared.py", "MODE = 'start'\n")
@@ -176,6 +188,28 @@ def waves_of_the_plan(f):
     f.edit_plan("- `src/a.py`: `alpha(text: str) -> str`", "<!-- names, signatures, data shapes -->")
     code, out = f.call("plan.py", "check")
     expect(code == 1 and "Boundaries is empty" in out, out)
+
+
+def every_feature_has_a_task_or_a_reason(f):
+    def says(part, old, new):
+        f.edit_plan(old, new)
+        code, out = f.call("plan.py", "check")
+        expect(code == 1 and part in out and out.count("ERROR") == 1, f"{part!r} expected in: {out}")
+        f.edit_plan(new, old)
+
+    says("Coverage, A dark theme: names no task and no reason", "| not built: the spec calls it optional |", "| not built: |")
+    says("Coverage, Beta: T-09 is not in the Tasks table", "| Beta | T-03 | |", "| Beta | T-03, T-09 | |")
+    says("T-04: serves no feature under Coverage", "| T-02, T-04 | |", "| T-02 | |")
+    says("Coverage, Beta: 2 cells, expected 3", "| Beta | T-03 | |", "| Beta | T-03 |")
+    says("Coverage, Beta: walk-through 'fine', expected one of: works, partial", "| Beta | T-03 | |", "| Beta | T-03 | fine |")
+    table = f.plan()[f.plan().index("| Feature of the spec"):f.plan().index("## Tasks")]
+    says("the section Coverage is empty", table, "<!-- one row per feature -->\n\n")
+    f.edit_plan("- Stage: building", "- Stage: finished")
+    code, out = f.call("plan.py", "check")
+    expect(code == 1 and "Coverage, Beta: no word of the walk-through" in out and "dark theme" not in out, out)
+    f.edit_plan("| Beta | T-03 | |", "| Beta | T-03 | not checked |")
+    code, out = f.call("plan.py", "check")
+    expect("Coverage, Beta" not in out and "Coverage, Alpha and gamma: no word" in out, out)
 
 
 def long_chain_needs_a_reason(f):
@@ -382,7 +416,7 @@ def brief_status_and_a_lost_lane(f):
     expect(code == 6 and "busy" in out, out)
 
 
-TESTS = ((waves_of_the_plan, {}), (long_chain_needs_a_reason, {"more": LONG}), (skeleton_is_a_gate_then_four_at_once, {"more": WIDE}),
+TESTS = ((waves_of_the_plan, {}), (every_feature_has_a_task_or_a_reason, {}), (long_chain_needs_a_reason, {"more": LONG}), (skeleton_is_a_gate_then_four_at_once, {"more": WIDE}),
          (land_brings_a_lane_into_the_product, {}), (the_commit_check_runs_inside, {}), (a_push_asks_the_commit_check_too, {}),
          (a_conflict_stays_in_its_lane, {}), (close_checks_once_and_pushes_main_only, {}),
          (an_empty_repository_starts_in_the_product, {"born": False}), (brief_status_and_a_lost_lane, {}))

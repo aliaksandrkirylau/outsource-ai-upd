@@ -19,7 +19,9 @@ Checks: the stage, a Go date and the repository once the run is building, no ope
 check and no unchecked task when finished, no open task behind a blocked one, known status and risk words, unique IDs,
 dependencies that exist and stand earlier in the table, every task rests on the first one, at most MAX_WAVES waves
 without a written reason (`- Long chain:`), a filled section Boundaries, a section with criteria per task, a commit for
-every done task, at most TOGETHER tasks in progress, and only when they share no file under Touches.
+every done task, at most TOGETHER tasks in progress, and only when they share no file under Touches. Under Coverage: every
+feature of the spec names tasks of the table or says `not built: <reason>`, every task after the skeleton serves a feature,
+and when finished every feature that was built holds the word of the walk-through.
 """
 import re
 import sys
@@ -34,6 +36,7 @@ RISKS = ("normal", "high")
 TOGETHER = 4  # tasks in work at the same time
 MAX_WAVES = 4  # depth of the chain of dependencies; a deeper plan needs `- Long chain: <reason>`
 VERDICTS = ("pending", "ok", "returned", "known")
+WALKED = ("works", "partial", "missing", "differs", "not checked")  # what the walk-through says about a feature
 WAVE = re.compile(r"^- Wave (\d+) \| (\S+) \| ([^|\n]*) \| (\w+)$", re.M)
 CLOCK = "%Y-%m-%d %H:%M"
 
@@ -113,6 +116,38 @@ def due(text, rows):
     return [] if any(row.get("status") in ("todo", "in-progress") and depth[row["id"]] <= level for row in rows) else fresh
 
 
+def coverage(text):
+    """The rows of Coverage as lists of cells, without the header and its line."""
+    lines = [line.strip() for line in part(text, "Coverage").split("\n") if line.strip().startswith("|")]
+    return [[cell.strip() for cell in re.sub(r"^\||\|$", "", line).split("|")] for line in lines[2:]]
+
+
+def check_coverage(text, rows):
+    """No feature of the spec without a task or a reason, no task without a feature, a word for each one in the end."""
+    features = coverage(text)
+    if not features:
+        return ["the section Coverage is empty: one row per feature of the spec, with its tasks or `not built: <reason>`"]
+    errors, known, served = [], {row["id"] for row in rows}, set()
+    for cells in features:
+        name = cells[0][:60] or "a row without a feature"
+        served.update(re.findall(r"T-\d+", " ".join(cells[1:])))
+        if len(cells) != 3:
+            errors.append(f"Coverage, {name}: {len(cells)} cells, expected 3")
+            continue
+        built, word = re.findall(r"T-\d+", cells[1]), cells[2]
+        if re.match(r"not built: *\S", cells[1]):
+            continue
+        if not built:
+            errors.append(f"Coverage, {name}: names no task and no reason (`not built: <reason>`)")
+        errors += [f"Coverage, {name}: {task} is not in the Tasks table" for task in built if task not in known]
+        if word and word not in WALKED:
+            errors.append(f"Coverage, {name}: walk-through {word!r}, expected one of: {', '.join(WALKED)}")
+        elif not word and field(text, "Stage") == "finished":
+            errors.append(f"Coverage, {name}: no word of the walk-through, and Stage is finished")
+    return errors + [f"{row['id']}: serves no feature under Coverage: nobody asked for it, or a row is missing"
+                     for row in rows[1:] if row["id"] not in served]
+
+
 def check(text, rows):
     errors = []
     stage = field(text, "Stage")
@@ -165,6 +200,8 @@ def check(text, rows):
                       "tasks rest on the Boundaries instead of on each other, or write the reason as `- Long chain: <why>`")
     if rows and not part(text, "Boundaries"):
         errors.append("the section Boundaries is empty: the skeleton is built from it and every later task rests on it")
+    if rows:
+        errors += check_coverage(text, rows)
     if stage in STAGES[1:] and (field(text, "Repository") or "none yet").startswith(("none", "<")):
         errors.append("Repository holds neither a link nor `local only`")
     active = [row["id"] for row in rows if row.get("status") == "in-progress"]

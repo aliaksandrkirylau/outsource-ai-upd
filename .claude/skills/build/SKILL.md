@@ -34,7 +34,7 @@ Risk levels and the path of each: `CLAUDE.md` §Risk.
    With a link: §Repository now, so that the planner sees the code that is there.
 2. Launch `planner`: "spec check", with the spec's path, the repository link and what step 1 found. It writes `kb/plan.md` as a draft (`Stage: checkpoint`) and returns the gaps, the plan and its waves in short form.
 3. **The checkpoint, the only one.** One message to the user, in their language:
-   - what will be built, in 3 to 5 lines, with the stack and the main scenario;
+   - what will be built, in 3 to 5 lines, with the stack and the main scenario; what of the spec will not be built, with the reason (§Coverage of the plan);
    - the questions that are really open: only those whose answer changes the product or that nobody can guess, each with a recommended answer. Four at a time through AskUserQuestion, the most important first; no open question: say so;
    - what will be assumed without asking (one line each);
    - the repository: without a link, ask for one (an empty repository made by the user) or offer to work locally only;
@@ -92,13 +92,13 @@ Set `Stage: final`. No wave is checked twice: what is left is the last wave, the
    - `checker`, "wave check N, last": the last wave, then the whole: the seams between the modules, secrets, the history, what happens without each token;
    - `checker`, "walk-through": a fresh clone in a temporary folder, only the README is followed, every scenario of the spec is gone through in the running product;
    - `coder`, "ship, bring up to date": README, `.env.example`, `NEXT-STEPS.md` and the deploy files as the product is now.
-2. All three are back: `$L land ship -m "<message>"`. The blocking points of the two checkers and what they say about the README go to one new `coder` in `$L open fix-N`, in one list, with the small notes that take minutes; `land`, `close`. Then the checker that found them confirms the changed lines. At most two rounds; what stays open is written into `NEXT-STEPS.md` under "Known problems", honestly, with `$L verdict N known`. No blocking point: no confirming round, `$L verdict N ok`.
+2. All three are back: `$L land ship -m "<message>"`. The word of the walk-through for each feature goes into §Coverage of `kb/plan.md`; `missing` and `partial` are blocking points, `differs` is one when no answer and no assumption covers the difference. The blocking points of the two checkers and what they say about the README go to one new `coder` in `$L open fix-N`, in one list, with the small notes that take minutes; `land`, `close`. Then the checker that found them confirms the changed lines. At most two rounds; a fixed feature gets its new word; what stays open is written into `NEXT-STEPS.md` under "Known problems", honestly, with `$L verdict N known`, and so is every feature that is not `works`. No blocking point: no confirming round, `$L verdict N ok`.
 3. A deploy whose scripts are not from the template, or whose `deploy/server.sh` was changed: `checker`, "deploy check", beside step 2. The template unchanged: the coder's own proof of the image is enough.
 4. Prove the end state: `$L close` once more (a green receipt is not run again), `$L status` shows no lane, no check folder and nothing left to push, `git -C product ls-remote origin main` shows the local `HEAD` (local only: the clean tree is enough). Set `Stage: finished`; `plan.py check` and `plan.py times`.
 
 ## The final report
 
-In the user's language, short: what works (by scenario, in words), how to start it, what the user has to fill in and where to get each token, how to deploy, what was not checked and why, blocked tasks and known problems, the assumptions worth a look, the link to the repository, and how long it took: the total and the three longest steps of `plan.py times`. Everything in it stands in `NEXT-STEPS.md` as well.
+In the user's language, short: what works (by feature of §Coverage, in words), what works partly, differs or was not built, how to start it, what the user has to fill in and where to get each token, how to deploy, what was not checked and why, blocked tasks and known problems, the assumptions worth a look, the link to the repository, and how long it took: the total and the three longest steps of `plan.py times`. Everything in it stands in `NEXT-STEPS.md` as well.
 
 ## Continue
 
@@ -112,7 +112,7 @@ Then go on with the phase of `Stage:`, in Phase 3 after the last line of §Final
 
 ## Change
 
-After `Stage: finished` (or for a bug the user met). One question at most, and only when two readings lead to different products. `planner` adds one to three tasks that rest on the skeleton to `kb/plan.md`, brings §Boundaries up to date and empties §Final check; set `Stage: building`, so that a break can be continued. Then Phase 2 from step 2 for them, and Phase 3 with the walk-through only for what changed and "ship, bring up to date" when the change concerns the deploy, a setting or the usage. `Stage:` goes back to `finished`. A deploy that is asked for only now: questions about the server are allowed, §Deploy is filled, and the `ship` lane runs for the deploy alone.
+After `Stage: finished` (or for a bug the user met). One question at most, and only when two readings lead to different products. `planner` adds one to three tasks that rest on the skeleton to `kb/plan.md`, brings §Boundaries up to date, gives the wish a row in §Coverage, empties the walk-through cell of each feature the change touches, and empties §Final check; set `Stage: building`, so that a break can be continued. Then Phase 2 from step 2 for them, and Phase 3 with the walk-through only for what changed and "ship, bring up to date" when the change concerns the deploy, a setting or the usage. `Stage:` goes back to `finished`. A deploy that is asked for only now: questions about the server are allowed, §Deploy is filled, and the `ship` lane runs for the deploy alone.
 
 ## Briefs
 

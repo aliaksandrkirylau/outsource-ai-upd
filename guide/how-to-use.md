@@ -12,7 +12,7 @@
 ## A good spec
 
 The run asks about what is missing, so nothing here is a must. It goes faster and closer to your idea when the spec says:
-- for whom it is and the one scenario that must work;
+- for whom it is and the one scenario that must work (it is built first);
 - the features, and what is explicitly not wanted;
 - where the data comes from and what must never be lost;
 - who signs in, if anybody;
@@ -34,7 +34,7 @@ ssh <user>@<host> 'sh -s' < guide/server-info.sh
 
 - Permission mode Auto. The run keeps to its folder and to the one repository; a force push, a changed identity and reading secrets files are refused by the settings.
 - The skeleton is built first; after it up to four tasks at once, each in a folder of its own under `local/work/`. Expect the usage limit to go faster and the machine to be busy.
-- `kb/plan.md` shows the stage, every task and every wave. Each finished task is a commit in `main`, pushed when its wave is complete and the full checks are green, so a problem can be traced to its commit.
+- `kb/plan.md` shows the stage, every task and every wave, and under Coverage which task builds which feature of your spec and how it did in the final walk-through. Each finished task is a commit in `main`, pushed when its wave is complete and the full checks are green, so a problem can be traced to its commit.
 - `sh .claude/scripts/py.sh .claude/scripts/lane.py status` shows what is in work right now.
 - `sh .claude/scripts/py.sh .claude/scripts/plan.py times` shows how long each step took.
 - A usage limit or a closed window stops it. `/build` continues from the plan and the folders; nothing is lost but the steps that were running.

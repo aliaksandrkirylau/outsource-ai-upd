@@ -31,3 +31,11 @@ Test: `sh .claude/scripts/py.sh .claude/scripts/test_lane.py` (the script refuse
 Why: no agent had a limit of its own, so each could grow to the default compaction at about 367K tokens. In the logs of another project with similar roles the testers and coders had a median peak of about 358K. The build skill also left open whether the points of a returned wave go to the coder that built it. 200000 is a starting value, not a measured optimum. The same change stands in `main`.
 Files: planner, coder, checker (`autoCompactWindow: 200000`), coder (the brief `fix-N`), the build skill (Phase 2 step 5, Phase 3 step 2, §Briefs), `guide/how-to-use.md`. No script changed.
 Test: `setup_check.py`. In the next `/build` a returned wave launches a new coder in `fix-N`. A compaction in an agent's log (`compactMetadata`, `preTokens`) stands below 200000.
+
+### 2027-01-02: every feature of the spec is accounted for
+
+Why: after the "go" nobody looks at the plan again, and the only comparison of the spec with the tasks was one the planner made silently. The idea comes from Spec Kit (`/speckit.analyze`: requirements without a task and tasks without a requirement; `/speckit.converge`: the finished code against the spec). Now the plan holds a table, feature by feature, a script refuses a gap, and the walk-through puts a word on every row. From the same place (its priorities P1 to P3): the tasks of the main scenario stand first, so an interrupted run leaves something that works.
+Files: `kb/plan.template.md` (§Coverage in place of §Not built), `.claude/scripts/plan.py` and `test_lane.py`, planner, checker (walk-through), the build skill (checkpoint, Phase 3, final report, Change), `README.md`, `guide/how-to-use.md`.
+What it costs: one table for the planner. No agent, no wave and no round more.
+A plan from before: add `## Coverage` with its rows; what stood under `## Not built` becomes `not built: <reason>`. Until then `plan.py check` and `plan.py status` report it as an error; `lane.py` goes on.
+Test: `sh .claude/scripts/py.sh .claude/scripts/test_lane.py`. Not tried: a whole `/build` with the table.

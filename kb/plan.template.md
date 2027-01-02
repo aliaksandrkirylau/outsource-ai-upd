@@ -57,6 +57,16 @@ Status: `todo`, `in-progress`, `done`, `blocked`. The first task is the skeleton
 - Key choice: <only where there is one: the choice and why>
 - [ ] <statement> | expected: <result>
 
+## Coverage
+
+<!-- One row per feature of the spec, in the spec's order and words, so that none is lost between the spec and the tasks.
+     Built in: the tasks that build it, or `not built: <reason>`. Walk-through, written in the last phase: works, partial,
+     missing, differs or not checked. Read by plan.py check. -->
+
+| Feature of the spec | Built in | Walk-through |
+|---|---|---|
+| <feature> | T-02 | |
+
 ## Waves
 
 <!-- Written by lane.py, one line per wave check: - Wave N | <from>..<to> | <tasks> | pending, ok, returned or known. -->
@@ -64,10 +74,6 @@ Status: `todo`, `in-progress`, `done`, `blocked`. The first task is the skeleton
 ## Final check
 
 <!-- Written by the orchestrator in the last phase: one line per step that is done, and the open points. -->
-
-## Not built
-
-<!-- Features of the spec left out, with the reason. -->
 
 ## Findings
 
