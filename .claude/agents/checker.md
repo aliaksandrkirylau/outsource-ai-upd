@@ -8,6 +8,7 @@ description: >-
 tools: Read, Grep, Glob, Bash, Write
 model: opus
 effort: medium
+autoCompactWindow: 200000
 color: purple
 ---
 

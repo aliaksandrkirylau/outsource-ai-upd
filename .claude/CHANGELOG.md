@@ -110,3 +110,13 @@ Why: the prompt described the work after the installation in one line, from befo
 What changed, in `guide/install-prompt.md`: above the line, a table of the three things the owner types afterwards (`/task <what to change>`, `/task`, `/task walk`) and what the walk by hand needs (a browser signed in to the test account, Telegram Web for a bot). Step 2: a setup that is already installed is not renewed by the prompt, and the report says so. Step 9: the report tells how a task goes now, which changes get the second agent, the full walk, and what the session needs for the walk by hand. The steps that install (1 to 8) are as they were.
 
 Test: none run: only words for the owner changed, no command of the prompt.
+
+### 2027-01-02: smaller context for the agents, a new coder after a return
+
+Why: no agent had a limit of its own, so each could grow to the default compaction at about 367K tokens. In the logs of another project with similar roles the testers and coders had a median peak of about 358K. The coder also kept the context of the attempt that the checker returned. 200000 is a starting value, not a measured optimum. The same change stands in `main`.
+
+What changed: `autoCompactWindow: 200000` in scout, coder and checker. After a `RETURN` of the checker (a `high` task) a new coder fixes the points. The orchestrator's own point, a failed scenario, red checks the first time and the user's remarks stay with the same coder: these rounds are short.
+
+Files: the three agents, the task skill (§One task step 5, §Briefs), `guide/how-to-use.md`. No script changed. A project that is already connected keeps its old copy of the setup.
+
+Test: `setup_check.py`. In a new session `/task` on a `high` task: after a `RETURN` a new coder is launched, not messaged. A compaction in an agent's log (`compactMetadata`, `preTokens`) stands below 200000.

@@ -8,6 +8,7 @@ description: >-
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch, WebSearch, Skill
 model: sonnet
 effort: medium
+autoCompactWindow: 200000
 color: green
 skills:
   - verification-before-completion
@@ -53,6 +54,7 @@ You are the coder. `CLAUDE.md` is in your context (if you do not see it there, r
 ## Briefs other than a task
 
 - "<the points>", "The full checks are red: <output>", "End to end, the scenario <which> fails: <steps>" or "Remarks of the user: <words>": only these, then the tests of what you touched.
+- "Returned by the check: <the points>": you are a new agent, another coder made the change. `lane.py brief`, then `git -C product status` and `git -C product diff`, then only the points and the tests of what you touched.
 - "Conflict marks in <files>": two changes met. Resolve the marks so that both hold, then the tests of those files.
 - "The work may be half done: look at the working tree first.": `git -C product status` and `git -C product diff` before anything else.
 

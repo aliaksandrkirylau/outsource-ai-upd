@@ -113,5 +113,6 @@ Unless the card's section Permissions already allows it:
 | The full checks to run, or not to | The row `Full checks` in the card's section Commands: a task runs it when it is there |
 | Another budget for the full checks | `BUDGET` and `LIMIT` in `.claude/scripts/lane.py` |
 | A cheaper independent check | `model: sonnet` in `.claude/agents/checker.md`: faster, finds less |
+| When an agent compacts its context | `autoCompactWindow:` in `.claude/agents/*.md`, in tokens, at least 100000 (Claude Code 2.1.296 or later). It is a threshold, not a hard limit; too low, and the agent compacts again and again and loses details |
 | The settings files readable as text | Your own edit of `.claude/settings.json`: the lines `Read(**/.env)`, `Read(**/.env.local)`, `Read(**/.env.*.local)`, `Read(**/.env.dev*)`, `Read(**/.env.stag*)`, `Read(**/.env.prod*)` of `deny`. Their values then reach the model's context |
 | A deploy for a project that has none | Ask for it as a task; `guide/deploy-template/` is the start, and you run `./deploy.sh` yourself |
