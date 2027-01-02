@@ -7,6 +7,7 @@ description: >-
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 effort: high
+autoCompactWindow: 200000
 color: orange
 skills:
   - verification-before-completion

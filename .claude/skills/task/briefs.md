@@ -2,7 +2,7 @@
 
 Fill the `<...>`, drop a line that does not apply, add only what this round needs. A brief names files and sections, it never pastes their contents, and it never repeats what the agent's own file says. No extra checks out of curiosity: a check goes into a brief only when its result can change the verdict.
 
-A later round goes to the same agent (SendMessage) while it is still there: it knows the code already. Otherwise launch a new one with the same brief. The coder's model changes to Opus: always a new one, a running agent keeps its model.
+After a blocking round (`RETURN` or `DEFECT`) the coder is always a new agent: the card holds what it needs, and the context of the round that failed stays behind. Every other later round (notes alone, remarks of the developer or of the pull request review, a planner revision, the reviewer and the tester on a delta) goes to the agent that did the last round (SendMessage) while it is still there: it knows the code already. Otherwise launch a new one with the same brief. The coder's model changes to Opus: always a new one, a running agent keeps its model.
 
 ## planner
 

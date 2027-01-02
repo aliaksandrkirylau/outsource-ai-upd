@@ -134,7 +134,7 @@ Steps marked YOU need you.
 | Intake and select | `jira-intake` first. Then the first `todo` row of `kb/delivery-plan.md` whose `Depends on` tickets are done and whose `Needs` questions are answered or closed; your argument overrides. The ticket is written into the card, and each clone is fetched and fast-forwarded to its base branch | `DRAFT` |
 | Card | The planner writes the card from the ticket and the code: goal, scope in and out, criteria with how each is checked, the approach per repository, open questions. A gap the code must handle that no source covers is a criterion marked `(assumed)` with its question | `DRAFT` |
 | YOU: checkpoint 1 | Approve or correct (a short grill with recommended answers). On approval: one branch and one worktree per repository, each `git worktree add` with its permission prompt; the card's open questions go into `kb/open-questions.md` for you to raise. You are told the Jira move that is due | `CONFIRMED` |
-| Build | coder, then reviewer and tester at the same time (`Risk: small`: the reviewer alone; `high`: the card was reviewed before you saw it), all in the worktree. RETURN and DEFECT go back in one list, at most 2 rounds; mere notes are fixed without a second review; MANUAL becomes a check for you. Nothing is committed | `IN-PROGRESS` |
+| Build | coder, then reviewer and tester at the same time (`Risk: small`: the reviewer alone; `high`: the card was reviewed before you saw it), all in the worktree. RETURN and DEFECT go to a new coder in one list, at most 2 rounds; mere notes are fixed without a second review; MANUAL becomes a check for you. Nothing is committed | `IN-PROGRESS` |
 | kb | The docs-keeper writes the final report, `proposed` decisions, findings and the outgoing texts in `outbox/PROJ-NNN/` | `READY-FOR-CHECK` |
 | YOU: checkpoint 2 | The ticket is re-read first. Then: each criterion PASS or MANUAL, new decisions, checks run, steps to check by hand, findings, and every outgoing text word for word (commit message, pull request title and body). Accept, or give remarks: they send the card back to `IN-PROGRESS` for a new build round (no limit on remarks rounds), and a criterion a remark changes or adds is rewritten in the card | `READY-FOR-CHECK` |
 | YOU: publish | Per repository: stage, commit, push of the task branch, `gh pr create`, from the accepted files. Each command shows the normal permission prompt: read what it sends. You are told the Jira move that is due | `IN-REVIEW` |
@@ -148,6 +148,8 @@ It stops and asks you when: a third blocking round; a person in the team must an
 ## Agents and automatic skills
 
 Launched by `/task`; you never call them.
+
+Each agent compacts its context early (`autoCompactWindow: 200000` in its file; the default is about 400K). After a RETURN or a DEFECT a new coder starts from the card.
 
 | Agent | Model | Does |
 |---|---|---|

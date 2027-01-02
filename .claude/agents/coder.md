@@ -7,6 +7,7 @@ description: >-
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch, WebSearch, Skill
 model: sonnet
 effort: high
+autoCompactWindow: 200000
 color: green
 skills:
   - verification-before-completion
@@ -19,7 +20,7 @@ For each repository the card names, first read the notes in one call: `sh .claud
 
 ## Before you start
 
-- Read the task card from the brief. In a later round read its header and the sections you need (`sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/tasks/<card file> Card Approval Review "Test protocol"`), not the whole file.
+- Read the task card from the brief. In a later round read its header and the sections you need (`sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/tasks/<card file> Card Approval "Implementation report" Review "Test protocol"`), not the whole file. After a RETURN or a DEFECT you are a new agent: the last Round block and the diff against the base commit in Approval show what is built.
 - If the card's Status is not `IN-PROGRESS` or `IN-REVIEW` (the review rounds of the pull request), stop and report.
 - Work only in the task's worktree: the card header has one `Worktree:` line per repository. Every edit and every command of the repository runs there (`cd <worktree> && ...` in the same call, or `git -C <worktree> ...`).
 - `git -C <worktree> branch --show-current` must be the card's `Branch:`. A missing worktree or another branch: stop and report; never create a worktree or a branch, never switch.

@@ -1,7 +1,7 @@
 # Claude Code setup changelog
 
 Purpose: what changed in the Claude Code setup (CLAUDE.md, agents, skills, rules, hooks, settings, kb structure rules) and why, so a setup session knows the history.
-Written by: `/claude-setup`. Last updated: 2026-12-26.
+Written by: `/claude-setup`. Last updated: 2027-01-02.
 
 Append-only, newest at the bottom. Entry: `### YYYY-MM-DD: <what>`, then `Why:`, `Files:`, `Test:` (how it was or should be checked).
 
@@ -25,3 +25,9 @@ Test: `sh .claude/scripts/py.sh .claude/hooks/test_guard.py` passes; `setup_chec
 Why: a measured run of the personal variant showed that two thirds of the time went into waiting for commands, 36 minutes of it for two that hung (`guide/lessons.md`, last row). The roles and both checkpoints stay as they are.
 Files: `.claude/scripts/checks.py` (`limit`, `run --limit`) with its tests, `.claude/scripts/clock.py` new, `.claude/settings.json` (command timeout of 60 seconds), `CLAUDE.md` §Always, coder, reviewer, tester, the task skill (Step 4), `guide/lessons.md`.
 Test: `sh .claude/scripts/py.sh .claude/scripts/test_checks.py` passes; `sh .claude/scripts/py.sh .claude/scripts/clock.py start "x"`, then `stop "x"`, then `show`. In a new session `/task` names the minutes at checkpoint 2.
+
+### 2027-01-02: smaller context for the agents, a new coder after a return
+
+Why: no agent had a limit of its own, so each could grow to the default compaction at about 367K tokens. In the logs of another project with similar roles the testers and coders had a median peak of about 358K. The coder also kept the context of the round that failed. 200000 is a starting value, not a measured optimum. The same change stands in `main`.
+Files: the five agents (`autoCompactWindow: 200000`), coder (a later round reads the Implementation report too), the task skill (Step 4) and its `briefs.md`, `guide/cheat-sheet.md`, `guide/adapting.md`. Existing cards: nothing to migrate.
+Test: in a new session `/task` on a normal ticket; after a `RETURN` a new coder is launched, not messaged. A compaction in an agent's log (`compactMetadata`, `preTokens`) stands below 200000.

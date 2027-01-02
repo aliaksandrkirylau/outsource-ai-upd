@@ -87,6 +87,7 @@ The folder can be a local git repository, so that a wrong overwrite of a kb file
 | The language you talk in | `CLAUDE.md` §Always. Files stay English |
 | No daily, no sprint review, no worklog | Delete the skill (`daily-prep`, `demo-prep`, `worklog`) and its row in `CLAUDE.md` §Workflow |
 | Models and cost | `model:` in `.claude/agents/*.md`; the escalation rule in the task skill |
+| When an agent compacts its context | `autoCompactWindow:` in `.claude/agents/*.md`, in tokens, at least 100000 (Claude Code 2.1.296 or later). It is a threshold, not a hard limit; too low, and the agent compacts again and again and loses details |
 | Loop limit (2 blocking rounds) | The task skill |
 | The ban on em and en dashes | `.claude/rules/writing-style.md` §Dashes and the dash check in `kb_lint.py` |
 | Another kb file | The file with the standard header, a row in `kb/README.md` (both tables), its name in the cell count list of `kb_lint.py` |

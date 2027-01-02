@@ -7,6 +7,7 @@ description: >-
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: medium
+autoCompactWindow: 200000
 color: cyan
 ---
 
