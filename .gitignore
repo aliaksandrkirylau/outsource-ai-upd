@@ -1,0 +1,17 @@
+.DS_Store
+
+# Everything a run writes stays on this machine.
+work/**
+!work/.gitkeep
+
+# Secrets never go into a repository.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local Claude Code settings.
+.claude/settings.local.json
+CLAUDE.local.md
