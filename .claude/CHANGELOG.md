@@ -25,3 +25,9 @@ What it costs: the usage limit is spent faster and the machine is busier; a mist
 Not changed: `.claude/settings.json`. `lane.py` is not on its allow list, as `checks.py run` never was: the Auto mode decides each call. A run that stops at such a call needs one more line there, `Bash(sh .claude/scripts/py.sh .claude/scripts/lane.py *)`, which only the user adds.
 A plan from before: add `## Boundaries` and `T-01` under Depends on of every later task; the lines `- Check:` are no longer read.
 Test: `sh .claude/scripts/py.sh .claude/scripts/test_lane.py` (the script refuses a commit with an AI mark, an internal ID, a secrets file or a key, and a push when the check says no; a conflict stays in its lane; only `main` reaches the remote), `test_checks.py`, `.claude/hooks/test_commit_check.py`, `setup_check.py` without ERROR. Not tried: a whole `/build` with this flow, the lanes with real agents, the Auto mode with `lane.py`.
+
+### 2027-01-02: smaller context for the agents, a new coder after a return
+
+Why: no agent had a limit of its own, so each could grow to the default compaction at about 367K tokens. In the logs of another project with similar roles the testers and coders had a median peak of about 358K. The build skill also left open whether the points of a returned wave go to the coder that built it. 200000 is a starting value, not a measured optimum. The same change stands in `main`.
+Files: planner, coder, checker (`autoCompactWindow: 200000`), coder (the brief `fix-N`), the build skill (Phase 2 step 5, Phase 3 step 2, §Briefs), `guide/how-to-use.md`. No script changed.
+Test: `setup_check.py`. In the next `/build` a returned wave launches a new coder in `fix-N`. A compaction in an agent's log (`compactMetadata`, `preTokens`) stands below 200000.

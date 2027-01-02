@@ -61,4 +61,5 @@ cp deploy.env.example deploy.env    # fill it in
 | Fewer tasks at once (slower, easier on the usage limit) | `TOGETHER = 2` in `.claude/scripts/plan.py`; 1 is one after the other |
 | Another budget for the full checks | `BUDGET` and `LIMIT` in `.claude/scripts/lane.py` |
 | More speed | `model: sonnet` in `.claude/agents/checker.md`: faster and cheaper, finds less |
+| When an agent compacts its context | `autoCompactWindow:` in `.claude/agents/*.md`, in tokens, at least 100000 (Claude Code 2.1.296 or later). It is a threshold, not a hard limit; too low, and the agent compacts again and again and loses details |
 | Other time limits | The headings of `.claude/agents/checker.md` |

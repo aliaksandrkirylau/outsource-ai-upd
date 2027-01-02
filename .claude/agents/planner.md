@@ -7,6 +7,7 @@ description: >-
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch, WebSearch
 model: opus
 effort: high
+autoCompactWindow: 200000
 color: blue
 ---
 

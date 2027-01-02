@@ -7,6 +7,7 @@ description: >-
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch, WebSearch, Skill
 model: sonnet
 effort: medium
+autoCompactWindow: 200000
 color: green
 skills:
   - verification-before-completion
@@ -55,7 +56,7 @@ You are the coder. `CLAUDE.md` is in your context (if you do not see it there, r
 
 - The skeleton (the first task): every line of §Boundaries exists as a stub that can be imported and called and answers with the right shape or a clear "not built yet"; the schema and the settings are whole. `product/CLAUDE.md` from `guide/product-CLAUDE.template.md`, with the rows `Install` and `Full checks` and one row per module under Layout. The full checks are lint, types, tests and build in one command, tests in parallel (`pytest -n auto` from `pytest-xdist`, the workers of vitest or jest); aim 30 seconds, at most 60; installing packages, building an image or calling the internet is no part of them. Run them once: `checks.py run --kind full --budget 60 --limit 300 --dir <folder> -- "<the command of the row, letter for letter>"`.
 - "resolve the conflict marks in <files>": your lane now holds `main` with both versions between the marks. Keep what both sides need, remove the marks, run your tests as above.
-- "fix-N: <the points>": only the points, in the lane of the brief; the tests of what you touch.
+- "fix-N: <the points>": you are a new agent, another coder built this: read the files the points name first. Only the points, in the lane of the brief; the tests of what you touch.
 - "take out T-NN": remove the part that does not work by editing files, keep what works, your tests green.
 - "ship", about 10 minutes, beside coders who are still building, so change no code of the product:
   1. A deploy is wanted: `.claude/skills/deploy/SKILL.md`, from the template. The production image is built in the background first, the rest is written meanwhile.
