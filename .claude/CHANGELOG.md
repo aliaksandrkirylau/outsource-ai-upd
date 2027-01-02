@@ -61,3 +61,13 @@ Test:
 - The real job: `ux.md` with three structures weighed, twelve pages, pictures at four widths with a cookie of the test sign-in, the notes of the run after every step, the detector clean, the keyboard pass through `serve.mjs`, both documents written at step 9. No permission prompt. A third session opened the list and the card at 1920 px: the screen is used whole, the sections are a side list on both screens, every action of the card is in one panel.
 - The two trial runs: both packages complete (`HANDOFF.md` and `DESIGN.md` brought up to the prototypes).
 - Still not run: going on with a run that was cut (no run was cut after the notes existed), and `/design check`.
+
+### 2027-01-02: the first comparison of a build with its package
+
+Why: the procedure of `/design check` ran for the first time, on the real job: the build of the project on a test server against the package. It found the build in line with the package, one defect both share, and one place where the package contradicts itself. Most of what it found in the styles came from comparing text, which the procedure did not ask for.
+
+What changed in `/design` §Check: the text of the pages is compared before the pictures (markup, styles, the rows of §Must not change and §Needs from the project); a shift of one pixel and a record that lacks what the sample shows are no differences; `DESIGN.md` is the contract where the package disagrees with itself; states that need a sent form are produced only on a test address with test data; the message for the project lists only changes to the build.
+
+Files: `.claude/skills/design/SKILL.md`.
+
+Test: the comparison was run by a sub-agent that followed §Check from the file, because a session could not be started in the studio folder at that moment: 146 pictures of nine pages at four widths with the cookie of a test sign-in, no failure, three small differences and one shared defect reported. `/design check` as a command of a session opened in the studio has not run yet. Going on with a cut run has not run either.
