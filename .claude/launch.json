@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prototypes",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [".claude/scripts/serve.mjs", "work", "4173"],
+      "port": 4173
+    }
+  ]
+}

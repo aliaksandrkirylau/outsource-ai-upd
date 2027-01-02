@@ -21,6 +21,7 @@ It is an add-on beside the variants of `outsource-ai-upd` and no part of them: i
 /design new a booking page for a two-room recording studio, the visitor should book a slot from a phone
 /design restyle D:\projects\shop-bot the orders list and the order card
 /design check http://127.0.0.1:8000/orders work/shop-orders
+/design shop-orders
 ```
 
 | Command | What you do | What you get |
@@ -28,6 +29,14 @@ It is an add-on beside the variants of `outsource-ai-upd` and no part of them: i
 | `new` | Answer the questions once, say yes to the direction (palette, typefaces, layout) | A prototype in HTML and CSS with its states, checked at three widths, and the package |
 | `restyle` | Name the project folder and the screens; give an address when the product runs | The diagnosis of those screens, then the same as `new`. The project is only read |
 | `check` | Start your product and give its address, after the project built the screens | Pictures of the build, a list of differences to the package, and the text to paste into the project's flow |
+| The name of a run | Nothing: a run that a limit or a crash cut short goes on from its notes | The rest of that run, without doing the finished steps again |
+
+Good to know:
+
+- **An interface gets its structure first.** For screens people work in, the run writes `ux.md` before it chooses a look: who uses them and for what, two or three ways to arrange them, the one it chose and why.
+- **The screen you mostly use.** Say it in the brief ("mostly on a large monitor"): the pictures then include 1920 px and the wide layout is judged first.
+- **Screens behind a sign-in.** On a local or test address the run signs in with the project's test account and keeps the cookie in `work/<name>/working/`. On a live address it needs a cookie file from you and types no password.
+- **A run is not cheap.** One run of `new` or `restyle` reads dozens of pictures. Two runs side by side used up one usage window in the first trial: run one at a time.
 
 ## What comes out
 
@@ -37,12 +46,14 @@ Everything lands in `work/<name>/` and stays on this machine.
 |---|---|
 | `DESIGN.md` | The style contract: colours, type, spacing, components, rules |
 | `HANDOFF.md` | What to build, what is a sample, how to port, what was not checked |
+| `ux.md` | An interface only: how the screens are arranged and why |
 | `prototype/` | The pages; they open straight from the folder |
-| `screens/` | Reference pictures at 375, 768 and 1440 px |
+| `screens/` | Reference pictures at 375, 768 and 1440 px, and 1920 when asked |
+| `working/` | Notes of the run, logs, cookies: stays here, never copied |
 
 ## Into a project
 
-1. Copy `work/<name>/` to `docs/design/<name>/` in the folder of the project's flow. The agents of the framework may read `docs/` and may not edit it.
+1. Copy `work/<name>/`, without its `working/` folder, to `docs/design/<name>/` in the folder of the project's flow. The agents of the framework may read `docs/` and may not edit it.
 2. Type the line that `HANDOFF.md` ends with:
 
 | Where | What you type |

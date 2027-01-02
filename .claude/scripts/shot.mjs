@@ -11,10 +11,15 @@
 //               or any element that carries data-shot
 //   --dark      the page is asked for its dark colours; the file names end in -dark
 //   --timeout   seconds for one width, default 45
+//   --cookies   for an address behind a sign-in: a text file with one name=value per line, sent to
+//               that address as cookies. The values are never printed
 //
 // Per width: <name>-<width>.png is the first screen, <name>-<width>-full.png the whole page,
 // <name>-<width>-<id>.png one part. One line is printed per picture, and a NOTE line when the page
-// is wider than the screen at that width; the whole-page picture is then as wide as the page.
+// is wider than the screen at that width (the whole-page picture is then as wide as the page) or
+// when an address answered with an error code. A line that starts with FAILED is a width that gave
+// no pictures. The last line counts all three: "Done: 15 pictures, 0 NOTE lines, 0 FAILED".
+// A phone picture has double density: 750 px wide for the width 375.
 // Exit code: 0 every picture written, 1 a width failed, 2 no browser found or wrong arguments.
 // The browser: the file CHROME_PATH names, else Chrome, Edge or Chromium in their usual places.
 // It is driven through a pipe to this script: no port is opened. Each run gets a profile folder of
@@ -22,12 +27,12 @@
 // command only pages you trust. No packages: Node 18 or newer.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const HEIGHTS = { 375: 812, 768: 1024, 1440: 900 };
+const HEIGHTS = { 375: 812, 768: 1024, 1280: 800, 1440: 900, 1920: 1080 };
 const OTHER_HEIGHT = 900;
 const TALLEST = 12000; // pixels of page in one picture; a longer page is cut there and a NOTE says so
 const PARTS = 'section[id], article[id], footer[id], [data-shot][id]';
@@ -43,20 +48,35 @@ function readArguments(list) {
   for (let i = 0; i < list.length; i++) {
     const word = list[i];
     if (word === '--sections' || word === '--dark') options[word.slice(2)] = true;
-    else if (word === '--name' || word === '--widths' || word === '--timeout') {
+    else if (word === '--name' || word === '--widths' || word === '--timeout' || word === '--cookies') {
       if (i + 1 >= list.length) fail(word + ' needs a value');
       options[word.slice(2)] = list[++i];
     } else if (word.startsWith('--')) fail('unknown option ' + word);
     else plain.push(word);
   }
-  if (plain.length !== 2) fail('usage: node .claude/scripts/shot.mjs <page> <folder> [--name N] [--widths 375,768,1440] [--sections] [--dark] [--timeout 45]');
+  if (plain.length !== 2) fail('usage: node .claude/scripts/shot.mjs <page> <folder> [--name N] [--widths 375,768,1440] [--sections] [--dark] [--timeout 45] [--cookies FILE]');
   const widths = options.widths.split(',').map(part => Number(part.trim())).filter(Boolean);
   if (!widths.length || widths.some(width => !Number.isInteger(width) || width < 240 || width > 3840)) {
     fail('--widths takes whole numbers from 240 to 3840, for example 375,768,1440');
   }
   const timeout = Number(options.timeout);
   if (!Number.isInteger(timeout) || timeout < 5 || timeout > 600) fail('--timeout takes seconds from 5 to 600');
-  return { page: plain[0], folder: plain[1], name: options.name, widths, timeout, sections: options.sections, dark: options.dark };
+  return { page: plain[0], folder: plain[1], name: options.name, widths, timeout, sections: options.sections, dark: options.dark, cookies: options.cookies };
+}
+
+// name=value per line; empty lines and lines that start with # are skipped.
+function readCookies(file) {
+  if (!existsSync(file) || !statSync(file).isFile()) fail('no such cookies file: ' + file);
+  const cookies = [];
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const text = line.trim();
+    if (!text || text.startsWith('#')) continue;
+    const at = text.indexOf('=');
+    if (at < 1) fail('the cookies file has a line that is not name=value (line ' + (cookies.length + 1) + ' of its cookies)');
+    cookies.push({ name: text.slice(0, at).trim(), value: text.slice(at + 1).trim() });
+  }
+  if (!cookies.length) fail('the cookies file holds no name=value line: ' + file);
+  return cookies;
 }
 
 function findBrowser() {
@@ -94,8 +114,12 @@ function isAddress(page) {
 
 function defaultName(page) {
   if (!isAddress(page)) return filePart(path.basename(page).replace(/\.[^.]+$/, ''));
-  const end = page.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop();
-  return filePart(end);
+  // The last part of the path without its extension, so that /orders.html and orders.html give
+  // the same name; the front page of a site is "index".
+  let end = '';
+  try { end = new URL(page).pathname.split('/').filter(Boolean).pop() || ''; } catch { end = ''; }
+  try { end = decodeURIComponent(end); } catch { /* kept as it is */ }
+  return filePart(end.replace(/\.(html?|php|aspx?)$/i, '') || 'index');
 }
 
 // The browser, driven over two pipes: messages are JSON, each ended by a zero byte.
@@ -108,6 +132,7 @@ class Browser {
     this.next = 1;
     this.waiting = new Map();
     this.watchers = [];
+    this.listeners = [];
     this.pieces = [];
     this.gone = new Promise(resolve => this.child.once('exit', resolve));
     this.child.once('error', error => this.drop(new Error('the browser did not start: ' + error.message)));
@@ -137,6 +162,9 @@ class Browser {
       else waiter.resolve(message.result);
       return;
     }
+    for (const listener of this.listeners) {
+      if (listener.method === message.method && listener.session === message.sessionId) listener.handler(message.params);
+    }
     this.watchers = this.watchers.filter(watcher => {
       if (watcher.method !== message.method || watcher.session !== message.sessionId) return true;
       watcher.resolve(message.params);
@@ -163,6 +191,13 @@ class Browser {
 
   once(method, session) {
     return new Promise((resolve, reject) => this.watchers.push({ method, session, resolve, reject }));
+  }
+
+  // Every message of that kind, until the returned function is called.
+  listen(method, session, handler) {
+    const listener = { method, session, handler };
+    this.listeners.push(listener);
+    return () => { this.listeners = this.listeners.filter(one => one !== listener); };
   }
 
   async close() {
@@ -194,11 +229,12 @@ const WALK = `(async () => {
   const pause = ms => new Promise(done => setTimeout(done, ms));
   if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, pause(3000)]);
   const step = Math.max(200, Math.floor(innerHeight * 0.8));
+  // "instant": a page with smooth scrolling would still be on its way up when the picture is taken.
   for (let y = 0, turns = 0; y < document.documentElement.scrollHeight && turns < 60; y += step, turns++) {
-    scrollTo(0, y);
+    scrollTo({ left: 0, top: y, behavior: 'instant' });
     await pause(80);
   }
-  scrollTo(0, 0);
+  scrollTo({ left: 0, top: 0, behavior: 'instant' });
   await pause(300);
   return true;
 })()`;
@@ -224,9 +260,21 @@ async function shootWidth(browser, session, job, width) {
 
   const loaded = browser.once('Page.loadEventFired', session);
   loaded.catch(() => {});
-  const go = await send('Page.navigate', { url: job.address });
-  if (go.errorText) throw new Error('the page did not open: ' + go.errorText);
-  await loaded;
+  const answers = [];
+  const deaf = browser.listen('Network.responseReceived', session, event => {
+    if (event.type === 'Document') answers.push({ frame: event.frameId, status: event.response.status });
+  });
+  let go;
+  try {
+    go = await send('Page.navigate', { url: job.address });
+    if (go.errorText) throw new Error('the page did not open: ' + go.errorText);
+    await loaded;
+  } finally {
+    deaf();
+  }
+  // An error page is still a page and gets its pictures, but the reader must know what they show.
+  const answer = answers.filter(one => one.frame === go.frameId).pop();
+  if (answer && answer.status >= 400) notes.push('the address answered ' + answer.status + ': the pictures show an error page');
   const walked = await send('Runtime.evaluate', { expression: WALK, awaitPromise: true, returnByValue: true });
   if (walked.exceptionDetails) notes.push('a script of the page failed while it was scrolled');
   const measured = await send('Runtime.evaluate', { expression: MEASURE, returnByValue: true });
@@ -263,6 +311,8 @@ async function shootWidth(browser, session, job, width) {
 async function main() {
   const args = readArguments(process.argv.slice(2));
   if (!isAddress(args.page) && !(existsSync(args.page) && statSync(args.page).isFile())) fail('no such file: ' + args.page);
+  if (args.cookies && !isAddress(args.page)) fail('--cookies goes with an address, not with a file');
+  const cookies = args.cookies ? readCookies(args.cookies) : [];
   const file = findBrowser();
   if (!file) fail('no Chrome, Edge or Chromium found. Install one, or set CHROME_PATH to its program file.');
   mkdirSync(args.folder, { recursive: true });
@@ -277,15 +327,24 @@ async function main() {
   const profile = mkdtempSync(path.join(tmpdir(), 'shot-'));
   const browser = new Browser(file, profile);
   let failed = 0;
+  let pictures = 0;
+  let noted = 0;
   try {
     const { targetId } = await within(browser.send('Target.createTarget', { url: 'about:blank' }), 20, 'starting the browser');
     const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
     await browser.send('Page.enable', {}, sessionId);
+    await browser.send('Network.enable', {}, sessionId);
+    for (const cookie of cookies) {
+      const set = await browser.send('Network.setCookie', { name: cookie.name, value: cookie.value, url: job.address }, sessionId);
+      if (!set.success) throw new Error('the browser refused the cookie ' + cookie.name);
+    }
     for (const width of args.widths) {
       try {
         const { written, notes } = await within(shootWidth(browser, sessionId, job, width), args.timeout, 'width ' + width);
         for (const one of written) console.log(path.relative(process.cwd(), one.file).split(path.sep).join('/') + '  ' + one.width + 'x' + one.height);
         for (const note of notes) console.log('NOTE  ' + width + ': ' + note);
+        pictures += written.length;
+        noted += notes.length;
       } catch (error) {
         failed++;
         console.log('FAILED  ' + width + ': ' + error.message);
@@ -299,6 +358,8 @@ async function main() {
     await browser.close();
     try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the folder is in the temporary folder */ }
   }
+  // The last line, so that a reader need not search the list for the two words that matter.
+  console.log('Done: ' + pictures + ' pictures, ' + noted + ' NOTE lines, ' + failed + ' FAILED');
   process.exit(failed ? 1 : 0);
 }
 

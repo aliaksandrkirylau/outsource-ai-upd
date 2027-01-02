@@ -8,6 +8,7 @@
     "disableBypassPermissionsMode": "disable",
     "allow": [
       "Bash(node .claude/scripts/shot.mjs *)",
+      "Bash(node .claude/scripts/serve.mjs *)",
       "Bash(node .claude/skills/unslop-anything/scripts/detect.js *)"
     ],
     "deny": [

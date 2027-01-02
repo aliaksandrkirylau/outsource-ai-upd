@@ -12,7 +12,7 @@ It is not a part of the studio: it brings a process of its own and dozens of scr
 
 1. Look whether it is there: `.claude/skills/design-taste-frontend/SKILL.md`.
 2. **It is there.** Use it in place of `frontend-design` for the direction and the build (§New steps 4 and 5). Run its scripts from `work/<name>/`, so that its `.taste-skill/` folders land there. Everything else of `/design` holds: the questions, the one checkpoint, a project is never written, `package.md`, the report.
-3. **It is not there.** Tell the user once, before the questions, in their language and in three lines at most: that for a landing taste-skill is likely to give a stronger result, what it needs (Node 22 or newer, Chrome or Edge, about 1 MB), and the choice between adding it now (§Adding it) and going on with `frontend-design`. Do what they choose. Never add it without their yes, and do not bring it up again in the same session.
+3. **It is not there.** Tell the user once, with the questions of step 2 or, when there are none, before the direction, in their language and in three lines at most: that for a landing taste-skill is likely to give a stronger result, what it needs (Node 22 or newer, Chrome or Edge, about 1 MB), and the choice between adding it now (§Adding it) and going on with `frontend-design`. Do what they choose. Never add it without their yes, and do not bring it up again in the same session.
 
 ## Adding it
 
