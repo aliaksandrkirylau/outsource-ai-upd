@@ -8,6 +8,7 @@ description: >-
 tools: Read, Grep, Glob, Bash, Edit
 model: opus
 effort: high
+autoCompactWindow: 200000
 color: purple
 skills:
   - ui-kit

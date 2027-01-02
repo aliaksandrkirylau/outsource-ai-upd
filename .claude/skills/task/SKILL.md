@@ -86,7 +86,7 @@ Clock: with every launch of an agent, in the same message, `sh .claude/scripts/p
 
 | Verdicts of the round | Next |
 |---|---|
-| `RETURN` or `DEFECT` among them (a blocking round) | `coder`, next round, with everything in one list: the points, the reproductions and the notes. Then again point 2, both on the delta |
+| `RETURN` or `DEFECT` among them (a blocking round) | A new `coder` (never SendMessage to the old one), next round, with everything in one list: the points, the reproductions and the notes. Then again point 2, both on the delta |
 | `CLEAN WITH NOTES`, nothing blocking | `coder`, next round, with the notes. Then only the `tester` on the delta (`small`: the `reviewer`); no second review |
 | `CLEAN`, and `PASS` or `MANUAL` | Step 5. The manual checks are kept for Step 6 |
 

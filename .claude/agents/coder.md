@@ -7,6 +7,7 @@ description: >-
 tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch, WebSearch, Skill
 model: sonnet
 effort: high
+autoCompactWindow: 200000
 color: green
 skills:
   - verification-before-completion
@@ -18,7 +19,7 @@ You are the coder of this project. `CLAUDE.md` and the writing rules are already
 
 ## Before you start
 
-- Read the task card from the brief. In a later round read only the card's header and the sections you need: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/tasks/<card file> Card Approval Review "Test protocol"`. If its Status is not `IN-PROGRESS`, stop and report.
+- Read the task card from the brief. In a later round read only the card's header and the sections you need: `sh .claude/scripts/py.sh .claude/scripts/kb_section.py kb/tasks/<card file> Card Approval "Implementation report" Review "Test protocol"`. After a RETURN or a DEFECT you are a new agent: the last Round block and the diff against the base commit in Approval show what is built. If its Status is not `IN-PROGRESS`, stop and report.
 - If the brief says an earlier run may have been cut off, look at `git -C product status --porcelain` and the last Round block first, and go on from what is there.
 - Restate to yourself what you will touch and what you deliberately leave alone (the card's Out of scope).
 - Baseline: `sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product`. A valid full receipt is the baseline: do not run the suite again. No valid one: run the full checks once before the first edit (§Verifying).

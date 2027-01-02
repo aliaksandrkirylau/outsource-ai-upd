@@ -138,6 +138,7 @@ The rule "dates and estimates in days only organise the work, never a reason to 
 |---|---|
 | The language you talk in | `CLAUDE.md` §Always. Files stay English; changing that touches every skill |
 | Models and cost | `model:` and `effort:` in `.claude/agents/*.md`; the escalation rule in `/task` Step 4. The default split: Opus plans and reviews, Sonnet codes, tests and keeps the kb |
+| When an agent compacts its context | `autoCompactWindow:` in `.claude/agents/*.md`, in tokens, at least 100000 (Claude Code 2.1.296 or later). It is a threshold, not a hard limit; too low, and the agent compacts again and again and loses details |
 | What the commit check refuses or asks about | The patterns at the top of `.claude/hooks/commit_check.py` (AI marks, secrets files, key shapes, the private folders); the internal ID prefixes come from `kb/README.md` §IDs. Run `sh .claude/scripts/py.sh .claude/hooks/test_commit_check.py` after any change, and add a test row for the case that made you change it |
 | A new kind of secrets file | Three places: a `Read(...)` rule in `permissions.deny` of `.claude/settings.json`, `SECRET_FILE` in `.claude/hooks/commit_check.py` (plus a test row), `.gitignore` |
 | A new cloud or infrastructure command line tool | A `Bash(<tool> *)` rule in `permissions.ask` of `.claude/settings.json`, so it always prompts |
