@@ -76,6 +76,7 @@ Follow `.claude/rules/writing-style.md` §Text the developer reads: words first,
 
 1. What was settled: answers and decisions, one line each, in words.
 2. Waiting for your decision: scope requests and proposed plan changes, each with a recommendation. Leave out if none.
+   The input added or changed three or more requirements: one more line, that `/checkup requirements` reads the whole list for gaps and contradictions before the plan is drafted or changed.
 3. Your new to-dos, with the due date.
 4. Paste-ready follow-up message (English, in the developer's voice: read `kb/sent-messages.md` first), only if the meeting needs one.
 

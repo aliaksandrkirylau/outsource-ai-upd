@@ -30,6 +30,7 @@ Then `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` until no ERROR; b
 | Working | `/task` | Approve the card, accept the result: commit and push follow |
 | End of day | `/worklog` | Day summary for the customer |
 | Day before the demo | `/checkup`, then `/demo-prep` | Clean kb, then the run sheet |
+| Documents are in, no plan yet; and before an important delivery | `/checkup requirements` | Gaps of the list as questions; the built product against the list |
 
 ## I need to
 
@@ -37,6 +38,8 @@ Then `sh .claude/scripts/py.sh .claude/scripts/setup_check.py` until no ERROR; b
 |---|---|
 | Where are we, what is next, what burns | `/checkup quick`: status only, changes nothing |
 | kb feels messy, stale or contradictory | `/checkup`: fixes, archive (asks first), one-question grill, status |
+| Are the requirements clear enough to plan from | `/checkup requirements`: vague words, contradictions, cases nobody described; at most 10 questions, with proposed answers |
+| Did we build what was asked | `/checkup requirements`: each `done` requirement against the code, with evidence; what nobody asked for is listed, never removed |
 | Prepare for the daily | `/daily-prep`: one screen (status, blockers and needs, ask today, FYI, chat message). After sending, say "sent" and paste the text as sent: the questions get status `sent` |
 | Sent a prepared message outside the daily | `/process-meeting` and paste the text as sent; the questions get status `sent` and the text is kept in `kb/sent-messages.md` (the tone reference for later drafts) |
 | What did I promise, what do I owe | `kb/actions.md`; `/daily-prep` shows your due to-dos |
@@ -87,11 +90,12 @@ How to read arguments: `[x]` optional, `a | b` one of them, `YYYY-MM-DD` default
 You do: checkpoint 1 (approve the card) and checkpoint 2 (accept). Everything between runs without you. Accept also commits and pushes the task.
 Writes: `kb/tasks/T-NNN-slug.md`, code in `product/`; the docs-keeper updates plan, decisions, backlog, questions, and the worklog after the accept.
 
-### `/checkup [quick]`
+### `/checkup [quick | requirements]`
 
 | Run | Meaning |
 |---|---|
 | `/checkup quick` | Status only, changes nothing |
+| `/checkup requirements` | The requirements alone: the list itself, then the product against it. Asks what to do with each finding |
 | `/checkup` | Full run, then status |
 
 Full run: kb consistency (IDs, statuses, the same fact in two files, stale items, the lint script, open findings with no live task), mechanical fixes, setup check (report only, with a ready `/claude-setup` line), archive of closed items to `kb/archive/` after one "ok", tidy `docs/` after your "ok", grill (one question with options, at most 5), status.

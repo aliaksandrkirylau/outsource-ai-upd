@@ -29,3 +29,10 @@ Test: `sh .claude/scripts/py.sh .claude/scripts/test_checks.py` passes; `sh .cla
 Why: no agent had a limit of its own, so each could grow to the default compaction at about 367K tokens. In the logs of another project with similar roles the testers and coders had a median peak of about 358K. The coder also kept the context of the round that failed. 200000 is a starting value, not a measured optimum.
 Files: the five agents (`autoCompactWindow: 200000`), coder (a later round reads the Implementation report too), the task skill (Step 4) and its `briefs.md`, `guide/cheat-sheet.md`, `guide/adapting.md`. Existing cards: nothing to migrate.
 Test: in a new session `/task` on a normal task; after a `RETURN` a new coder is launched, not messaged. A compaction in an agent's log (`compactMetadata`, `preTokens`) stands below 200000.
+
+### 2027-01-02: `/checkup requirements`
+
+Why: two gaps found in a comparison with Spec Kit. The requirements were never read as one list before the plan: contradictions between two of them, vague words and undescribed errors came up one task at a time. And a requirement became `done` through the accept of its card, never through a look at the code: what got lost between the requirement and the criteria stayed lost.
+Files: `.claude/skills/checkup/SKILL.md` (§Requirements mode, description, argument), process-meeting (one line in the report), `CLAUDE.md` §Workflow, `README.md` (§The day, §Start a project step 9 new), `guide/cheat-sheet.md`, `guide/lessons.md`. Nothing to migrate; no new status word, no new file.
+What it costs: nothing in a task. The mode runs when the developer types it.
+Test: `setup_check.py` and `kb_lint.py` as before. In a new session `/checkup requirements` on a list with one vague row and two that contradict each other: two questions with proposed answers, no row completed by itself. Not tried yet on a real list.

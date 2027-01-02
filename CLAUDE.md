@@ -47,7 +47,7 @@ Skills and agents read these values here; change them only here.
 | `/process-meeting` | After a meeting, on customer answers, on a new document in `docs/` |
 | `/worklog` | End of the day |
 | `/demo-prep` | Before the demo |
-| `/checkup [quick]` | `quick`: the project status, changing nothing (also for a plain status question). Full run: kb consistency, archive, tidying `docs/` after approval, setup check, grill on conflicts |
+| `/checkup [quick \| requirements]` | `quick`: the project status, changing nothing (also for a plain status question). `requirements`: before the plan, is the list clear and complete; before an important delivery, does the product do what it says. Full run: kb consistency, archive, tidying `docs/` after approval, setup check, grill on conflicts |
 | `/claude-setup [problem \| change]` | Fix or change this setup itself; that session never works on the project. History: `.claude/CHANGELOG.md` |
 
 Agents: `planner` (task card), `coder`, `reviewer` (read-only on code), `tester` (runs the system), `docs-keeper` (knowledge base). `/task` launches all of them; the other skills may launch `docs-keeper`. A task starts only when the developer types `/task`.

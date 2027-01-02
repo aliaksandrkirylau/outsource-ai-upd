@@ -78,6 +78,7 @@ It stops and asks the developer when a loop limit is reached, when only the cust
 | After any meeting or customer answer | `/process-meeting` | Meeting record, answered questions applied everywhere, decisions, scope requests, action items |
 | Working | `/task` | One task from the plan to an accepted, committed result |
 | End of the day | `/worklog` | A short non-technical day report, ready to send |
+| Before an important delivery | `/checkup requirements` | Every requirement marked as done compared with the code: holds, missing, partial, contradicts |
 | Before the demo | `/checkup`, then `/demo-prep` | A consistent knowledge base, then a run sheet: commands, clicks, what to say |
 | When the workflow itself misbehaves | `/claude-setup <problem>` | A setup-only session: root cause, proposal, fix, changelog |
 
@@ -137,7 +138,8 @@ guide/                        cheat sheet, adaptation guide, lessons, template o
 6. Put the customer's documents into `docs/` as received. Run `/process-meeting docs/<file>` for each: it gives the document a source ID and a text extract, pulls requirements, questions and discrepancies out of it, and fills `kb/overview.md`. A value no document gives is written `unknown (Q-NN)` with a question for the customer, never guessed.
 7. `kb/sent-messages.md` is the tone reference for drafts. Empty is normal on day one; if you have a few real messages to this customer, paste them there.
 8. Decide what to do with the `ui-kit` skill: fill it when the customer's design system arrives, or delete it (`guide/adapting.md` §The stack, row "No user interface").
-9. Build the plan: ask Claude to draft `kb/delivery-plan.md` (weeks, demos, tasks) from the requirements and your estimate, then correct it. Ready for the first `/task` when the setup check reports no ERROR and at most the `ui-kit` WARN (its kit has not arrived).
+9. Run `/checkup requirements` once all documents are in: it reads the whole list for vague words, contradictions and cases nobody described, and turns them into questions while an answer still costs nothing. You do not have to wait for the answers to go on.
+10. Build the plan: ask Claude to draft `kb/delivery-plan.md` (weeks, demos, tasks) from the requirements and your estimate, then correct it. Ready for the first `/task` when the setup check reports no ERROR and at most the `ui-kit` WARN (its kit has not arrived).
 
 Check at any time: `sh .claude/scripts/py.sh .claude/scripts/kb_lint.py` prints `kb lint: clean` on a healthy knowledge base.
 

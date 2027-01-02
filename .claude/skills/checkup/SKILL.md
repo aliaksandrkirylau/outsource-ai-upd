@@ -8,13 +8,16 @@ description: >-
   or reconcile the knowledge base: it finds contradictions and stale facts, fixes the
   mechanical ones, moves closed items to kb/archive/, tidies docs/ after approval,
   checks the Claude setup (report only), settles conflicts with a
-  one-question-at-a-time grill, and ends with the same status.
-argument-hint: "[quick]"
+  one-question-at-a-time grill, and ends with the same status. The mode
+  requirements is for the question whether the list of requirements is complete and
+  clear, or whether what is built meets it: before the plan is drafted and before an
+  important delivery.
+argument-hint: "[quick | requirements]"
 ---
 
 # /checkup
 
-Mode: `$ARGUMENTS`. `quick`: Steps 1 and 7 only (status; no fixes, no questions, no agent, no file written). Empty: the full run. When you start this skill yourself for a status question, the mode is `quick`.
+Mode: `$ARGUMENTS`. `quick`: Steps 1 and 7 only (status; no fixes, no questions, no agent, no file written). `requirements`: §Requirements mode only. Empty: the full run. When you start this skill yourself for a status question, the mode is `quick`.
 Reply in the developer's language (`CLAUDE.md` §Always), words first and the ID in brackets after, never an ID alone; files in English. Nothing from this skill goes to the customer: no paste-ready blocks, no messages.
 
 ## Step 1: gather (read only what is listed)
@@ -97,6 +100,40 @@ Launch `docs-keeper` with one brief: the mechanical fixes, the approved archive 
 6. **Urgent**: P0 and P1 questions not answered (and how long they wait), the developer's overdue to-dos (`kb/actions.md`), `proposed` decisions to accept, scope requests waiting for a decision, the next meeting and the command to run before it.
 7. **Health** (full run): what was fixed, archived and condensed; what is still open; orphan findings not settled in the grill (one line each: BL-NN, suggested owner); flag-only items (up to 5, one line each: file §Section, current source; then "+N more"); `/claude-setup` lines for setup problems.
 
+## Requirements mode (`/checkup requirements`)
+
+Two passes over `kb/requirements.md`, without the other steps. Pass A always; pass B when `product/` holds code and at least one requirement is `done`. Neither pass says anything about dates or pace.
+
+### Pass A: is the list itself good enough to build from
+
+Read `kb/requirements.md` whole, then `kb/discrepancies.md`, `kb/open-questions.md`, the headings of `kb/decisions.md` and the scope of `kb/overview.md`. `core` rows that are not `dropped` or `done`, all of them in one pass, because most of these defects show only between two rows:
+- **vague**: a word nobody can test ("fast", "convenient", "secure", "a lot of", "etc.") without a number or a visible result;
+- **contradiction**: two rows, or a row and a decision in force, that cannot both hold; the same thing under two names, or one name for two things;
+- **gap**: a flow without its error, its empty state or its end; a role that is named and whose rights are not; data that is created and never changed, shown or deleted by anyone; an outside system without the case that it does not answer; no word on volume, retention or access where the product depends on it;
+- **double**: the same requirement twice, which would be built twice.
+
+Check every finding against `kb/open-questions.md` first: asked or answered already is no finding. Then sort:
+- the answer stands in a source (`kb/sources/`, a meeting, a decision): the row was written too short; a fix for `docs-keeper`, with the source;
+- only the customer knows, and the answer changes what is built: a new Q-NN, `P1`, the working assumption in `Why it matters`, `Affects` with the FR-NN. One question per topic, not per row, with your proposed answer in it, so that the customer can reply with a word. At most 10 per run, those first that change the most; `Send on` spreads them, at most 5 for one day. What is left over is named in the report and comes up again in the next run;
+- a sensible default exists and is cheap to change later: no question. The planner makes it an assumed criterion when the task comes.
+Never complete a requirement yourself: a number nobody gave is a question, not an edit.
+
+### Pass B: does the product do what the list says
+
+Every `core` requirement with Status `done`, except rows whose Notes start with `operational` or `process`. The card that says PASS and the row that says `done` are claims; they show where to look and prove nothing. The requirement's own words are compared, not the criteria of the card: what got lost between the two is what this pass is for.
+1. Where it lives: `kb/architecture.md` and the card of its task (`grep -l -w "FR-NN" kb/tasks/*.md`). Requirements of one area are read together.
+2. The cheapest proof that settles it: a test whose assertion you read, with a valid receipt (`sh .claude/scripts/py.sh .claude/scripts/checks.py status --dir product`); otherwise the code, with `file:line`; a request to the local stack only where reading does not settle it. Never the whole suite again.
+3. The verdict: `holds`; `missing` (not in the code); `partial` (a part of its words is not there: name the part); `contradicts` (the code does something else); `not checked` (only the customer's systems could show it, or the time was over), with the reason. Every verdict but the last carries its evidence.
+4. The other direction: pages, endpoints, jobs and settings of the product that no requirement, decision or backlog row asks for: `unrequested`. It is reported and never removed here: it may be a need nobody wrote down.
+
+Time: about 20 minutes for 40 requirements; look at `date` when you start, and report the rest as `not checked` when it is over.
+
+### Result (the developer's language, at most 20 lines, words first)
+
+Pass A: the questions that will go out, one line each with the proposed answer; the fixes with their source; what was left over. Pass B: the counts per verdict, then one line for each `missing`, `partial`, `contradicts` and `unrequested` with what the user of the product notices. Then one question (AskUserQuestion, or a numbered list when there are more than four): what happens with each finding. The options: a new task, the live task that fits, a backlog row (`finding`), or "it is right as it is" (then the requirement or a decision is corrected, with the developer as the source).
+
+After the answer Step 6, with one brief: the new Q-NN rows, the fixes, the task and backlog rows. A requirement of a `missing`, `partial` or `contradicts` finding that gets a task goes back to `in-progress` with the T-NNN in Notes; the task is its own row at the end of its week, `kb/delivery-plan.md` is not reordered. Questions go out through `/daily-prep`; nothing is sent here.
+
 ## Never
 
-Write anything for the customer or send anything; edit product code, `.claude/` or `CLAUDE.md`; change the content of a file in `docs/`, or move, rename or delete one outside Step 4b and without the developer's approval; touch `docs/` in `quick` mode; propose a cut or a split because of a date; delete a kb row or entry (archive moves it); rewrite or annotate stale content in an append-only file (flag it); change scope, the plan order or a decision without the developer's answer; run a git command that changes something.
+Write anything for the customer or send anything; edit product code, `.claude/` or `CLAUDE.md`; change the content of a file in `docs/`, or move, rename or delete one outside Step 4b and without the developer's approval; touch `docs/` in `quick` or `requirements` mode; write a requirement's missing number or rule yourself; remove code or call a requirement met because its card says so; propose a cut or a split because of a date; delete a kb row or entry (archive moves it); rewrite or annotate stale content in an append-only file (flag it); change scope, the plan order or a decision without the developer's answer; run a git command that changes something.
